@@ -69,7 +69,7 @@ export default function NotificationSettings() {
       }
       let target = device;
       if (!target && on) {
-        await registerThisDevice(locale);
+        await registerThisDevice(locale, { force: true });
         await load();
         return;
       }

@@ -17,6 +17,7 @@ const KEYS = {
   locale: 'gwc.locale',
   pushAsked: 'gwc.push-asked',
   pushDevice: 'gwc.push-device',
+  pushToken: 'gwc.push-token',
 } as const;
 
 export type StoredSession = {
@@ -79,3 +80,23 @@ export const savePushAsked = () => SecureStore.setItemAsync(KEYS.pushAsked, '1')
 export const loadPushDeviceId = () => SecureStore.getItemAsync(KEYS.pushDevice);
 export const savePushDeviceId = (id: string) => SecureStore.setItemAsync(KEYS.pushDevice, id);
 export const clearPushDeviceId = () => SecureStore.deleteItemAsync(KEYS.pushDevice);
+
+/**
+ * The last push registration the server accepted from this phone: the Expo
+ * token (kept here so the next start can tell it has not changed), the language
+ * it was registered with, and when. Stored as one JSON value under one key, so
+ * clearing it is one delete. Never logged: the token addresses this phone.
+ */
+export type PushRegistration = { token: string; locale: string; at: number };
+export async function loadPushRegistration(): Promise<PushRegistration | null> {
+  try {
+    const raw = await SecureStore.getItemAsync(KEYS.pushToken);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed.token === 'string' && typeof parsed.at === 'number' ? parsed : null;
+  } catch {
+    return null; // unreadable means "not cached": register again
+  }
+}
+export const savePushRegistration = (value: PushRegistration) =>
+  SecureStore.setItemAsync(KEYS.pushToken, JSON.stringify(value));
+export const clearPushRegistration = () => SecureStore.deleteItemAsync(KEYS.pushToken);

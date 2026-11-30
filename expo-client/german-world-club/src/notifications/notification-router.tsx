@@ -6,6 +6,9 @@ import { useSession } from '@/session/session';
 
 import { toHref } from './routes';
 
+/** How many handled notification ids to remember against a cold-start replay. */
+const MAX_HANDLED_NOTIFICATIONS = 20;
+
 /**
  * Opens the screen a tapped notification points at (feature 011, US2,
  * research R10). Mounted once, beside the root stack, so it survives the route
@@ -47,6 +50,13 @@ export function NotificationRouter() {
     const key = typeof data.nid === 'string' && data.nid ? data.nid : response.notification.request.identifier;
     if (handled.current.has(key)) return;
     handled.current.add(key);
+    // Capped: the set only has to out-live the cold-start replay window, so the
+    // most recent handful is enough. Uncapped it grew for the life of the
+    // process. A Set keeps insertion order, so the oldest entry is its first.
+    if (handled.current.size > MAX_HANDLED_NOTIFICATIONS) {
+      const oldest = handled.current.values().next().value;
+      if (oldest !== undefined) handled.current.delete(oldest);
+    }
     go(data);
   }, [go]);
 

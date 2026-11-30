@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { AppState, Platform } from 'react-native';
 
 import { threadsApi } from '@/api/endpoints';
 import { ApiError } from '@/api/client';
 
 /**
  * The Activity badge (010 US5). Polled while the app is in the foreground and
- * refreshed whenever it returns there: delivery is on read in 010, with no
- * push and no socket to be told by (research R8).
+ * refreshed whenever it returns there, and the moment a push arrives while the
+ * app is open (feature 011 delivers pushes; there is still no socket, research R8).
  */
 export const UNREAD_POLL_MS = 60_000;
 
@@ -26,7 +27,12 @@ export function useUnread() {
     listeners.add(setUnread);
     const timer = setInterval(refresh, UNREAD_POLL_MS);
     const sub = AppState.addEventListener('change', (state) => { if (state === 'active') refresh(); });
-    return () => { clearInterval(timer); sub.remove(); listeners.delete(setUnread); };
+    // A push that arrives while the app is open: refresh the badge now rather
+    // than up to a minute later (the foreground-received listener of the club's
+    // other app, which sets its "has notification" dot the same way). expo-notifications
+    // has no listeners on web.
+    const received = Platform.OS === 'web' ? null : Notifications.addNotificationReceivedListener(() => refresh());
+    return () => { clearInterval(timer); sub.remove(); received?.remove(); listeners.delete(setUnread); };
   }, [refresh]);
   return unread;
 }

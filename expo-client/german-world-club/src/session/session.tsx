@@ -8,7 +8,7 @@ import { ApiError, configureAuth } from '@/api/client';
 import { authApi, onboardingApi, profilingApi, pushApi } from '@/api/endpoints';
 
 import {
-  clearPushDeviceId, clearSession, deviceId, loadPushDeviceId, loadSession, saveSession, type StoredSession,
+  clearPushDeviceId, clearPushRegistration, clearSession, deviceId, loadPushDeviceId, loadSession, saveSession, type StoredSession,
 } from './storage';
 import { deviceLabel } from './device-label';
 
@@ -69,6 +69,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const forget = useCallback(async () => {
     stored.current = null;
     await clearSession();
+    // Whoever signs in next on this phone must register it afresh: the cached
+    // token belongs to the member who just left, however they left.
+    await clearPushRegistration();
     setState({ status: 'signedOut' });
   }, []);
 
