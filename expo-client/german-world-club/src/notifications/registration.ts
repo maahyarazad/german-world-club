@@ -11,9 +11,7 @@ import { ApiError } from '@/api/client';
 import { pushApi } from '@/api/endpoints';
 import { useTranslations } from '@/i18n';
 import { useSession } from '@/session/session';
-import {
-  loadPushDeviceId, loadPushRegistration, savePushAsked, savePushDeviceId, savePushRegistration,
-} from '@/session/storage';
+import { savePushAsked, savePushDeviceId } from '@/session/storage';
 
 import { ensureAndroidChannel } from './setup';
 
@@ -35,22 +33,8 @@ import { ensureAndroidChannel } from './setup';
 
 export const pushSupported = Platform.OS !== 'web' && Device.isDevice;
 
-/**
- * How long a registration the server already has is trusted before the app
- * says it again. The call also refreshes `last_seen_at`, re-binds the row to
- * the current session and clears a `disabled_reason`, so it cannot be skipped
- * for ever; a day keeps those fresh without a request on every start.
- */
-const REREGISTER_AFTER_MS = 24 * 60 * 60 * 1000;
-
-/**
- * Fetch the Expo token and tell the server. Returns the server's device id.
- *
- * The call is skipped when the token, the language and the server's device id
- * are all unchanged and the last registration is under a day old. `force`
- * (the member switching notifications on in Settings) always calls.
- */
-export async function registerThisDevice(locale: PushLocale, { force = false } = {}): Promise<string | null> {
+/** Fetch the Expo token and tell the server. Returns the server's device id. */
+export async function registerThisDevice(locale: PushLocale): Promise<string | null> {
   if (!pushSupported) {
     console.log('registerThisDevice: skipped', Platform.OS === 'web' ? 'web' : 'not-a-device');
     return null;
@@ -68,18 +52,6 @@ export async function registerThisDevice(locale: PushLocale, { force = false } =
     | undefined;
   if (!projectId) throw new Error('Missing EAS projectId: cannot request an Expo push token');
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-  if (!force) {
-    const cached = await loadPushRegistration();
-    const knownDevice = await loadPushDeviceId();
-    if (
-      cached && knownDevice &&
-      cached.token === token && cached.locale === locale &&
-      Date.now() - cached.at < REREGISTER_AFTER_MS
-    ) {
-      console.log('registerThisDevice: unchanged, skipped', tokenPreview(token), locale);
-      return knownDevice;
-    }
-  }
   const device = await pushApi.devices.register({
     token,
     // The app registers Expo tokens only; Android reaches FCM through Expo (R8).
@@ -88,7 +60,6 @@ export async function registerThisDevice(locale: PushLocale, { force = false } =
     locale,
   });
   await savePushDeviceId(device.id);
-  await savePushRegistration({ token, locale, at: Date.now() });
   // The preview only: the token addresses this phone (feature 011's rule).
   console.log('registerThisDevice: registered', tokenPreview(token), locale);
   return device.id;

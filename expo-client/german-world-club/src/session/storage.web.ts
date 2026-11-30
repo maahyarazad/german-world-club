@@ -12,10 +12,8 @@ let device: string | null = null;
 let locale: string | null = null;
 let pushAsked = false;
 let pushDevice: string | null = null;
-let pushRegistration: PushRegistration | null = null;
 
 export type { StoredSession };
-export type PushRegistration = { token: string; locale: string; at: number };
 
 export const loadSession = async () => session;
 export const saveSession = async (next: StoredSession) => { session = next; };
@@ -32,6 +30,3 @@ export const savePushAsked = async () => { pushAsked = true; };
 export const loadPushDeviceId = async () => pushDevice;
 export const savePushDeviceId = async (id: string) => { pushDevice = id; };
 export const clearPushDeviceId = async () => { pushDevice = null; };
-export const loadPushRegistration = async () => pushRegistration;
-export const savePushRegistration = async (value: PushRegistration) => { pushRegistration = value; };
-export const clearPushRegistration = async () => { pushRegistration = null; };
