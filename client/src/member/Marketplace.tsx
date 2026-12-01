@@ -8,7 +8,8 @@ import type {
 } from '@gwc/contracts/marketplace'
 import { Link } from 'react-router'
 import OfferPicture from '../offers/OfferPicture'
-import { leadMedia } from './listing-media'
+import { leadMedia, LISTING_ROW_PICTURE } from './listing-media'
+import { smallestUrl } from './threads/MediaGrid'
 import MediaPicker from './MediaPicker'
 import type { PendingMedia, MediaStatus } from './MediaPicker'
 import { useCapabilities } from '../lib/capabilities'
@@ -560,7 +561,12 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
           <ul className="flex flex-col gap-2">
             {existingMedia.map((m) => (
               <li key={m.assetId} className="flex items-center justify-between gap-3 rounded-card border border-hairline p-2">
-                <span className="text-[13px] text-text">{m.alt || m.kind}</span>
+                {/* A 40 px thumbnail of the photo itself (a video shows its poster), so the
+                    member can tell which photo "Remove" is for. Decorative: the alt text beside it names it. */}
+                {smallestUrl(m, 160) && (
+                  <img src={smallestUrl(m, 160)} alt="" loading="lazy" className="h-10 w-auto max-h-10 shrink-0 rounded-card object-cover" />
+                )}
+                <span className="min-w-0 flex-1 text-[13px] text-text">{m.alt || m.kind}</span>
                 <Button variant="quiet" disabled={busy || !existing?.canEdit} onClick={() => removeExisting(m.assetId)}>
                   {t.memberMarketplace.mediaRemoveCurrent}
                 </Button>
@@ -869,7 +875,7 @@ export function Marketplace() {
                 </div>
                 {/* Between the title and the description, in the offers' 16:9 frame; a listing
                     with no photo (or one that fails to load) shows the offers' fallback picture. */}
-                <OfferPicture item={leadMedia(listing)} maxWidth={480} className="my-3" />
+                <OfferPicture item={leadMedia(listing)} maxWidth={480} className={`my-3 ${LISTING_ROW_PICTURE}`} />
                 <p className="text-[13px] text-text-muted">{listing.body}</p>
                 <p className="mt-2 text-[11px] text-text-muted">
                   {t.memberMarketplace.categories[listing.category] ?? listing.category}
