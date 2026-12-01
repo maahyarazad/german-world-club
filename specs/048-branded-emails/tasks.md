@@ -136,3 +136,7 @@ Late, on different files: T015 (server/src/scripts/mail-preview.ts), T017 and T0
 - Every mail stays German first, then English, in one message, as the club does today.
 - Replies are still not read, and the `Auto-Submitted` headers stay.
 - Open question: the logo is a remote image. Many clients block remote images until the reader allows them, so the mail must read fine without it (the heading band carries the club's name in text, and the logo has an `alt`).
+
+## Amendment: embedded logo and the app's colours
+
+The logo is no longer a public URL (`client/public/gwc-logo-header.png`, T002, was removed). It is the base64 PNG in `server/src/integrations/mail-logo.ts`, attached to each sent mail as an inline `cid:gwc-logo` image by `mail.ts`; `npm run -w server mail:preview` embeds it as a `data:` URI instead. The palette is the Expo app's (`Colors` in `expo-client/german-world-club/src/constants/theme.ts`), not the web console's.

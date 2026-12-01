@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import nodemailer from 'nodemailer'
 import type { Transporter } from 'nodemailer'
-import { renderMail } from './mail-templates.ts'
+import { renderMail, LOGO_CID } from './mail-templates.ts'
+import { LOGO_BASE64 } from './mail-logo.ts'
 
 /**
  * Mail over SMTP, through **nodemailer** (resilience.md §2).
@@ -76,6 +77,17 @@ export function createMailClient({ host, port = 587, user, pass, from, origin = 
         text,
         // Text and HTML from one source (mail-templates.ts), sent as multipart/alternative.
         html,
+        // The logo rides inside the message, referenced by `cid:` from the HTML: it needs no
+        // URL to be reachable, deployed or allowed. (A `data:` URI is not an option: Gmail and
+        // Outlook strip images written that way, which is exactly the broken logo this fixes.)
+        attachments: [{
+          filename: 'gwc-logo-header.png',
+          content: LOGO_BASE64,
+          encoding: 'base64',
+          contentType: 'image/png',
+          cid: LOGO_CID,
+          contentDisposition: 'inline',
+        }],
         // The same id on a retry, so a mail whose acknowledgement was lost is
         // recognisable as a repeat by the receiving side.
         messageId: `<${id}@german-world-club>`,
