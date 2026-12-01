@@ -3,24 +3,26 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Switch, View, StyleSheet } from 'react-native';
 
-import type { Device, Preferences } from '@gwc/contracts/push';
+import type { Preferences } from '@gwc/contracts/push';
 
 import { pushApi } from '@/api/endpoints';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, FormScreen, Loading, Message } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTranslations } from '@/i18n';
-import { pushSupported, registerThisDevice, requestAndRegister } from '@/notifications/registration';
-import { loadPushDeviceId } from '@/session/storage';
+import { disableThisDevice, enableThisDevice, isPushEnabled, pushSupported } from '@/notifications/registration';
+import { clearPushToken } from '@/session/storage';
 import { ApiError } from '@/api/client';
 
 /**
  * Profile → Notifications (feature 011, FR-002, FR-006).
  *
  * Three switches, three different owners:
- *  - **this phone** is the device row's `enabled`, and needs the OS permission
- *    underneath it. When the OS says "never ask again", the only honest button
- *    is one that opens the system settings;
+ *  - **this phone** is a read of SecureStore (`gwc.push-token`, feature 045):
+ *    on while a token is stored. Switching it changes the server first and
+ *    SecureStore second (see `notifications/registration.ts`). It needs the OS
+ *    permission underneath it; when the OS says "never ask again", the only
+ *    honest button is one that opens the system settings;
  *  - **offers** and **club news** are the member's preferences, stored on the
  *    server and applied there — a notification the member switched off is
  *    never sent, rather than sent and hidden.
@@ -28,7 +30,7 @@ import { ApiError } from '@/api/client';
 export default function NotificationSettings() {
   const { t, locale } = useTranslations();
   const [permission, setPermission] = useState<Notifications.NotificationPermissionsStatus | null>(null);
-  const [device, setDevice] = useState<Device | null>(null);
+  const [on, setOn] = useState<boolean | null>(null);
   const [prefs, setPrefs] = useState<Preferences | null>(null);
 
   const load = useCallback(async () => {
@@ -37,11 +39,17 @@ export default function NotificationSettings() {
         pushSupported ? Notifications.getPermissionsAsync() : Promise.resolve(null),
         pushApi.preferences.get(),
       ]);
-      setPermission(status);
       setPrefs(preferences);
-      const id = await loadPushDeviceId();
-      const { devices } = await pushApi.devices.list();
-      setDevice(devices.find((d) => d.id === id) ?? null);
+      let enabled = await isPushEnabled();
+      // A stored token for a phone the OS no longer delivers to would make the
+      // switch claim "on" falsely. Local only: the member's next switch-on
+      // repairs the server row.
+      if (enabled && status && !status.granted) {
+        await clearPushToken();
+        enabled = false;
+      }
+      setPermission(status);
+      setOn(enabled);
     } catch (e) {
       console.error('NotificationSettings.load', e instanceof ApiError ? e.problem : e);
     }
@@ -56,24 +64,17 @@ export default function NotificationSettings() {
   const granted = permission?.granted === true;
   const blocked = permission !== null && !granted && !permission.canAskAgain;
 
-  const setThisPhone = async (on: boolean) => {
+  const setThisPhone = async (next: boolean) => {
     try {
-      if (on && !granted) {
-        if (blocked) {
-          await Linking.openSettings();
-          return;
-        }
-        await requestAndRegister(locale);
-        await load();
+      if (next && blocked) {
+        // The OS will not ask again: the only honest button opens its settings.
+        await Linking.openSettings();
         return;
       }
-      let target = device;
-      if (!target && on) {
-        await registerThisDevice(locale);
-        await load();
-        return;
-      }
-      if (target) setDevice(await pushApi.devices.patch(target.id, { enabled: on }));
+      // Server first, SecureStore second, inside these two functions.
+      if (next) await enableThisDevice(locale);
+      else await disableThisDevice();
+      await load();
     } catch (e) {
       console.error('NotificationSettings.setThisPhone', e instanceof ApiError ? e.problem : e);
     }
@@ -104,7 +105,7 @@ export default function NotificationSettings() {
     <FormScreen>
       {pushSupported ? (
         <Card>
-          {row(t.notifications.thisDevice, null, granted && (device?.enabled ?? false), setThisPhone)}
+          {row(t.notifications.thisDevice, null, on === true, setThisPhone)}
           {blocked ? (
             <View style={styles.gapTwo}>
               <ThemedText type="small" themeColor="textSecondary">{t.notifications.systemDenied}</ThemedText>

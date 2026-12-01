@@ -17,6 +17,11 @@ Notifications.setNotificationHandler({
     shouldPlaySound: false,
     shouldSetBadge: false,
   }),
+  // Called by native code when the handler throws or times out; logging it
+  // turns an opaque native failure into a line in the console.
+  handleError: (notificationId, error) => {
+    console.error('Notifications.handleError', notificationId, error);
+  },
 });
 
 /**

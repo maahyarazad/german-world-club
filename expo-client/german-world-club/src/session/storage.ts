@@ -17,6 +17,7 @@ const KEYS = {
   locale: 'gwc.locale',
   pushAsked: 'gwc.push-asked',
   pushDevice: 'gwc.push-device',
+  pushToken: 'gwc.push-token',
 } as const;
 
 export type StoredSession = {
@@ -79,3 +80,14 @@ export const savePushAsked = () => SecureStore.setItemAsync(KEYS.pushAsked, '1')
 export const loadPushDeviceId = () => SecureStore.getItemAsync(KEYS.pushDevice);
 export const savePushDeviceId = (id: string) => SecureStore.setItemAsync(KEYS.pushDevice, id);
 export const clearPushDeviceId = () => SecureStore.deleteItemAsync(KEYS.pushDevice);
+
+/**
+ * This phone's Expo push token, present exactly while notifications are ON for
+ * it (feature 045): the Profile → Notifications switch is a read of this key,
+ * and turning the switch off deletes it. Written only after the server accepted
+ * the token, cleared only after the server switched the row off. Never logged;
+ * use `tokenPreview` from `@gwc/contracts/push`.
+ */
+export const loadPushToken = () => SecureStore.getItemAsync(KEYS.pushToken);
+export const savePushToken = (token: string) => SecureStore.setItemAsync(KEYS.pushToken, token);
+export const clearPushToken = () => SecureStore.deleteItemAsync(KEYS.pushToken);
