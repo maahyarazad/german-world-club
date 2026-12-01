@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { get, ApiError } from '../lib/api'
 import type { OwnListingSummary } from '@gwc/contracts/marketplace'
+import OfferPicture from '../offers/OfferPicture'
+import { leadMedia, LISTING_ROW_PICTURE } from './listing-media'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import StatusPill from '../components/ui/StatusPill'
@@ -72,6 +74,7 @@ export function MyListings({ refreshKey, onEdit }: {
                   {t.memberMarketplace.states[item.state] ?? item.state}
                 </StatusPill>
               </div>
+              <OfferPicture item={leadMedia(item as OwnListingSummary & { media?: unknown })} maxWidth={480} className={`mt-3 ${LISTING_ROW_PICTURE}`} />
               {item.moderated && (
                 <p className="mt-2 text-[12px] text-text-muted">{t.memberMarketplace.publishDisabledByStaff}</p>
               )}

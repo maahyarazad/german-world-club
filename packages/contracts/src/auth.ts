@@ -21,6 +21,10 @@ export const signInRequestSchema = z.object({
   deviceId: z.string().min(1).max(128).optional(),
   // What the device calls itself (feature 026), shown in the member's device list.
   deviceLabel: z.string().min(1).max(64).optional(),
+  // The browser's "Keep me signed in" box (feature 047). `false` makes the session
+  // cookies last only until the browser closes; absent means keep, so the app and
+  // older clients behave as they always have.
+  keepSignedIn: z.boolean().optional(),
 })
 
 export const verifyOtpRequestSchema = z.object({
@@ -200,7 +204,13 @@ export const PASSWORD_RESET_CODE_LENGTH = 6
 export const PASSWORD_RESET_TTL_SECONDS = 3600
 
 /** Cookie names, shared so a client and the server cannot disagree. */
-export const COOKIES = Object.freeze({ access: 'gwc_at', refresh: 'gwc_rt', csrf: 'gwc_csrf', browser: 'gwc_bid' })
+export const COOKIES = Object.freeze({
+  access: 'gwc_at', refresh: 'gwc_rt', csrf: 'gwc_csrf', browser: 'gwc_bid',
+  // '1' or '0': whether this browser session was opened with "Keep me signed in".
+  // Not a credential. A refresh reads it to renew the session as the same kind
+  // (feature 047); absent (a session from before it existed) counts as kept.
+  keep: 'gwc_keep',
+})
 
 // ---------------------------------------------------------------------------
 // Types (feature 007). Derived from the schemas above so there is still exactly

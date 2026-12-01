@@ -252,7 +252,9 @@ export function createMarketplaceController(app: GwcApp) {
     mine: async (request: GwcRequest, reply: GwcReply) => {
       const principal = request.principal!
       const rows = await myListings(app, { ownerId: String(principal.id), signal: request.deadlineSignal })
-      return reply.send({ items: rows.map((r) => toOwnerResponse(r)) })
+      // The leading photo for each row (feature 047), ready derivatives only.
+      const media = await mediaForListings(app, rows.map((r) => String(r.id)), { signal: request.deadlineSignal })
+      return reply.send({ items: rows.map((r) => toOwnerResponse(r, media.get(String(r.id)) ?? [])) })
     },
 
     /** The owner's whole listing in any state: what the edit form prefills from. */

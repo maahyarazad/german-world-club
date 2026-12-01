@@ -7,7 +7,7 @@ import { PROBLEMS } from '@gwc/contracts/errors';
 import { ApiError } from '@/api/client';
 import { authApi } from '@/api/endpoints';
 import { AuthScreen } from '@/components/auth-screen';
-import { AsyncButton, Button, CodeField, Message, TextField } from '@/components/ui';
+import { AsyncButton, Button, CodeField, Message, PasswordField } from '@/components/ui';
 import { useTranslations } from '@/i18n';
 import { useSession } from '@/session/session';
 import { deviceId as loadDeviceId } from '@/session/storage';
@@ -140,21 +140,19 @@ export default function ResetPassword() {
         </>
       }>
       <CodeField label={t.passwordReset.codeLabel} length={PASSWORD_RESET_CODE_LENGTH} value={code} onChangeText={setCode} />
-      <TextField
+      <PasswordField
         label={t.passwordReset.newPassword}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
         hint={t.passwordReset.passwordHint}
         error={passwordError}
       />
-      <TextField
+      <PasswordField
         label={t.passwordReset.repeatPassword}
         value={repeat}
         onChangeText={setRepeat}
-        secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
         error={repeatError}

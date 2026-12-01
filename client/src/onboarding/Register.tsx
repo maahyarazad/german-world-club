@@ -14,6 +14,7 @@ import { collatorFor, fill } from '../lib/format'
 import AuthCard from '../auth/AuthCard'
 import Button from '../components/ui/Button'
 import Field from '../components/ui/Field'
+import PasswordField from '../components/ui/PasswordField'
 import MobileField from '../components/ui/MobileField'
 import { useLocale, useTranslations } from '../i18n/index'
 import { checkMobile } from '@gwc/contracts/mobile'
@@ -184,7 +185,7 @@ export function Register() {
             value={details.fullName} onChange={set('fullName')} error={errors.fullName} />
           <Field label={copy.email} type="email" name="email" autoComplete="email"
             value={details.email} onChange={set('email')} error={errors.email} />
-          <Field label={copy.password} type="password" name="new-password" autoComplete="new-password"
+          <PasswordField label={copy.password} name="new-password" autoComplete="new-password"
             value={details.password} onChange={set('password')} error={errors.password} hint={copy.passwordHint} />
           <MobileField
             value={details.mobile} error={errors.mobile} hint={copy.mobileHint}

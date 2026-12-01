@@ -92,9 +92,13 @@ export type ConsoleKind = (typeof CONSOLE_KINDS)[number]
  * response cannot redirect a staff member anywhere.
  */
 export const HOME_FOR_KIND = Object.freeze({
-  member: '/konsole/mitglied',
+  // Threads, not the area's index (which is the marketplace): a member lands on
+  // the club's conversation (feature 047).
+  member: '/konsole/mitglied/threads',
   staff: '/konsole/admin',
-  merchant: '/konsole/merchant',
+  // The club offers list ("Offers" in the sidebar), not "Manage Offers"
+  // (`angebote`) and not the organisation home.
+  merchant: '/konsole/merchant/angebote-entdecken',
   partner: '/konsole/partner',
 })
 

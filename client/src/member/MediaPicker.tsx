@@ -46,11 +46,17 @@ const STATUS_TONE: Record<MediaStatus, StatusTone> = {
 
 let counter = 0
 
-export function MediaPicker({ items, onChange, onError, disabled = false }: {
+export function MediaPicker({ items, onChange, onError, disabled = false, reserved = 0 }: {
   items: readonly PendingMedia[]
   onChange: (items: PendingMedia[]) => void
   onError: (message: string | null) => void
   disabled?: boolean
+  /**
+   * Photos the listing already has (an edit). They count toward the limit: counting
+   * only the new ones let a member pick photos the server then refused one by one
+   * at attach time, after the rest of the edit had been saved.
+   */
+  reserved?: number
 }) {
   const t = useTranslations()
   const input = useRef<HTMLInputElement>(null)
@@ -74,7 +80,7 @@ export function MediaPicker({ items, onChange, onError, disabled = false }: {
     // an upload that is certain to be refused.
     if (picked.some((f) => !MEDIA_TYPES.includes(f.type))) return onError(t.memberMarketplace.mediaUnsupported)
     if (picked.some((f) => f.size > MEDIA_MAX_BYTES)) return onError(t.memberMarketplace.mediaTooLarge)
-    if (items.length + picked.length > LISTING_MEDIA_MAX) return onError(t.memberMarketplace.mediaTooMany)
+    if (items.length + reserved + picked.length > LISTING_MEDIA_MAX) return onError(t.memberMarketplace.mediaTooMany)
     onError(null)
     onChange([
       ...items,
@@ -101,7 +107,7 @@ export function MediaPicker({ items, onChange, onError, disabled = false }: {
     if (!disabled) add(event.dataTransfer.files)
   }
 
-  const full = items.length >= LISTING_MEDIA_MAX
+  const full = items.length + reserved >= LISTING_MEDIA_MAX
 
   return (
     <div className="flex flex-col gap-3">

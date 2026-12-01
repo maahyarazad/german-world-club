@@ -41,7 +41,9 @@ describe('the organisation portal', () => {
     mockCapabilityFetch(merchantSnapshot())
     renderConsole(<ConsoleRoutes />, { route: '/konsole' })
 
-    expect(await screen.findByRole('heading', { name: 'Balnuweit, Gadschiew und Hansen AG' })).toBeTruthy()
+    // A merchant lands on the club Offers list (feature 047), inside their own shell: the portal
+    // label is there, and the member area's Marketplace tab is not.
+    expect(await screen.findByText(t.portals.merchant)).toBeTruthy()
     expect(screen.queryByText(t.memberMarketplace.tabLabel)).toBeNull()
   })
 

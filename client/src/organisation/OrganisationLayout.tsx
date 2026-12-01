@@ -3,8 +3,8 @@ import type { SidebarItem } from '../console/Sidebar'
 import { useTranslations } from '../i18n/index'
 
 /**
- * The shell for the two organisation portals, at the paths `HOME_FOR_KIND`
- * already maps `merchant` and `partner` to.
+ * The shell for the two organisation portals, at `/konsole/merchant` and
+ * `/konsole/partner` (the base paths `homeFor` sends them below).
  *
  * Without it a merchant who signed in successfully had nowhere to land: the
  * console had no route at `/konsole/merchant`, fell through to `Elsewhere`,

@@ -9,7 +9,7 @@ import { formatReferralCode, normaliseReferralCode } from '@gwc/contracts/referr
 
 import { MobileField } from '@/components/mobile-field';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Chip, FormScreen, TextField, styles as uiStyles } from '@/components/ui';
+import { Button, Chip, FormScreen, PasswordField, TextField, styles as uiStyles } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTranslations } from '@/i18n';
 import { useRegistrationDraft } from '@/session/registration-draft';
@@ -99,8 +99,7 @@ export default function Register() {
       <TextField ref={emailRef} label={t.register.email} value={email} onChangeText={setEmail}
         keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" error={errors.email}
         returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} />
-      <TextField ref={passwordRef} label={t.register.password} value={password} onChangeText={setPassword}
-        secureTextEntry autoComplete="new-password" textContentType="newPassword" error={errors.password}
+      <PasswordField ref={passwordRef} label={t.register.password} value={password} onChangeText={setPassword} autoComplete="new-password" textContentType="newPassword" error={errors.password}
         returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => mobileRef.current?.focus()} />
       <MobileField ref={mobileRef} value={mobile} onChange={setMobile} hint={t.register.mobileHint} error={errors.mobile}
         returnKeyType="next" onSubmitEditing={() => dayRef.current?.focus()} />
