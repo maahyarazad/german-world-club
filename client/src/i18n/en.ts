@@ -23,6 +23,9 @@ export const en = {
   },
 
   signIn: {
+    keepSignedIn: 'Keep me signed in',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     title: 'Sign in',
     subtitle: 'Access to the GWC console',
     email: 'Email address',
@@ -858,6 +861,8 @@ export const en = {
   },
 
   memberMarketplace: {
+    backToMarketplace: 'Back to the marketplace',
+    listingUnavailable: 'This listing is not available.',
     tabLabel: 'Marketplace',
     title: 'Marketplace',
     subtitle: 'Listings from members, for members — no payment, just the contact.',
@@ -891,6 +896,7 @@ export const en = {
     selectPlaceholder: 'Please select',
     contactUnavailable: 'Contact currently unavailable.',
     loadFailed: 'The form could not be loaded. Please reload the page.',
+    saveFailed: 'Your changes could not be saved. Please try again.',
     media: 'Photos and video',
     mediaHint: 'JPEG, PNG, WebP, AVIF, MP4, WebM or MOV, up to 25 MB each and 20 per listing. The first one represents the listing.',
     mediaAlt: 'Describe this file (required)',

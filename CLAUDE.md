@@ -139,6 +139,23 @@ it, which would make nearly every visitor a cache miss. The refresh cookie is
 scoped to `/auth/refresh`, so after the 24-hour access token lapses the page
 shows "Anmelden" until the console is used again; that is accepted, not a bug.
 
+**Sign-in landing, "Keep me signed in" and listing pages (feature 047,
+`specs/047-web-auth-and-marketplace/`).** A member lands on Threads
+(`/konsole/mitglied/threads`) and a merchant on the club Offers list
+(`/konsole/merchant/angebote-entdecken`, not "Manage Offers"), both through
+`HOME_FOR_KIND`. The web sign-in sends `keepSignedIn`; unticked, the access, refresh
+and `gwc_keep` cookies are written without a lifetime (browser-session cookies), and a
+refresh renews a session as the kind it is. **No `gwc_keep` cookie counts as kept**, or
+this change would have signed out every browser that predates it. Renewal itself is still
+the client's single refresh on `unauthenticated` (feature 029): the refresh cookie travels
+only to `/auth/refresh`, so no auth hook can renew a session, and its path must not be
+widened to make one. A marketplace listing's photos reach the client as the media
+pipeline's `MediaItem[]` (not the `ListingMedia` the shared type declares), so rows and
+`/konsole/mitglied/marktplatz/:id` draw them with `OfferPicture` and `OfferGallery`: the
+fallback picture is the offers' one, in one place. `MediaPicker` counts a listing's
+existing photos toward the 20-photo limit (`reserved`), and `attachMedia` uses the lowest
+free position once the top one is taken, because removing photos leaves holes.
+
 **Interface strings live in `client/src/i18n/`, one module per locale, read
 through `useTranslations()`.** A component that imports a catalogue directly
 hard-codes its language and survives every switch silently, so

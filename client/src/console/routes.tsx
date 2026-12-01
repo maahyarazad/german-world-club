@@ -11,6 +11,7 @@ import AdminDashboard from './AdminDashboard'
 import Marketplace from './admin/Marketplace'
 import MemberLayout from '../member/MemberLayout'
 import MemberMarketplace from '../member/Marketplace'
+import ListingDetail from '../member/ListingDetail'
 import Feed from '../member/threads/Feed'
 import PostView, { QuotesView, LikesView } from '../member/threads/PostView'
 import Activity from '../member/threads/Activity'
@@ -254,6 +255,7 @@ export function ConsoleRoutes() {
         <Route path="threads/:id/likes" element={<LikesView />} />
         <Route path="aktivitaet" element={<Activity />} />
         {/* Merchant offers (feature 035): any account may redeem; here, a member's. */}
+        <Route path="marktplatz/:id" element={<ListingDetail />} />
         <Route path="angebote" element={<ClubOffers kind="member" />} />
         <Route path="angebote/:id" element={<ClubOfferDetail kind="member" />} />
         <Route path="einloesungen" element={<ClubRedemptions kind="member" />} />

@@ -18,10 +18,16 @@ type CookieReply = {
  */
 export function setAuthCookies(
   reply: CookieReply,
-  { accessToken, refreshToken, secure }: { accessToken: string; refreshToken?: string | null; secure: boolean },
+  { accessToken, refreshToken, secure, persistent = true }:
+    { accessToken: string; refreshToken?: string | null; secure: boolean; persistent?: boolean },
 ) {
+  // `persistent: false` ("Keep me signed in" unticked) writes every cookie
+  // WITHOUT a lifetime, which makes it a browser-session cookie: closing the
+  // browser ends the session. The server-side session and refresh token keep
+  // their own expiry either way.
+  const lifetime = (seconds: number) => (persistent ? { maxAge: seconds } : {})
   reply.setCookie(COOKIES.access, accessToken, {
-    httpOnly: true, secure, sameSite: 'lax', path: '/', maxAge: ACCESS_TOKEN_TTL_SECONDS,
+    httpOnly: true, secure, sameSite: 'lax', path: '/', ...lifetime(ACCESS_TOKEN_TTL_SECONDS),
   })
   if (refreshToken) {
     // Scoped to the one path that consumes it, and SameSite=Strict: a refresh
@@ -29,7 +35,13 @@ export function setAuthCookies(
     // travels as narrowly as possible.
     reply.setCookie(COOKIES.refresh, refreshToken, {
       httpOnly: true, secure, sameSite: 'strict', path: '/auth/refresh',
-      maxAge: REFRESH_TTL_DAYS.web * 86_400,
+      ...lifetime(REFRESH_TTL_DAYS.web * 86_400),
+    })
+    // Which kind of session this is, so the next refresh renews it the same way.
+    // Same path and lifetime as the refresh cookie it describes; carries no credential.
+    reply.setCookie(COOKIES.keep, persistent ? '1' : '0', {
+      httpOnly: true, secure, sameSite: 'strict', path: '/auth/refresh',
+      ...lifetime(REFRESH_TTL_DAYS.web * 86_400),
     })
   }
 }
@@ -37,6 +49,7 @@ export function setAuthCookies(
 export function clearAuthCookies(reply: CookieReply) {
   reply.clearCookie(COOKIES.access, { path: '/' })
   reply.clearCookie(COOKIES.refresh, { path: '/auth/refresh' })
+  reply.clearCookie(COOKIES.keep, { path: '/auth/refresh' })
 }
 
 /**

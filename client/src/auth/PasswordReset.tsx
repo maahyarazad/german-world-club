@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { post, ApiError } from '../lib/api'
 import Button from '../components/ui/Button'
 import Field, { FormMessage } from '../components/ui/Field'
+import PasswordField from '../components/ui/PasswordField'
 import AuthCard from './AuthCard'
 import { useTranslations } from '../i18n/index'
 
@@ -194,9 +195,8 @@ function ConfirmReset({ token, onRequestNewLink }: ConfirmResetProps) {
         </div>
       ) : (
         <form onSubmit={submit} className="mt-6 flex flex-col gap-4" noValidate>
-          <Field
+          <PasswordField
             label={t.passwordReset.newPassword}
-            type="password"
             name="new-password"
             autoComplete="new-password"
             value={password}
@@ -205,9 +205,8 @@ function ConfirmReset({ token, onRequestNewLink }: ConfirmResetProps) {
             hint={t.passwordReset.tooShort}
           />
 
-          <Field
+          <PasswordField
             label={t.passwordReset.repeatPassword}
-            type="password"
             name="repeat-password"
             autoComplete="new-password"
             value={repeat}

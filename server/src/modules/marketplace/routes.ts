@@ -247,9 +247,9 @@ export default fp(
         config: { auth: { audience: 'member' }, budget: 'marketplace' },
         onRequest: app.guard,
         schema: {
-          // No `details`/`media` here: this is the owner's management list,
-          // not the public-facing card the index renders. A dedicated GET
-          // /marketplace/listings/:id already carries those for one listing.
+          // No `details` here: this is the owner's management list. `media` is
+          // here so each row can show its photo (feature 047); the full detail
+          // comes from GET /marketplace/listings/:id.
           response: { 200: z.object({ items: z.array(ownerListingSchema) }) },
         },
       },

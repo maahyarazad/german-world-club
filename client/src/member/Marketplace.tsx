@@ -6,6 +6,9 @@ import { SEARCH_MIN_LENGTH } from '@gwc/contracts/search'
 import type {
   CategoryDef, FieldDef, VehicleFeature, Listing, ListingPage, TermsResponse, OwnListing,
 } from '@gwc/contracts/marketplace'
+import { Link } from 'react-router'
+import OfferPicture from '../offers/OfferPicture'
+import { leadMedia } from './listing-media'
 import MediaPicker from './MediaPicker'
 import type { PendingMedia, MediaStatus } from './MediaPicker'
 import { useCapabilities } from '../lib/capabilities'
@@ -364,6 +367,10 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
         setError(t.memberMarketplace.jobOfferNote)
       } else if (err instanceof ApiError && /expiresAt/.test(err.problem?.detail ?? '')) {
         setError(t.memberMarketplace.expiryMustBeFuture)
+      } else {
+        // Any other refusal used to end here silently: the button stopped
+        // spinning and nothing said the save, photos included, had not happened.
+        setError(t.memberMarketplace.saveFailed)
       }
       setBusy(false)
       return
@@ -371,6 +378,10 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
 
     // New photos go to the listing that now exists; the version does not move.
     const failed = await attachAll(editId, media)
+    // Whatever was attached is now part of the listing: show it in "current
+    // photos" and count it toward the limit, instead of leaving the form
+    // describing the listing as it was before the save.
+    await refreshExistingMedia(editId)
     if (failed.length > 0) {
       setMedia(failed)
       setAttachingTo(editId)
@@ -381,6 +392,16 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
       onPosted({ complete: true })
     }
     setBusy(false)
+  }
+
+  /** Re-read the listing's own photos after attaching some. Only the photo list is replaced, never the form fields. */
+  const refreshExistingMedia = async (id: string) => {
+    try {
+      const l = (await get(`/marketplace/mine/${id}`)) as OwnListing
+      setExistingMedia(l.media ?? [])
+    } catch (err) {
+      console.error('ComposeListing.refreshExistingMedia', err instanceof ApiError ? err.problem : err)
+    }
   }
 
   /** Remove a photo already on the listing. It is its own request and does not move the version. */
@@ -425,6 +446,7 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
     setBusy(true)
     setError(null)
     const failed = await attachAll(attachingTo, media)
+    if (editing) await refreshExistingMedia(attachingTo)
     if (failed.length > 0) {
       setMedia(failed)
       setError(t.memberMarketplace.mediaFailed)
@@ -548,7 +570,13 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
         </div>
       )}
 
-      <MediaPicker items={media} onChange={setMedia} onError={setError} disabled={busy || (editing && !existing?.canEdit)} />
+      <MediaPicker
+        items={media}
+        onChange={setMedia}
+        onError={setError}
+        reserved={editing ? existingMedia.length : 0}
+        disabled={busy || (editing && !existing?.canEdit)}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
@@ -830,14 +858,19 @@ export function Marketplace() {
             {listings.map((listing) => (
               <li key={listing.id} className="rounded-card border border-hairline p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="text-[15px] font-semibold text-text">{listing.title}</p>
-                    <p className="mt-1 text-[13px] text-text-muted">{listing.body}</p>
-                  </div>
+                  <p className="text-[15px] font-semibold text-text">
+                    <Link to={`/konsole/mitglied/marktplatz/${listing.id}`} className="text-navy underline-offset-2 hover:underline">
+                      {listing.title}
+                    </Link>
+                  </p>
                   <StatusPill tone={MODE_TONE[listing.mode] ?? 'neutral'}>
                     {t.memberMarketplace.modes[listing.mode] ?? listing.mode}
                   </StatusPill>
                 </div>
+                {/* Between the title and the description, in the offers' 16:9 frame; a listing
+                    with no photo (or one that fails to load) shows the offers' fallback picture. */}
+                <OfferPicture item={leadMedia(listing)} maxWidth={480} className="my-3" />
+                <p className="text-[13px] text-text-muted">{listing.body}</p>
                 <p className="mt-2 text-[11px] text-text-muted">
                   {t.memberMarketplace.categories[listing.category] ?? listing.category}
                   {' · '}

@@ -56,7 +56,7 @@ export function createAuthController(app: GwcApp) {
     },
 
     signIn: async (request: FastifyRequest, reply: FastifyReply) => {
-      const { email, password, deviceId, deviceLabel } = request.body
+      const { email, password, deviceId, deviceLabel, keepSignedIn } = request.body
       const face = faceFor(request.body)
       // A browser gets an id of its own so each browser is one entry in the
       // member's device list; a phone already has one.
@@ -71,7 +71,10 @@ export function createAuthController(app: GwcApp) {
 
       if (result.outcome === 'authenticated') {
         if (result.face === 'web') {
-          setAuthCookies(reply, { accessToken: result.token, refreshToken: result.refreshToken, secure: secureCookies })
+          setAuthCookies(reply, {
+            accessToken: result.token, refreshToken: result.refreshToken, secure: secureCookies,
+            persistent: keepSignedIn !== false,
+          })
           if (browser?.issued) setBrowserCookie(reply, { id: browser.id, secure: secureCookies })
           return reply.send({ outcome: 'authenticated', expiresIn: result.expiresIn, principal: result.principal })
         }
@@ -136,7 +139,14 @@ export function createAuthController(app: GwcApp) {
       }
 
       if (result.face === 'web') {
-        setAuthCookies(reply, { accessToken: result.token, refreshToken: result.refreshToken, secure: secureCookies })
+        // Renewed as the kind of session it is: a session opened without "Keep me
+        // signed in" stays a browser-session cookie. No `keep` cookie at all (a
+        // session from before it existed) counts as kept, so nobody is signed out
+        // by this change.
+        setAuthCookies(reply, {
+          accessToken: result.token, refreshToken: result.refreshToken, secure: secureCookies,
+          persistent: request.cookies?.[COOKIES.keep] !== '0',
+        })
         return reply.send({ expiresIn: result.expiresIn })
       }
       return reply.send({ accessToken: result.token, refreshToken: result.refreshToken, expiresIn: result.expiresIn })
