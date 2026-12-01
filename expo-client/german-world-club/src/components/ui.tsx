@@ -4,12 +4,13 @@ import {
     type TextInputProps, type ViewStyle, type StyleProp
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ThemedText } from '@/components/themed-text';
 import { ScreenLoader } from '@/components/screen-loader';
 import { Spinner } from '@/components/spinner';
 import { useAction } from '@/hooks/use-action';
+import { recoverFromSecureToggle } from '@/lib/secure-toggle';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTranslations } from '@/i18n';
 import { useTheme } from '@/hooks/use-theme';
@@ -185,18 +186,71 @@ export const TextField = memo(function TextField({
  * Hidden shows `eye-off`, shown shows `eye`, drawn in the theme's secondary
  * text colour so it follows light and dark mode. The visibility is this
  * field's own state: two password fields on one screen toggle independently.
+ *
+ * **Toggling must not lose what was typed** (feature 049). Changing
+ * `secureTextEntry` on a field that has focus makes iOS drop its text on the next
+ * keystroke and Android move the cursor to the start, and the eye button never takes
+ * focus, so the field is always mid-edit. Two guards, both here because every
+ * password field is this component: the first change after a toggle is checked by
+ * `recoverFromSecureToggle` (`lib/secure-toggle.ts`), and the cursor is put back where
+ * it was on Android. The caller's `value`/`onChangeText` are used exactly as with a
+ * `TextField`, and its `ref` still reaches the input.
  */
-export const PasswordField = memo(function PasswordField(props: Omit<TextFieldProps, 'secureTextEntry' | 'right'>) {
+export const PasswordField = memo(function PasswordField({
+    ref, value, onChangeText, onSelectionChange, ...props
+}: Omit<TextFieldProps, 'secureTextEntry' | 'right'>) {
     const theme = useTheme();
     const { t } = useTranslations();
     const [visible, setVisible] = useState(false);
+    const input = useRef<TextInput>(null);
+    // When the last toggle happened, until the first change after it has been looked at.
+    const toggledAt = useRef<number | null>(null);
+    const selection = useRef<{ start: number; end: number } | null>(null);
+
+    // The caller's own ref (a form moves focus to the next field with it) reaches the input.
+    useImperativeHandle(ref, () => input.current as TextInput, []);
+
+    useEffect(() => {
+        // Not on mount: only after a toggle. iOS keeps the cursor; Android resets it.
+        if (Platform.OS !== 'android' || toggledAt.current === null) return;
+        const saved = selection.current;
+        if (!saved) return;
+        const frame = requestAnimationFrame(() => input.current?.setSelection(saved.start, saved.end));
+        return () => cancelAnimationFrame(frame);
+    }, [visible]);
+
+    const handleChangeText = (next: string) => {
+        const since = toggledAt.current;
+        toggledAt.current = null;
+        if (since !== null) {
+            const fixed = recoverFromSecureToggle(value ?? '', next, Date.now() - since);
+            if (fixed !== null) {
+                // Handed to the screen like any edit. When it equals what the screen already
+                // holds, React Native sees the field differs from `value` and writes `value` back.
+                onChangeText?.(fixed);
+                return;
+            }
+        }
+        onChangeText?.(next);
+    };
+
     return (
         <TextField
             {...props}
+            ref={input}
+            value={value}
+            onChangeText={handleChangeText}
+            onSelectionChange={(event) => {
+                selection.current = event.nativeEvent.selection;
+                onSelectionChange?.(event);
+            }}
             secureTextEntry={!visible}
             right={
                 <Pressable
-                    onPress={() => setVisible((v) => !v)}
+                    onPress={() => {
+                        toggledAt.current = Date.now();
+                        setVisible((v) => !v);
+                    }}
                     hitSlop={12}
                     accessibilityRole="button"
                     accessibilityLabel={visible ? t.common.hidePassword : t.common.showPassword}>

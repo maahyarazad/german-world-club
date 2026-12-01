@@ -156,6 +156,15 @@ fallback picture is the offers' one, in one place. `MediaPicker` counts a listin
 existing photos toward the 20-photo limit (`reserved`), and `attachMedia` uses the lowest
 free position once the top one is taken, because removing photos leaves holes.
 
+**A password field in the app is `PasswordField`, never a bare `secureTextEntry` (feature 049).**
+Switching `secureTextEntry` on a field that has focus makes iOS discard its text on the next
+keystroke (the controlled value then becomes the one character just typed, so the password looks
+reset) and makes Android move the cursor to the start, and the eye button never takes focus, so
+the field is always mid-edit. `PasswordField` checks the first change after each toggle with
+`recoverFromSecureToggle` (`lib/secure-toggle.ts`, tested in `client/tests/assets/expo-secure-toggle.test.ts`)
+and puts the Android cursor back. It was written from the native source and tests, not tried on a
+phone; if a password still resets, record the platform and what was typed before the toggle.
+
 **Interface strings live in `client/src/i18n/`, one module per locale, read
 through `useTranslations()`.** A component that imports a catalogue directly
 hard-codes its language and survives every switch silently, so
