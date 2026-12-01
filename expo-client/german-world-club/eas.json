@@ -15,6 +15,11 @@
                 "buildType": "apk"
             },
             "env": {
+                // The build runs `npm ci` at the repository root, which also installs the
+                // SERVER's dependencies: `ffmpeg-static` downloads a binary from GitHub in its
+                // install script, and that download failed the whole build. Nothing the app
+                // needs is set up by an install script, so they are skipped for this build.
+                "npm_config_ignore_scripts": "true",
                 "EXPO_PUBLIC_BASE_URL": "http://192.168.1.200:3000",
                 "EXPO_PUBLIC_API_URL": "http://192.168.1.200:3000",
                 "EXPO_PUBLIC_SERVER_HOST": "http://192.168.1.200:3000",
@@ -34,6 +39,11 @@
                 "buildType": "apk"
             },
             "env": {
+                // The build runs `npm ci` at the repository root, which also installs the
+                // SERVER's dependencies: `ffmpeg-static` downloads a binary from GitHub in its
+                // install script, and that download failed the whole build. Nothing the app
+                // needs is set up by an install script, so they are skipped for this build.
+                "npm_config_ignore_scripts": "true",
                 "EXPO_PUBLIC_BASE_URL": "http://192.168.1.200:3000",
                 "EXPO_PUBLIC_API_URL": "http://192.168.1.200:3000", 
                 "EXPO_PUBLIC_SERVER_HOST": "http://192.168.1.200:3000",
@@ -53,6 +63,11 @@
                 "buildType": "app-bundle"
             },
             "env": {
+                // The build runs `npm ci` at the repository root, which also installs the
+                // SERVER's dependencies: `ffmpeg-static` downloads a binary from GitHub in its
+                // install script, and that download failed the whole build. Nothing the app
+                // needs is set up by an install script, so they are skipped for this build.
+                "npm_config_ignore_scripts": "true",
                 "EXPO_PUBLIC_BASE_URL": "https://staging.german-world-club.com",
                 "EXPO_PUBLIC_API_URL": "https://staging.german-world-club.com",
                 "EXPO_PUBLIC_SERVER_HOST": "https://staging.german-world-club.com",
