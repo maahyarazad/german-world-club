@@ -20,11 +20,12 @@ export function registerPush(app: GwcApp, { pushTransport }: { pushTransport?: P
   const env = app.env as Record<string, unknown> & { isProduction: boolean }
   const config = {
     expoAccessToken: env.EXPO_ACCESS_TOKEN as string | undefined,
+    fcmServiceAccountFile: env.FCM_SERVICE_ACCOUNT_FILE as string | undefined,
     fcmProjectId: env.FCM_PROJECT_ID as string | undefined,
     fcmClientEmail: env.FCM_CLIENT_EMAIL as string | undefined,
     fcmPrivateKey: env.FCM_PRIVATE_KEY as string | undefined,
   }
-  const hasCredentials = Boolean(config.expoAccessToken || config.fcmProjectId)
+  const hasCredentials = Boolean(config.expoAccessToken || config.fcmServiceAccountFile || config.fcmProjectId)
 
   const transport = pushTransport ?? (
     !env.isProduction && !hasCredentials

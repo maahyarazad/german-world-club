@@ -17,6 +17,11 @@ Notifications.setNotificationHandler({
     shouldPlaySound: false,
     shouldSetBadge: false,
   }),
+  // Called by native code when the handler throws or times out; logging it
+  // turns an opaque native failure into a line in the console.
+  handleError: (notificationId, error) => {
+    console.error('Notifications.handleError', notificationId, error);
+  },
 });
 
 /**
@@ -30,6 +35,13 @@ export async function ensureAndroidChannel() {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync('default', {
     name: 'German World Club',
-    importance: Notifications.AndroidImportance.DEFAULT,
+    // MAX is what makes Android show a heads-up banner and sound; DEFAULT only
+    // adds a silent tray entry. These are the settings the club's other app's
+    // working channel uses. Android freezes a channel's importance once it has
+    // been created on a phone, so an existing install keeps the old one until
+    // the app is reinstalled.
+    importance: Notifications.AndroidImportance.MAX,
+    vibrationPattern: [0, 250, 250, 250],
+    lightColor: '#FF231F7C',
   });
 }

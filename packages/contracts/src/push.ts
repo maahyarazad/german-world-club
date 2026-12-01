@@ -75,6 +75,18 @@ export const PUSH_PAYLOAD_VERSION = '1'
 // Devices (member)
 // ---------------------------------------------------------------------------
 
+/**
+ * Whether `token` has the shape of an Expo push token.
+ *
+ * The same rule `Expo.isExpoPushToken` applies in `expo-server-sdk`, copied
+ * here (feature 044) because this package is imported by the web and the app
+ * as well as the server, and must not depend on a server SDK.
+ */
+export const isExpoPushToken = (token: unknown): boolean =>
+  typeof token === 'string' &&
+  (/^(?:Exponent|Expo)PushToken\[[^\]]+\]$/.test(token) ||
+    /^[a-z\d]{8}-[a-z\d]{4}-[a-z\d]{4}-[a-z\d]{4}-[a-z\d]{12}$/i.test(token))
+
 export const deviceRegistrationSchema = z.object({
   /**
    * An Expo token or a raw FCM token. Which one it is comes from `provider`,
@@ -88,6 +100,13 @@ export const deviceRegistrationSchema = z.object({
   locale: z.enum(PUSH_LOCALES),
   /** The member's opt-in. Absent means opted in, since they just registered. */
   enabled: z.boolean().optional(),
+}).superRefine((v, ctx) => {
+  // Checks the string against the provider the caller DECLARED; it never picks
+  // a provider from the string (see `token` above). A malformed Expo token is
+  // otherwise accepted, sent to Expo on every broadcast, and fails every time.
+  if (v.provider === 'expo' && !isExpoPushToken(v.token)) {
+    ctx.addIssue({ code: 'custom', path: ['token'], message: 'Not an Expo push token' })
+  }
 })
 
 export const devicePatchSchema = z

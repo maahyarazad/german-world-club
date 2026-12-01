@@ -609,14 +609,33 @@ minute. Disabling `push.deliver` stops every send path. Five rules:
   `VISIBLE_OFFER` no longer holds. The demo seed sets `SET LOCAL
   gwc.suppress_offer_push = 'on'`: seeded offers were never announced, and
   `push_notifications` / `push_deliveries` are never seeded.
+- **The app's notification switch is `gwc.push-token` in SecureStore (feature 045,
+  `specs/045-expo-push-switch/`)**: present means on. Every change writes the
+  server first and SecureStore second (`enableThisDevice` / `disableThisDevice` in
+  the app's `notifications/registration.ts`), so a failed call cannot leave the
+  two disagreeing about a change that did not happen; switching off also sets the
+  row `enabled = false`, or the server would keep pushing to a phone whose switch
+  reads off. A switched-off phone keeps its device id (no token + a device id =
+  "off"; neither = a new phone to ask), so the start-up refresh does not turn it
+  back on, and the id and token both go when a session ends.
 - **The app registers Expo tokens only**, once the session is `member`; the
   device routes carry no `onboarding` flag, so an applicant is refused
   server-side. A token belongs to one member (`UNIQUE (token)`), and sign-out
   deletes the devices of the session it revokes.
-- **The FCM service-account key lives in EAS credentials and nowhere else** —
-  never in the repo, the app or `server/`. `EXPO_ACCESS_TOKEN` is required in
-  production; FCM settings are all or none. A token is never logged, returned
-  or copied into history: `tokenPreview` is all anyone sees.
+- **The transport is `expo-server-sdk` and `firebase-admin`, behind `PushTransport`
+  (feature 044, `specs/044-push-transport-alignment/`)** — the same libraries the
+  club's production sender uses, and only inside `providers.ts`; the outbox,
+  claims and outcome classification are unchanged. Expo messages go out at
+  `priority: 'high'`, and `isExpoPushToken` in `@gwc/contracts/push` is the one
+  token-format rule: registration refuses a malformed Expo token and dispatch
+  fails a stored one locally (`permanent`, so it stops being chosen), never
+  sending it. **The FCM service-account key is never in the repo or the app.**
+  The server reads it from the git-ignored file named by
+  `FCM_SERVICE_ACCOUNT_FILE` (e.g. `server/german-world-club-*.json`) or from
+  the three `FCM_*` values; there is **no default path**, because a key lying in
+  `server/` would otherwise make every test run send real pushes. `EXPO_ACCESS_TOKEN`
+  is required in production. A token is never logged, returned or copied into
+  history: `tokenPreview` is all anyone sees.
 
 **Merchant stores, offers and redemptions (feature 035, `specs/035-merchant-store-offers/`).**
 A merchant organisation has one store; its offers sit under staff-managed categories;

@@ -1,5 +1,9 @@
-import { createSign } from 'node:crypto'
-import { request as undiciRequest } from 'undici'
+import { Expo } from 'expo-server-sdk'
+import type { ExpoPushMessage, ExpoPushReceipt, ExpoPushTicket } from 'expo-server-sdk'
+import { cert, getApps, initializeApp } from 'firebase-admin/app'
+import { getMessaging } from 'firebase-admin/messaging'
+import type { Message, Messaging } from 'firebase-admin/messaging'
+import { readServiceAccount } from './service-account.ts'
 
 /**
  * The push transports (feature 011; originally PUSH-NOTIFICATION-BLUEPRINT.md §3.2).
@@ -9,11 +13,13 @@ import { request as undiciRequest } from 'undici'
  * token to FCM or the reverse** — it hard-fails per token, and the symptom is
  * "push is broken for one cohort of users", which is a long way from the cause.
  *
- * Implemented over `undici` rather than `firebase-admin` and `expo-server-sdk`.
- * Both are thin HTTP clients for our purposes, and `firebase-admin` in
- * particular is a very large dependency to carry for one endpoint. The one
- * thing it provides that has to be rebuilt here is the OAuth2 exchange for
- * FCM's HTTP v1 API, which is forty lines of RS256 below.
+ * Implemented over `expo-server-sdk` and `firebase-admin` (feature 044), the
+ * same two libraries the club's production sender uses. This file was
+ * originally hand-written over `undici`; that was reversed so the transport
+ * behaves like the sender already proven in production. The SDKs stay behind
+ * `PushTransport`: the outbox, the claim/`sending` state and the outcome
+ * classification below are unchanged, and the clients are injectable so a
+ * suite needs no network.
  *
  * **Outcomes are classified, not just counted** (research R2). The dispatcher
  * guarantees at most one push per device, so it must know which failures prove
@@ -59,26 +65,14 @@ export type PushTransport = {
   receipts(ids: readonly string[]): Promise<Record<string, ReceiptOutcome>>
 }
 
-/**
- * The undici `request` seam.
- *
- * Typed structurally rather than as undici's own signature so the suites can
- * pass a stub without reconstructing a Dispatcher response.
- */
-export type Send = (
-  url: string,
-  options: { method: string; headers?: Record<string, string>; body?: string },
-) => Promise<{
-  statusCode: number
-  body: { json(): Promise<unknown>; text(): Promise<string> }
-}>
-
 /** A breaker, as far as this module is concerned: `app.breakers.<name>`. */
 export type BreakerLike = { run<T>(fn: (signal?: AbortSignal) => Promise<T>): Promise<T> }
 
 /** Transport credentials, read from the validated environment. */
 export type PushConfig = {
   expoAccessToken?: string
+  /** A service-account key file (feature 044). Wins over the three fields below. */
+  fcmServiceAccountFile?: string
   fcmProjectId?: string
   fcmClientEmail?: string
   fcmPrivateKey?: string
@@ -87,14 +81,8 @@ export type PushConfig = {
 /** `catch` binds unknown under strict; this is the one place that unwraps it. */
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
-const EXPO_ENDPOINT = 'https://exp.host/--/api/v2/push/send'
-const EXPO_RECEIPTS_ENDPOINT = 'https://exp.host/--/api/v2/push/getReceipts'
 /** Expo accepts at most 100 messages per send request. */
 export const EXPO_CHUNK = 100
-/** …and at most 1,000 ids per receipts request. */
-export const EXPO_RECEIPT_CHUNK = 1000
-/** FCM HTTP v1 sends one message per call, so this bounds the concurrency. */
-const FCM_CONCURRENCY = 20
 
 // Defined once in @gwc/contracts (feature 012) so the app's development log
 // masks a token exactly as the server does. Imported for use below, and
@@ -166,9 +154,11 @@ export function classifyRequestError(
   while (current && !seen.has(current)) {
     seen.add(current)
     if (current.code === 'EOPENBREAKER') return { status: 'retry', error: 'circuit open', notAttempted: true }
-    if (current instanceof ProviderHttpError) {
-      const retryable = current.statusCode === 429 || current.statusCode >= 500
-      return { status: retryable ? 'retry' : 'unknown', error: current.message }
+    // ProviderHttpError, or an SDK error that carries the HTTP status it saw.
+    const statusCode = current instanceof ProviderHttpError ? current.statusCode : current.statusCode
+    if (typeof statusCode === 'number') {
+      const retryable = statusCode === 429 || statusCode >= 500
+      return { status: retryable ? 'retry' : 'unknown', error: current.message ?? `HTTP ${statusCode}` }
     }
     if (typeof current.code === 'string' && NOT_CONNECTED.has(current.code)) {
       return { status: 'retry', error: current.code }
@@ -180,62 +170,62 @@ export function classifyRequestError(
 
 // ---- Expo -------------------------------------------------------------------
 
-type ExpoTicket = { status?: string; id?: string; message?: string; details?: { error?: string } }
+/** The slice of `expo-server-sdk`'s `Expo` this file uses, so a suite can inject a fake. */
+export type ExpoClientLike = Pick<
+  Expo,
+  'sendPushNotificationsAsync' | 'getPushNotificationReceiptsAsync' | 'chunkPushNotificationReceiptIds'
+>
 
 export type SendExpoOptions = {
   messages: readonly PushMessage[]
   /** Required in production: the project runs with enhanced push security (R8). */
   accessToken?: string
-  send?: Send
+  client?: ExpoClientLike
   breaker?: BreakerLike
 }
 
-const expoHeaders = (accessToken?: string) => ({
-  accept: 'application/json',
-  'content-type': 'application/json',
-  ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
-})
+const makeExpo = (accessToken?: string): ExpoClientLike => new Expo(accessToken ? { accessToken } : {})
+const runWith = (breaker?: BreakerLike) =>
+  breaker ? <T,>(fn: () => Promise<T>) => breaker.run(fn) : <T,>(fn: () => Promise<T>) => fn()
 
-/** Send up to any number of messages to Expo, 100 per request, one request in flight. */
+/** An SDK error that proves the whole request was refused for a reason retrying cannot fix. */
+const isClientRefusal = (err: unknown): err is { statusCode: number; message: string } => {
+  const status = (err as { statusCode?: unknown } | null)?.statusCode
+  return typeof status === 'number' && status >= 400 && status < 500 && status !== 429
+}
+
+/**
+ * Send any number of messages to Expo, 100 per request, one request in flight.
+ *
+ * Chunked here, in order, rather than by the SDK's `chunkPushNotifications`:
+ * outcomes are matched to messages by position, and this keeps that guarantee
+ * independent of how the SDK groups messages.
+ */
 export async function sendExpo({
-  messages, accessToken, send = undiciRequest as unknown as Send, breaker,
+  messages, accessToken, client = makeExpo(accessToken), breaker,
 }: SendExpoOptions): Promise<MessageOutcome[]> {
   const outcomes: MessageOutcome[] = []
-  const run = breaker ? <T,>(fn: () => Promise<T>) => breaker.run(fn) : <T,>(fn: () => Promise<T>) => fn()
+  const run = runWith(breaker)
 
   for (const batch of chunk(messages, EXPO_CHUNK)) {
     const tokens = batch.map((m) => m.token)
     try {
-      const tickets = await run(async () => {
-        const response = await send(EXPO_ENDPOINT, {
-          method: 'POST',
-          headers: expoHeaders(accessToken),
-          body: JSON.stringify(batch.map((m) => ({
-            to: m.token,
-            title: m.title,
-            body: m.body,
-            data: m.data,
-            sound: 'default',
-            // Android 8+ shows nothing on a channel that does not exist; the
-            // app creates 'default' before it asks for permission (R9).
-            channelId: 'default',
-          }))),
-        })
-        if (response.statusCode === 429 || response.statusCode >= 500) {
-          await response.body.text().catch(() => '')
-          throw new ProviderHttpError('expo', response.statusCode)
-        }
-        const payload = (await response.body.json().catch(() => null)) as
-          | { data?: unknown; errors?: { message?: string }[] }
-          | null
-        if (response.statusCode >= 300 || !Array.isArray(payload?.data)) {
-          // A whole-request refusal such as bad credentials. Retrying the same
-          // request cannot help, and each device's failure should say why.
-          const detail = payload?.errors?.[0]?.message ?? `HTTP ${response.statusCode}`
-          return batch.map((): ExpoTicket => ({ status: 'error', message: detail }))
-        }
-        return payload.data as ExpoTicket[]
-      })
+      const tickets: ExpoPushTicket[] = await run(() =>
+        client.sendPushNotificationsAsync(batch.map((m): ExpoPushMessage => ({
+          to: m.token,
+          title: m.title,
+          body: m.body,
+          data: m.data,
+          sound: 'default',
+          // Without it Expo delivers at default priority and Android may hold
+          // the message while the phone is dozing. The club's production
+          // sender sets it for the same reason.
+          priority: 'high',
+          // Android 8+ shows nothing on a channel that does not exist; the
+          // app creates 'default' before it asks for permission (R9).
+          channelId: 'default',
+        }))),
+      )
 
       batch.forEach((_message, index) => {
         const ticket = tickets[index]
@@ -243,14 +233,25 @@ export async function sendExpo({
           outcomes.push({ status: 'sent', providerRef: ticket.id ?? null })
           return
         }
-        const permanent = ticket?.details?.error === 'DeviceNotRegistered'
+        const details = ticket && ticket.status === 'error' ? ticket.details : undefined
         outcomes.push({
           status: 'failed',
-          permanent,
-          error: redactTokens(ticket?.details?.error ?? ticket?.message ?? 'no ticket returned', tokens),
+          permanent: details?.error === 'DeviceNotRegistered',
+          error: redactTokens(
+            details?.error ?? (ticket && ticket.status === 'error' ? ticket.message : '') ?? 'no ticket returned',
+            tokens,
+          ) || 'no ticket returned',
         })
       })
     } catch (err) {
+      if (isClientRefusal(err)) {
+        // A whole-request refusal such as bad credentials. Retrying the same
+        // request cannot help, and each device's failure should say why.
+        for (const _ of batch) {
+          outcomes.push({ status: 'failed', permanent: false, error: redactTokens(err.message, tokens) })
+        }
+        continue
+      }
       const outcome = classifyRequestError(err)
       for (const _ of batch) outcomes.push({ ...outcome, error: redactTokens(outcome.error, tokens) })
     }
@@ -266,25 +267,13 @@ export async function sendExpo({
  * ticket, which is why this job exists at all.
  */
 export async function fetchExpoReceipts({
-  ids, accessToken, send = undiciRequest as unknown as Send, breaker,
-}: { ids: readonly string[]; accessToken?: string; send?: Send; breaker?: BreakerLike }) {
+  ids, accessToken, client = makeExpo(accessToken), breaker,
+}: { ids: readonly string[]; accessToken?: string; client?: ExpoClientLike; breaker?: BreakerLike }) {
   const out: Record<string, ReceiptOutcome> = {}
-  const run = breaker ? <T,>(fn: () => Promise<T>) => breaker.run(fn) : <T,>(fn: () => Promise<T>) => fn()
+  const run = runWith(breaker)
 
-  for (const batch of chunk(ids, EXPO_RECEIPT_CHUNK)) {
-    const data = await run(async () => {
-      const response = await send(EXPO_RECEIPTS_ENDPOINT, {
-        method: 'POST',
-        headers: expoHeaders(accessToken),
-        body: JSON.stringify({ ids: batch }),
-      })
-      if (response.statusCode >= 300) {
-        await response.body.text().catch(() => '')
-        throw new ProviderHttpError('expo', response.statusCode)
-      }
-      const payload = (await response.body.json()) as { data?: Record<string, ExpoTicket> } | null
-      return payload?.data ?? {}
-    })
+  for (const batch of client.chunkPushNotificationReceiptIds([...ids])) {
+    const data: Record<string, ExpoPushReceipt> = await run(() => client.getPushNotificationReceiptsAsync(batch))
     for (const [id, receipt] of Object.entries(data)) {
       out[id] = receipt.status === 'ok'
         ? { status: 'ok' }
@@ -300,148 +289,111 @@ export async function fetchExpoReceipts({
 
 // ---- FCM --------------------------------------------------------------------
 
+/** The slice of firebase-admin's `Messaging` this file uses, so a suite can inject a fake. */
+export type FcmMessagingLike = Pick<Messaging, 'sendEach'>
+
+/** `sendEach` accepts at most 500 messages per call. */
+export const FCM_CHUNK = 500
+
 /**
- * Exchange the service account for an OAuth2 access token.
+ * Per-message FCM error codes, sorted by what they prove.
  *
- * Cached until shortly before expiry: the exchange is a network round trip and
- * a token is good for an hour, so doing it per send would add latency to every
- * broadcast for no reason. The 60-second margin covers clock skew between here
- * and Google.
+ * `permanent` — the token is dead (uninstalled or malformed): stop sending to it.
+ * `retry` — FCM refused for load: nothing was delivered, so resending is safe.
+ * `messaging/internal-error` is deliberately in neither: FCM may have
+ * accepted the message, so it is `unknown` and never resent.
  */
-type TokenSourceOptions = { clientEmail: string; privateKey: string; send?: Send }
+const FCM_PERMANENT = new Set([
+  'messaging/registration-token-not-registered',
+  'messaging/invalid-registration-token',
+])
+const FCM_RETRY = new Set([
+  'messaging/server-unavailable',
+  'messaging/message-rate-exceeded',
+  'messaging/device-message-rate-exceeded',
+  'messaging/topics-message-rate-exceeded',
+  'messaging/quota-exceeded',
+])
 
-function createTokenSource({
-  clientEmail, privateKey, send = undiciRequest as unknown as Send,
-}: TokenSourceOptions) {
-  let cached: { value: string; expiresAt: number } | null = null
-  /**
-   * The *in-flight* exchange, not just the finished one.
-   *
-   * Sends run concurrently, so caching only the resolved token lets every
-   * request in the first batch miss the cache and start its own exchange. On a
-   * club-wide broadcast that is hundreds of simultaneous OAuth calls, which
-   * Google throttles — and the symptom is a broadcast that half-delivers for no
-   * visible reason. Memoising the promise collapses them into one.
-   */
-  let inFlight: Promise<string> | null = null
+/** The named app keeps the club's sender clear of any default firebase-admin app. */
+const FCM_APP_NAME = 'gwc-push'
 
-  return async function accessToken(): Promise<string> {
-    if (cached && cached.expiresAt > Date.now() + 60_000) return cached.value
-    if (inFlight) return inFlight
-
-    inFlight = exchange().finally(() => { inFlight = null })
-    return inFlight
-  }
-
-  async function exchange(): Promise<string> {
-    const now = Math.floor(Date.now() / 1000)
-    const header = { alg: 'RS256', typ: 'JWT' }
-    const claims = {
-      iss: clientEmail,
-      scope: 'https://www.googleapis.com/auth/firebase.messaging',
-      aud: 'https://oauth2.googleapis.com/token',
-      iat: now,
-      exp: now + 3600,
-    }
-
-    const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
-    const unsigned = `${b64(header)}.${b64(claims)}`
-    const signature = createSign('RSA-SHA256')
-      .update(unsigned)
-      .sign(privateKey.replace(/\\n/g, '\n'), 'base64url')
-
-    const response = await send('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-        assertion: `${unsigned}.${signature}`,
-      }).toString(),
-    })
-
-    const payload = (await response.body.json()) as
-      | { access_token?: string; expires_in?: number; error_description?: string }
-      | null
-    if (!payload?.access_token) {
-      // Thrown before any message request is written, so nothing was sent.
-      throw Object.assign(
-        new Error(`FCM token exchange failed: ${payload?.error_description ?? 'no access_token'}`),
-        { code: response.statusCode >= 500 ? 'UND_ERR_CONNECT' : undefined },
-      )
-    }
-
-    cached = { value: payload.access_token, expiresAt: Date.now() + (payload.expires_in ?? 3600) * 1000 }
-    return cached.value
-  }
+/**
+ * The firebase-admin client, built on first use from the key file or the three
+ * environment values. Lazy, so a laptop or a test without a key boots fine and
+ * only fails (as `failed`, below) when something actually tries to send.
+ */
+function createFcmMessaging(config: PushConfig): FcmMessagingLike | null {
+  const account = config.fcmServiceAccountFile
+    ? readServiceAccount(config.fcmServiceAccountFile)
+    : config.fcmProjectId && config.fcmClientEmail && config.fcmPrivateKey
+      ? {
+          projectId: config.fcmProjectId,
+          clientEmail: config.fcmClientEmail,
+          // An environment variable cannot hold a real newline in every shell.
+          privateKey: config.fcmPrivateKey.replace(/\\n/g, '\n'),
+        }
+      : null
+  if (!account) return null
+  const app = getApps().find((a) => a.name === FCM_APP_NAME)
+    ?? initializeApp({ credential: cert(account) }, FCM_APP_NAME)
+  return getMessaging(app)
 }
 
 export type SendFcmOptions = {
   messages: readonly PushMessage[]
-  projectId?: string
-  clientEmail?: string
-  privateKey?: string
-  send?: Send
+  /** Built lazily; `null` means FCM is not configured at all. */
+  messaging: () => FcmMessagingLike | null
   breaker?: BreakerLike
-  /** Reused across calls so the OAuth token is too. */
-  accessToken?: () => Promise<string>
 }
 
-export async function sendFcm({
-  messages, projectId, clientEmail, privateKey,
-  send = undiciRequest as unknown as Send, breaker, accessToken,
-}: SendFcmOptions): Promise<MessageOutcome[]> {
-  if (!projectId || !clientEmail || !privateKey) {
+export async function sendFcm({ messages, messaging, breaker }: SendFcmOptions): Promise<MessageOutcome[]> {
+  let client: FcmMessagingLike | null
+  try {
+    client = messaging()
+  } catch (err) {
+    // A key file that cannot be read: failed, not retried — waiting fixes nothing.
+    return messages.map(() => ({ status: 'failed', permanent: false, error: messageOf(err).slice(0, 200) }))
+  }
+  if (!client) {
     // env.ts refuses a partial set at boot, so this is "no FCM at all". Failed,
     // not retried: no amount of waiting configures credentials.
     return messages.map(() => ({ status: 'failed', permanent: false, error: 'FCM credentials are not configured' }))
   }
+  const fcm = client
+  const run = runWith(breaker)
+  const outcomes: MessageOutcome[] = []
 
-  const token = accessToken ?? createTokenSource({ clientEmail, privateKey, send })
-  const endpoint = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`
-  const run = breaker ? <T,>(fn: () => Promise<T>) => breaker.run(fn) : <T,>(fn: () => Promise<T>) => fn()
-
-  const deliver = async (message: PushMessage): Promise<MessageOutcome> => {
+  for (const batch of chunk(messages, FCM_CHUNK)) {
+    const tokens = batch.map((m) => m.token)
     try {
-      return await run(async (): Promise<MessageOutcome> => {
-        const bearer = await token()
-        const response = await send(endpoint, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
-          body: JSON.stringify({
-            message: {
-              token: message.token,
-              notification: { title: message.title, body: message.body },
-              data: message.data,
-              android: { priority: 'HIGH', notification: { sound: 'default', channel_id: 'default' } },
-              apns: { payload: { aps: { sound: 'default' } } },
-            },
-          }),
-        })
-        if (response.statusCode === 429 || response.statusCode >= 500) {
-          await response.body.text().catch(() => '')
-          throw new ProviderHttpError('fcm', response.statusCode)
+      const response = await run(() =>
+        fcm.sendEach(batch.map((m): Message => ({
+          token: m.token,
+          notification: { title: m.title, body: m.body },
+          data: m.data,
+          android: { priority: 'high', notification: { sound: 'default', channelId: 'default' } },
+          apns: { payload: { aps: { sound: 'default' } } },
+        }))),
+      )
+      batch.forEach((_message, index) => {
+        const item = response.responses[index]
+        if (item?.success) {
+          outcomes.push({ status: 'sent', providerRef: item.messageId ?? null })
+          return
         }
-        if (response.statusCode >= 300) {
-          const detail = await response.body.text().catch(() => '')
-          // 404 / UNREGISTERED is FCM saying the app was uninstalled (FR-027).
-          const permanent = response.statusCode === 404 || detail.includes('UNREGISTERED')
-          return {
-            status: 'failed',
-            permanent,
-            error: redactTokens(permanent ? 'UNREGISTERED' : detail.slice(0, 200) || `HTTP ${response.statusCode}`, [message.token]),
-          }
-        }
-        const payload = (await response.body.json().catch(() => null)) as { name?: string } | null
-        return { status: 'sent', providerRef: payload?.name ?? null }
+        const code = item?.error?.code ?? ''
+        const text = redactTokens(item?.error?.message ?? code ?? 'no response returned', tokens)
+        if (FCM_PERMANENT.has(code)) outcomes.push({ status: 'failed', permanent: true, error: 'UNREGISTERED' })
+        else if (FCM_RETRY.has(code)) outcomes.push({ status: 'retry', error: text })
+        else if (code === 'messaging/internal-error' || !item) outcomes.push({ status: 'unknown', error: text })
+        else outcomes.push({ status: 'failed', permanent: false, error: text })
       })
     } catch (err) {
       const outcome = classifyRequestError(err)
-      return { ...outcome, error: redactTokens(outcome.error, [message.token]) }
+      for (const _ of batch) outcomes.push({ ...outcome, error: redactTokens(outcome.error, tokens) })
     }
   }
-
-  const outcomes: MessageOutcome[] = []
-  for (const batch of chunk(messages, FCM_CONCURRENCY)) outcomes.push(...(await Promise.all(batch.map(deliver))))
   return outcomes
 }
 
@@ -450,34 +402,38 @@ export async function sendFcm({
 /**
  * The real transport, each provider behind its own breaker (research R7).
  *
- * `breakers` is `app.breakers`; absent (a unit test), calls run bare.
+ * `breakers` is `app.breakers`; absent (a unit test), calls run bare. `expo`
+ * and `fcm` inject fake clients so a suite needs no network.
  */
 export function createPushTransport({
-  config = {}, breakers, send,
-}: { config?: PushConfig; breakers?: Record<string, BreakerLike>; send?: Send } = {}): PushTransport {
-  const fcmToken = config.fcmClientEmail && config.fcmPrivateKey
-    ? createTokenSource({ clientEmail: config.fcmClientEmail, privateKey: config.fcmPrivateKey, send })
-    : undefined
+  config = {}, breakers, expo, fcm,
+}: {
+  config?: PushConfig
+  breakers?: Record<string, BreakerLike>
+  expo?: ExpoClientLike
+  fcm?: FcmMessagingLike
+} = {}): PushTransport {
+  const expoClient = expo ?? makeExpo(config.expoAccessToken)
+  // Built once, on the first FCM send. A throw (an unreadable key) is not
+  // cached, so fixing the file takes effect without a restart.
+  let built: FcmMessagingLike | null | undefined
+  const messaging = () => {
+    if (fcm) return fcm
+    if (built === undefined) built = createFcmMessaging(config)
+    return built
+  }
 
   return {
     async send(provider, messages) {
       if (messages.length === 0) return []
       if (provider === 'expo') {
-        return sendExpo({ messages, accessToken: config.expoAccessToken, send, breaker: breakers?.pushExpo })
+        return sendExpo({ messages, accessToken: config.expoAccessToken, client: expoClient, breaker: breakers?.pushExpo })
       }
-      return sendFcm({
-        messages,
-        projectId: config.fcmProjectId,
-        clientEmail: config.fcmClientEmail,
-        privateKey: config.fcmPrivateKey,
-        accessToken: fcmToken,
-        send,
-        breaker: breakers?.pushFcm,
-      })
+      return sendFcm({ messages, messaging, breaker: breakers?.pushFcm })
     },
     async receipts(ids) {
       if (ids.length === 0) return {}
-      return fetchExpoReceipts({ ids, accessToken: config.expoAccessToken, send, breaker: breakers?.pushExpo })
+      return fetchExpoReceipts({ ids, client: expoClient, breaker: breakers?.pushExpo })
     },
   }
 }

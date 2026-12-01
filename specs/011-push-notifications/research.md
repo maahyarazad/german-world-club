@@ -143,3 +143,9 @@ All strings go in `client/src/i18n/{de,en}`, and `test:i18n` covers them.
 ## R15. `CLAUDE.md` rule change
 
 **Decision.** This feature replaces the sentence "No `notifications` table until real-time transport exists" (and the related Threads note), because push is that transport. The new text says that pushes are persisted per notification and per device, that Activity is still computed on read, and that `delivered_at`/`read_at` on *messages* still wait for in-app real-time transport. Push delivery records aren't message read receipts.
+
+---
+
+## Amendment (feature 044)
+
+The transport originally avoided `firebase-admin` and `expo-server-sdk` in favour of hand-written `undici` calls. That was reversed in `specs/044-push-transport-alignment/` so the server sends through the same two libraries the club's production sender already uses. They sit behind `PushTransport` in `server/src/modules/push/providers.ts`; the outbox, at-most-once claims and outcome classification described here are unchanged.

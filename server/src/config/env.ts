@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { readServiceAccount } from '../modules/push/service-account.ts'
 
 /**
  * Environment configuration.
@@ -117,9 +118,12 @@ const schema = z
 
     // --- Push notifications ---------------------------------------------
     // Expo needs no server credential unless the project enables enhanced
-    // security. FCM needs a service account; the private key is a secret and
-    // is read from the environment, never from a JSON file in the repo.
+    // security. FCM needs a service account: either a key file named by
+    // FCM_SERVICE_ACCOUNT_FILE (git-ignored, never committed; feature 044) or
+    // the three values below. The file wins when both are set. There is no
+    // default path on purpose: see push/service-account.ts.
     EXPO_ACCESS_TOKEN: z.string().optional(),
+    FCM_SERVICE_ACCOUNT_FILE: z.string().optional(),
     FCM_PROJECT_ID: z.string().optional(),
     FCM_CLIENT_EMAIL: z.string().optional(),
     FCM_PRIVATE_KEY: z.string().optional(),
@@ -203,6 +207,16 @@ const schema = z
         path: ['EXPO_ACCESS_TOKEN'],
         message: 'EXPO_ACCESS_TOKEN must be set in production (enhanced push security refuses unsigned sends)',
       })
+    }
+    if (v.FCM_SERVICE_ACCOUNT_FILE) {
+      // Refused at boot, naming the path and never the contents: a key file
+      // that cannot be read would otherwise surface as every FCM send failing.
+      try {
+        readServiceAccount(v.FCM_SERVICE_ACCOUNT_FILE)
+      } catch (err) {
+        ctx.addIssue({ code: 'custom', path: ['FCM_SERVICE_ACCOUNT_FILE'], message: (err as Error).message })
+      }
+      return
     }
     const fcm = ['FCM_PROJECT_ID', 'FCM_CLIENT_EMAIL', 'FCM_PRIVATE_KEY'] as const
     const set = fcm.filter((key) => Boolean(v[key]))

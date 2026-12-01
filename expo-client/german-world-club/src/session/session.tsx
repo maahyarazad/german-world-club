@@ -8,7 +8,7 @@ import { ApiError, configureAuth } from '@/api/client';
 import { authApi, onboardingApi, profilingApi, pushApi } from '@/api/endpoints';
 
 import {
-  clearPushDeviceId, clearSession, deviceId, loadPushDeviceId, loadSession, saveSession, type StoredSession,
+  clearPushDeviceId, clearPushToken, clearSession, deviceId, loadPushDeviceId, loadSession, saveSession, type StoredSession,
 } from './storage';
 import { deviceLabel } from './device-label';
 
@@ -69,6 +69,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const forget = useCallback(async () => {
     stored.current = null;
     await clearSession();
+    // Whoever signs in next on this phone starts as a new phone: no stored
+    // token and no known device id, so notifications are offered afresh. (A
+    // phone with a device id but no token means "switched off" — see
+    // notifications/registration.ts — so the id must go with the session, or a
+    // lost session would read as the member having switched off.)
+    await clearPushToken();
+    await clearPushDeviceId();
     setState({ status: 'signedOut' });
   }, []);
 

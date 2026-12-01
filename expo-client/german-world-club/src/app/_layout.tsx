@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { StyleSheet, View, useColorScheme } from 'react-native';
 
 import { AppBackground } from '@/components/app-background';
-import { NotificationPrompt } from '@/components/notification-prompt';
 import { I18nProvider } from '@/i18n';
 import { NotificationRouter } from '@/notifications/notification-router';
 import { useDeviceRegistration } from '@/notifications/registration';
@@ -65,10 +64,10 @@ const styles = StyleSheet.create({
 });
 const screenOptions = { headerShown: false, contentStyle: styles.screen };
 
-/** Asks an approved member once, then keeps this phone's registration fresh (feature 011). */
+/** Asks a signed-in member for permission, then keeps this phone's registration fresh (feature 011). */
 function PushRegistration() {
-  const { asking, allow, notNow } = useDeviceRegistration();
-  return <NotificationPrompt visible={asking} onAllow={allow} onNotNow={notNow} />;
+  useDeviceRegistration();
+  return null;
 }
 
 /**

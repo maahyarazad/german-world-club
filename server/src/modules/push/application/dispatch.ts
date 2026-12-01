@@ -1,4 +1,4 @@
-import { renderOfferPush, PUSH_PAYLOAD_VERSION } from '@gwc/contracts/push'
+import { renderOfferPush, PUSH_PAYLOAD_VERSION, isExpoPushToken } from '@gwc/contracts/push'
 import { ELIGIBLE_DEVICE } from './audience.ts'
 import { VISIBLE_OFFER, OFFER_JOINS } from '../../offers/application/offer.ts'
 import { redactTokens } from '../providers.ts'
@@ -248,7 +248,18 @@ async function dispatchOne(
     const outcomes = new Map<string, MessageOutcome>()
     for (const provider of ['expo', 'fcm'] as const satisfies readonly PushProvider[]) {
       // FR-026: a batch goes to exactly one provider, chosen by the device row.
-      const rows = toSend.filter((row) => row.provider === provider)
+      let rows = toSend.filter((row) => row.provider === provider)
+      if (provider === 'expo') {
+        // A row whose token is not an Expo token (one stored before
+        // registration checked) is failed here and never sent: Expo would
+        // refuse it every time, and the dead path below stops it being chosen
+        // again. Same rule as the club's production sender.
+        const bad = rows.filter((row) => !isExpoPushToken(row.token))
+        for (const row of bad) {
+          outcomes.set(row.id, { status: 'failed', permanent: true, error: 'invalid Expo push token' })
+        }
+        rows = rows.filter((row) => isExpoPushToken(row.token))
+      }
       if (rows.length === 0) continue
       let results: MessageOutcome[]
       try {
