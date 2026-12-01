@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthScreen } from '@/components/auth-screen';
-import { Button, Message, TextField } from '@/components/ui';
+import { Button, Message, PasswordField, TextField } from '@/components/ui';
 import { useTranslations } from '@/i18n';
 import { useSession } from '@/session/session';
 import { ApiError } from '@/api/client';
@@ -93,11 +93,10 @@ export default function SignIn() {
         autoComplete="email"
         textContentType="username"
       />
-      <TextField
+      <PasswordField
         label={t.signIn.password}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="current-password"
         textContentType="password"
         onSubmitEditing={submit}

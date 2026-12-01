@@ -19,6 +19,8 @@ export const de: Catalogue = {
     back: 'Zurück',
     // The header's three-dots button, on every tab: the screen's actions drop down from it.
     menu: 'Mehr',
+    showPassword: 'Passwort anzeigen',
+    hidePassword: 'Passwort verbergen',
   },
   welcome: {
     title: 'German World Club',
