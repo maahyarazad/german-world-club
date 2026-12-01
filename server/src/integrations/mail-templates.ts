@@ -17,6 +17,10 @@ import { EMAIL_CODE_TTL_SECONDS } from '@gwc/contracts/onboarding'
 import { PASSWORD_RESET_TTL_SECONDS } from '@gwc/contracts/auth'
 import { renderEmailHtml } from './mail-layout.ts'
 import type { MailBlock } from './mail-layout.ts'
+import { LOGO_BASE64 } from './mail-logo.ts'
+
+/** The Content-ID the logo travels under: `<img src="cid:gwc-logo">` in the HTML, an inline attachment in the message. */
+export const LOGO_CID = 'gwc-logo'
 
 // From the same constants the server enforces, so a mail can never promise a
 // lifetime the code or link does not have.
@@ -51,12 +55,13 @@ function blocksToText(blocks: MailBlock[]): string {
 
 const both = (de: string, en: string) => `${de}\n\nGerman World Club\n\n———\n\n${en}\n\nGerman World Club\n`
 
-function finish({ subject, heading, de, en }: Content, origin: string): Rendered {
+function finish({ subject, heading, de, en }: Content, origin: string, logoSrc: string): Rendered {
   return {
     subject,
     text: both(blocksToText(de), blocksToText(en)),
     html: renderEmailHtml({
       origin,
+      logoSrc,
       title: subject,
       heading,
       sections: [{ lang: 'de', blocks: de }, { lang: 'en', blocks: en }],
@@ -64,7 +69,17 @@ function finish({ subject, heading, de, en }: Content, origin: string): Rendered
   }
 }
 
-export function renderMail(template: string, variables: Variables, { origin }: { origin: string }): Rendered {
+/**
+ * `logo`: `'cid'` (the default, for a mail that is sent) points the logo at the inline attachment
+ * `mail.ts` adds; `'data'` embeds it as a `data:` URI, for a file that has to open in a browser
+ * on its own (the preview). Either way the logo comes from the base64 string in `mail-logo.ts`.
+ */
+export function renderMail(
+  template: string,
+  variables: Variables,
+  { origin, logo = 'cid' }: { origin: string; logo?: 'cid' | 'data' },
+): Rendered {
+  const logoSrc = logo === 'data' ? `data:image/png;base64,${LOGO_BASE64}` : `cid:${LOGO_CID}`
   switch (template) {
     case 'onboarding.email-code':
       return finish({
@@ -82,7 +97,7 @@ export function renderMail(template: string, variables: Variables, { origin }: {
           { kind: 'code', label: 'Code', value: str(variables.code) },
           p(`It is valid for ${CODE_MINUTES} minutes. If you did not ask for a code, you can ignore this message.`),
         ],
-      }, origin)
+      }, origin, logoSrc)
 
     case 'auth.password-reset': {
       const link = `${origin}/konsole/passwort?token=${encodeURIComponent(str(variables.token))}`
@@ -103,7 +118,7 @@ export function renderMail(template: string, variables: Variables, { origin }: {
           { kind: 'link', href: link },
           p(`The link is valid for ${RESET_MINUTES} minutes and works once. Every signed-in session is ended when you use it. If you did not ask for this, ignore this message – your password stays as it is.`),
         ],
-      }, origin)
+      }, origin, logoSrc)
     }
 
     case 'onboarding.address-in-use':
@@ -122,7 +137,7 @@ export function renderMail(template: string, variables: Variables, { origin }: {
           p('If that was you, simply sign in – use "Forgot password?" if you need to. If it was not you, there is nothing to do.'),
           { kind: 'button', label: 'Sign in', href: `${origin}/konsole/anmelden` },
         ],
-      }, origin)
+      }, origin, logoSrc)
 
     case 'onboarding.approved':
       return finish({
@@ -138,7 +153,7 @@ export function renderMail(template: string, variables: Variables, { origin }: {
           p('Your membership has been approved. You can now sign in in the app and in the web application.'),
           { kind: 'button', label: 'Sign in now', href: `${origin}/konsole` },
         ],
-      }, origin)
+      }, origin, logoSrc)
 
     case 'onboarding.thank-you':
       return finish({
@@ -154,7 +169,7 @@ export function renderMail(template: string, variables: Variables, { origin }: {
           p('Thank you for applying to the German World Club. The approval process may take up to 48 hours. We will email you as soon as a decision has been made.'),
           { kind: 'rows', rows: [['Status', 'Under review'], ['Duration', 'Up to 48 hours']] },
         ],
-      }, origin)
+      }, origin, logoSrc)
 
     case 'onboarding.denied': {
       // Staff-written free text: it reaches the HTML only through the layout's escaping.
@@ -172,7 +187,7 @@ export function renderMail(template: string, variables: Variables, { origin }: {
           p('Unfortunately, your membership application was not accepted.'),
           ...(reason ? [{ kind: 'quote', lines: [{ who: 'Reason', text: reason }] } as MailBlock] : []),
         ],
-      }, origin)
+      }, origin, logoSrc)
     }
 
     // Feature 020: a message about a listing. The email links to the
@@ -211,7 +226,7 @@ export function renderMail(template: string, variables: Variables, { origin }: {
           { kind: 'link', href: link },
           p('Replies to this email are not read – please answer through the link.'),
         ],
-      }, origin)
+      }, origin, logoSrc)
     }
 
     default:

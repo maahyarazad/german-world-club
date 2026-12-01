@@ -525,9 +525,13 @@ bargain `seed:demo` makes.
 Text a person wrote (a name, a denial reason, a message body, a listing title) reaches the
 HTML only through the layout's `escapeHtml`, and a `button` or `link` whose `href` does not
 start with `CANONICAL_ORIGIN` makes rendering throw, so no template can link out of the club.
-The logo is the public file `/gwc-logo-header.png` (in `client/public/`, served by the static
-root), a remote image that some clients hide until allowed, so the heading band carries the
-name in text too. A new template goes in `renderMail` **and** in the sample list in
+The logo is embedded, not linked: `integrations/mail-logo.ts` holds it as a base64 PNG
+(generated from the app's `gwc-logo-header.png` by `npm run -w server mail:logo`), and a sent mail
+carries it as an inline `cid:gwc-logo` attachment, so it needs no reachable URL. Never a `data:` URI
+in a sent mail (Gmail and Outlook strip those; `mail:preview` uses one only so the files open in a
+browser). The colours are the app's (`Colors` in `expo-client/.../constants/theme.ts`): navy and gold
+by day, gold on near-black at night. Keep the two in step by hand, since an email client has no
+stylesheet to resolve a token. A new template goes in `renderMail` **and** in the sample list in
 `tests/ops/mail-smtp.test.ts`; `npm run -w server mail:preview` writes every mail to
 `server/tmp/mail-preview/` for a look in a browser.
 

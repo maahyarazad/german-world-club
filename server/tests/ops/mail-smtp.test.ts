@@ -20,7 +20,7 @@ const sentMessage = async (template: string, variables: Record<string, unknown> 
   const spy = { ...transport, sendMail: async (m: object) => (captured = await transport.sendMail(m) as unknown as { message: string }) }
   const mail = createMailClient({ transport: spy as never, user: 'noreply@club.test', origin })
   await mail.send({ to: 'anna@test.invalid', template, subjectKey: 'k', variables })
-  return JSON.parse(captured!.message) as { from: { address: string }; to: { address: string }[]; subject: string; text: string; html: string; messageId: string }
+  return JSON.parse(captured!.message) as { from: { address: string }; to: { address: string }[]; subject: string; text: string; html: string; messageId: string; attachments?: Array<{ cid?: string; filename?: string; content?: string; contentType?: string; contentDisposition?: string }> }
 }
 
 describe('mail over SMTP', () => {
@@ -62,7 +62,10 @@ describe('mail over SMTP', () => {
   it('sends every template as branded HTML next to the text (feature 048)', async () => {
     for (const [template, variables] of Object.entries(SAMPLES)) {
       const { html } = renderMail(template, variables, { origin })
-      expect(html, template).toContain(`${origin}/gwc-logo-header.png`)
+      // The logo travels inside the message (a cid: reference), never as a URL that has to be reachable.
+      expect(html, template).toContain('src="cid:gwc-logo"')
+      expect(html, template).not.toContain('gwc-logo-header.png')
+      expect(html, template).not.toContain('http://localhost')
       expect(html, template).toContain('prefers-color-scheme: dark')
       expect(html, template).toContain('lang="de"')
       expect(html, template).toContain('lang="en"')
@@ -75,6 +78,29 @@ describe('mail over SMTP', () => {
     const m = await sentMessage('onboarding.email-code', { code: '482913', name: 'Anna' })
     expect(m.html).toContain('482913')
     expect(m.text).toContain('482913')
+    // The attachment the cid: points at is really there: inline, a PNG, under that Content-ID.
+    const logo = m.attachments?.find((a) => a.cid === 'gwc-logo')
+    expect(logo, 'inline logo attachment').toBeTruthy()
+    expect(logo!.contentDisposition).toBe('inline')
+    expect(Buffer.from(logo!.content!, 'base64').subarray(1, 4).toString()).toBe('PNG')
+  })
+
+  it('embeds the logo as a data: URI for the browser preview, and only when asked', () => {
+    const preview = renderMail('onboarding.email-code', { code: '1' }, { origin, logo: 'data' }).html
+    expect(preview).toContain('src="data:image/png;base64,iVBORw0KGgo')
+    // Counter-assertion: the default (a sent mail) is the cid reference, never a data: URI,
+    // which Gmail and Outlook strip.
+    expect(renderMail('onboarding.email-code', { code: '1' }, { origin }).html).not.toContain('data:image')
+  })
+
+  it('uses the app colour scheme: navy and gold by day, gold on near-black at night', () => {
+    // A button (reset) and a quoted block (a denial reason) between them use every colour.
+    const html = renderMail('auth.password-reset', { token: 't' }, { origin }).html
+      + renderMail('onboarding.denied', { name: 'A', reason: 'r' }, { origin }).html
+    for (const colour of ['#0B2545', '#C9A227', '#856B1A', '#F2F3F5', '#11181C']) expect(html).toContain(colour)
+    for (const colour of ['#0B0D10', '#1A1D21', '#E0BD4A', '#ECEDEE']) expect(html).toContain(colour)
+    // Counter-assertion: nothing of the colours it used before.
+    for (const colour of ['#0a2457', '#9a6106', '#f7f8fa', '#fff7e4']) expect(html.toLowerCase()).not.toContain(colour.toLowerCase())
   })
 
   it('never lets user-written text into the HTML as markup', () => {

@@ -33,8 +33,14 @@ export type MailBlock =
 export type MailSection = { lang: 'de' | 'en'; blocks: MailBlock[] }
 
 export type EmailHtmlInput = {
-  /** CANONICAL_ORIGIN: the logo and every link are built from it. */
+  /** CANONICAL_ORIGIN: every link is built from it. */
   origin: string
+  /**
+   * What the logo's `src` is. A sent mail uses `cid:gwc-logo` (the logo travels inside the
+   * message as an inline attachment, see mail.ts); the preview uses a `data:` URI so the file
+   * opens in a browser. Never a URL: a mail must not depend on a server being reachable.
+   */
+  logoSrc: string
   /** The document title; the subject. */
   title: string
   heading: string
@@ -51,15 +57,29 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, '&#39;')
 }
 
-// The club's tokens (client/src/styles/theme.css), written as literals because
-// an email client has no stylesheet to resolve a variable against.
-const NAVY = '#0a2457'
-const GOLD_TEXT = '#9a6106'
-const GOLD_TEXT_DARK = '#e0b04c'
-const INK = '#171b20'
-const MUTED = '#626a73'
-const HAIRLINE = '#d9dee4'
-const GOLD_TINT = '#fff7e4'
+// The app's palette (`Colors` in expo-client/.../src/constants/theme.ts), written as literals
+// because an email client has no stylesheet to resolve a token against. Light values are inline
+// on every element; the dark values are in the <style> block below, where the standard media
+// query and Outlook.com's hooks apply them over the inline ones.
+const PAGE = '#F2F3F5' // backgroundElement
+const CARD = '#ffffff' // background
+const INK = '#11181C' // text
+const MUTED = '#60646C' // textSecondary
+const HAIRLINE = '#D9DCE0' // border
+const NAVY = '#0B2545' // primary / tint: the confirm buttons and the heading band
+const ON_NAVY = '#ffffff' // onTint
+const GOLD = '#C9A227' // accent
+const GOLD_TEXT = '#856B1A' // accentText: the gold that may carry text (5.1:1 on white)
+const NOTICE = '#F2F3F5' // a quoted block
+// Dark scheme
+const D_PAGE = '#0B0D10'
+const D_CARD = '#1A1D21'
+const D_INK = '#ECEDEE'
+const D_MUTED = '#A0A5AB'
+const D_HAIRLINE = '#30343A'
+const D_GOLD = '#E0BD4A' // primary AND accentText at night
+const D_ON_GOLD = '#0B0D10' // onTint
+const D_NOTICE = '#2A2E33' // backgroundSelected
 const FONT = 'Arial, Helvetica, sans-serif'
 
 const LABELS = {
@@ -87,7 +107,7 @@ function renderBlock(block: MailBlock, origin: string): string {
 
     case 'button':
       assertInside(origin, block.href)
-      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 20px;"><tr><td bgcolor="${NAVY}" style="background-color: ${NAVY}; border-radius: 6px;"><a href="${escapeHtml(block.href)}" target="_blank" style="display: inline-block; padding: 12px 24px; font-family: ${FONT}; font-size: 15px; font-weight: bold; color: #ffffff; text-decoration: none;">${escapeHtml(block.label)}</a></td></tr></table>`
+      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 20px;"><tr><td class="btn" bgcolor="${NAVY}" style="background-color: ${NAVY}; border-radius: 6px;"><a href="${escapeHtml(block.href)}" target="_blank" class="btn-link" style="display: inline-block; padding: 12px 24px; font-family: ${FONT}; font-size: 15px; font-weight: bold; color: ${ON_NAVY}; text-decoration: none;">${escapeHtml(block.label)}</a></td></tr></table>`
 
     case 'link':
       assertInside(origin, block.href)
@@ -102,7 +122,7 @@ function renderBlock(block: MailBlock, origin: string): string {
         .join('')}</table>`
 
     case 'quote':
-      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 16px;"><tr><td class="notice" bgcolor="${GOLD_TINT}" style="background-color: ${GOLD_TINT}; padding: 12px 16px; border-radius: 6px; font-size: 15px; line-height: 1.5;">${block.lines
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 16px;"><tr><td class="notice" bgcolor="${NOTICE}" style="background-color: ${NOTICE}; padding: 12px 16px; border-left: 3px solid ${GOLD}; border-radius: 6px; font-size: 15px; line-height: 1.5;">${block.lines
         .map(
           (line) =>
             `<p class="text-body" style="margin: 0 0 8px; color: ${INK};"><strong>${escapeHtml(line.who)}</strong><br />${`<span style="white-space: pre-line;">${escapeHtml(line.text)}</span>`}</p>`,
@@ -119,7 +139,7 @@ function renderSection(section: MailSection, index: number, origin: string): str
   return `${separator}<tr><td lang="${section.lang}" class="text-body" style="padding: ${index === 0 ? '24px' : '12px'} 20px 8px; color: ${INK}; font-size: 16px; line-height: 1.6; font-family: ${FONT};">${label}${section.blocks.map((b) => renderBlock(b, origin)).join('')}</td></tr>`
 }
 
-export function renderEmailHtml({ origin, title, heading, sections }: EmailHtmlInput): string {
+export function renderEmailHtml({ origin, logoSrc, title, heading, sections }: EmailHtmlInput): string {
   const year = new Date().getFullYear()
   const home = escapeHtml(origin)
   return `<!DOCTYPE html>
@@ -153,28 +173,32 @@ export function renderEmailHtml({ origin, title, heading, sections }: EmailHtmlI
     font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important;
   }
   @media (prefers-color-scheme: dark) {
-    body, .bg-page { background-color: #121417 !important; }
-    .card { background-color: #1d2126 !important; box-shadow: none !important; }
-    .text-body { color: #e4e6e9 !important; }
-    .text-muted { color: #a2a8b0 !important; }
-    .text-accent { color: ${GOLD_TEXT_DARK} !important; }
-    .divider { border-color: #343a42 !important; }
-    .notice { background-color: #2a2621 !important; }
+    body, .bg-page { background-color: ${D_PAGE} !important; }
+    .card { background-color: ${D_CARD} !important; box-shadow: none !important; }
+    .text-body { color: ${D_INK} !important; }
+    .text-muted { color: ${D_MUTED} !important; }
+    .text-accent { color: ${D_GOLD} !important; }
+    .divider { border-color: ${D_HAIRLINE} !important; }
+    .notice { background-color: ${D_NOTICE} !important; }
+    .btn { background-color: ${D_GOLD} !important; }
+    .btn-link { color: ${D_ON_GOLD} !important; }
     .logo-tile { background-color: #ffffff !important; }
   }
   /* Outlook.com dark mode (data-ogsc = text colour, data-ogsb = background) */
-  [data-ogsb] body, [data-ogsb] .bg-page { background-color: #121417 !important; }
-  [data-ogsb] .card { background-color: #1d2126 !important; }
-  [data-ogsb] .notice { background-color: #2a2621 !important; }
+  [data-ogsb] body, [data-ogsb] .bg-page { background-color: ${D_PAGE} !important; }
+  [data-ogsb] .card { background-color: ${D_CARD} !important; }
+  [data-ogsb] .notice { background-color: ${D_NOTICE} !important; }
+  [data-ogsb] .btn { background-color: ${D_GOLD} !important; }
   [data-ogsb] .logo-tile { background-color: #ffffff !important; }
-  [data-ogsc] .text-body { color: #e4e6e9 !important; }
-  [data-ogsc] .text-muted { color: #a2a8b0 !important; }
-  [data-ogsc] .text-accent { color: ${GOLD_TEXT_DARK} !important; }
-  [data-ogsc] .divider { border-color: #343a42 !important; }
+  [data-ogsc] .text-body { color: ${D_INK} !important; }
+  [data-ogsc] .text-muted { color: ${D_MUTED} !important; }
+  [data-ogsc] .text-accent { color: ${D_GOLD} !important; }
+  [data-ogsc] .btn-link { color: ${D_ON_GOLD} !important; }
+  [data-ogsc] .divider { border-color: ${D_HAIRLINE} !important; }
 </style>
 </head>
-<body id="body" class="bg-page" style="margin: 0; padding: 0; background-color: #f7f8fa; font-family: ${FONT};">
-<table class="bg-page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f8fa">
+<body id="body" class="bg-page" style="margin: 0; padding: 0; background-color: ${PAGE}; font-family: ${FONT};">
+<table class="bg-page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE}">
 <tbody>
   <!-- Brand header: logo (left) and web app link (right) -->
   <tr><td align="center">
@@ -182,7 +206,7 @@ export function renderEmailHtml({ origin, title, heading, sections }: EmailHtmlI
       <tr>
         <td align="left" width="40%" style="padding: 14px 0;">
           <a href="${home}" target="_blank" style="text-decoration: none;">
-            <img src="${home}/gwc-logo-header.png" alt="German World Club" title="German World Club" width="140" height="92" border="0" class="logo-tile" style="display: block; width: 140px; height: auto; border: 0; padding: 6px; border-radius: 6px;" />
+            <img src="${escapeHtml(logoSrc)}" alt="German World Club" title="German World Club" width="140" height="92" border="0" class="logo-tile" style="display: block; width: 140px; height: auto; border: 0; padding: 6px; border-radius: 6px;" />
           </a>
         </td>
         <td align="right" valign="bottom" style="padding: 14px 0; font-family: ${FONT}; font-size: 13px; line-height: 21px;">
@@ -193,16 +217,16 @@ export function renderEmailHtml({ origin, title, heading, sections }: EmailHtmlI
   </td></tr>
   <!-- Heading band -->
   <tr><td align="center">
-    <table class="card" role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="background-color: #ffffff; margin: 5px auto 0 auto; max-width: 100%;">
+    <table class="card" role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="background-color: ${CARD}; margin: 5px auto 0 auto; max-width: 100%;">
       <tr><td bgcolor="${NAVY}" style="background-color: ${NAVY}; padding: 28px 20px; text-align: left; border-top-left-radius: 8px; border-top-right-radius: 8px;">
-        <p style="margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa3ad;">German World Club</p>
-        <h1 style="margin: 8px 0 0; font-size: 24px; line-height: 30px; font-weight: bold; color: #ffffff;">${escapeHtml(heading)}</h1>
+        <p style="margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: ${D_MUTED};">German World Club</p>
+        <h1 style="margin: 8px 0 0; font-size: 24px; line-height: 30px; font-weight: bold; color: ${ON_NAVY};">${escapeHtml(heading)}</h1>
       </td></tr>
     </table>
   </td></tr>
   <!-- Body: German, then English -->
   <tr><td align="center">
-    <table class="card" role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="background-color: #ffffff; margin: 0 auto 5px auto; max-width: 100%; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
+    <table class="card" role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="background-color: ${CARD}; margin: 0 auto 5px auto; max-width: 100%; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
       ${sections.map((s, i) => renderSection(s, i, origin)).join('\n      ')}
       <tr><td class="text-muted divider" style="font-size: 13px; line-height: 1.5; color: ${MUTED}; text-align: center; padding: 20px; border-top: 1px solid ${HAIRLINE};">
         Antworten auf diese E-Mail werden nicht gelesen. / Replies to this email are not read.<br />

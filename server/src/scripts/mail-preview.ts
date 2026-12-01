@@ -31,7 +31,7 @@ const samples: Record<string, Record<string, unknown>> = {
 const out = join(import.meta.dirname, '../../tmp/mail-preview')
 mkdirSync(out, { recursive: true })
 for (const [template, variables] of Object.entries(samples)) {
-  writeFileSync(join(out, `${template}.html`), renderMail(template, variables, { origin }).html)
+  writeFileSync(join(out, `${template}.html`), renderMail(template, variables, { origin, logo: 'data' }).html)
 }
 writeFileSync(
   join(out, 'index.html'),
@@ -40,4 +40,4 @@ writeFileSync(
     .join('')}</ul>`,
 )
 console.log(`Wrote ${Object.keys(samples).length} mails to ${out}`)
-console.log('The logo loads from the origin: run the client dev server or serve client/public to see it.')
+console.log('The logo is embedded in each file (a data: URI), so they open on their own. A sent mail carries it as an inline attachment instead.')
