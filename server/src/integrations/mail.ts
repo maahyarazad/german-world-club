@@ -68,12 +68,14 @@ export function createMailClient({ host, port = 587, user, pass, from, origin = 
         throw new Error('SMTP is not configured (set SMTP_HOST)')
       }
       const id = messageId({ to, template, subjectKey })
-      const { subject, text } = renderMail(template, variables, { origin })
+      const { subject, text, html } = renderMail(template, variables, { origin })
       const info = await transporter().sendMail({
         from: from || user,
         to,
         subject,
         text,
+        // Text and HTML from one source (mail-templates.ts), sent as multipart/alternative.
+        html,
         // The same id on a retry, so a mail whose acknowledgement was lost is
         // recognisable as a repeat by the receiving side.
         messageId: `<${id}@german-world-club>`,

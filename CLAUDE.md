@@ -509,6 +509,19 @@ job is already stale, and a queued one sits readable in the table
 contents included, so onboarding can be finished on a laptop — the same
 bargain `seed:demo` makes.
 
+**Every automatic mail is one content model rendered twice (feature 048,
+`specs/048-branded-emails/`).** A template in `integrations/mail-templates.ts` builds
+`MailBlock`s per language; `blocksToText` makes the plain part and `renderEmailHtml`
+(`integrations/mail-layout.ts`) the branded HTML, sent together, so the two cannot disagree.
+Text a person wrote (a name, a denial reason, a message body, a listing title) reaches the
+HTML only through the layout's `escapeHtml`, and a `button` or `link` whose `href` does not
+start with `CANONICAL_ORIGIN` makes rendering throw, so no template can link out of the club.
+The logo is the public file `/gwc-logo-header.png` (in `client/public/`, served by the static
+root), a remote image that some clients hide until allowed, so the heading band carries the
+name in text too. A new template goes in `renderMail` **and** in the sample list in
+`tests/ops/mail-smtp.test.ts`; `npm run -w server mail:preview` writes every mail to
+`server/tmp/mail-preview/` for a look in a browser.
+
 **Requests about listings email the other side (feature 020,
 `specs/020-listing-requests/`).** A request is 008's inquiry (one conversation per
 member per listing); Messages is the inbox on both faces. `app.notifyMessage`,
