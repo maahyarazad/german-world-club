@@ -53,3 +53,6 @@ german-world-club-*.json
 
 # Production template: names only, safe to commit.
 !.env.production.example
+
+# Generated mail previews (npm run -w server mail:preview)
+server/tmp/

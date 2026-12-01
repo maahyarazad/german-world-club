@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import nodemailer from 'nodemailer'
 import { createMailClient } from '../../src/integrations/mail.ts'
 import { renderMail } from '../../src/integrations/mail-templates.ts'
+import { renderEmailHtml } from '../../src/integrations/mail-layout.ts'
 
 /**
  * Mail over SMTP (integrations/mail.ts). nodemailer's jsonTransport builds the
@@ -19,7 +20,7 @@ const sentMessage = async (template: string, variables: Record<string, unknown> 
   const spy = { ...transport, sendMail: async (m: object) => (captured = await transport.sendMail(m) as unknown as { message: string }) }
   const mail = createMailClient({ transport: spy as never, user: 'noreply@club.test', origin })
   await mail.send({ to: 'anna@test.invalid', template, subjectKey: 'k', variables })
-  return JSON.parse(captured!.message) as { from: { address: string }; to: { address: string }[]; subject: string; text: string; messageId: string }
+  return JSON.parse(captured!.message) as { from: { address: string }; to: { address: string }[]; subject: string; text: string; html: string; messageId: string }
 }
 
 describe('mail over SMTP', () => {
@@ -39,13 +40,64 @@ describe('mail over SMTP', () => {
     expect(m.text).toContain(`${origin}/konsole/passwort?token=tok%20en%2F1`)
   })
 
+  const SAMPLES: Record<string, Record<string, unknown>> = {
+    'onboarding.email-code': { code: '1', name: 'A' },
+    'auth.password-reset': { token: 't' },
+    'onboarding.address-in-use': {},
+    'onboarding.approved': { name: 'A' },
+    'onboarding.thank-you': { name: 'A' },
+    'onboarding.denied': { name: 'A', reason: 'r' },
+    'messaging.new-message': { recipientName: 'A', listingTitle: 'T', conversationId: 'c', count: 1, messages: [] },
+  }
+
   it('has text for every template the server queues', () => {
-    for (const template of ['onboarding.email-code', 'auth.password-reset', 'onboarding.address-in-use', 'onboarding.approved', 'onboarding.denied']) {
-      const { subject, text } = renderMail(template, { code: '1', token: 't', name: 'A', reason: 'r' }, { origin })
+    for (const [template, variables] of Object.entries(SAMPLES)) {
+      const { subject, text } = renderMail(template, variables, { origin })
       expect(subject, template).toBeTruthy()
       expect(text, template).toContain('German World Club')
     }
     expect(renderMail('onboarding.denied', { name: 'A', reason: 'Incomplete' }, { origin }).text).toContain('Incomplete')
+  })
+
+  it('sends every template as branded HTML next to the text (feature 048)', async () => {
+    for (const [template, variables] of Object.entries(SAMPLES)) {
+      const { html } = renderMail(template, variables, { origin })
+      expect(html, template).toContain(`${origin}/gwc-logo-header.png`)
+      expect(html, template).toContain('prefers-color-scheme: dark')
+      expect(html, template).toContain('lang="de"')
+      expect(html, template).toContain('lang="en"')
+      // Counter-assertions: nothing of the reference template's other club, and
+      // none of the shell-escape damage the pasted template carried.
+      expect(html, template).not.toContain('german-industry-club')
+      expect(html, template).not.toContain('\\!important')
+      expect(html, template).not.toContain('#C8541A')
+    }
+    const m = await sentMessage('onboarding.email-code', { code: '482913', name: 'Anna' })
+    expect(m.html).toContain('482913')
+    expect(m.text).toContain('482913')
+  })
+
+  it('never lets user-written text into the HTML as markup', () => {
+    const evil = '<script>alert(1)</script>'
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['onboarding.denied', { name: evil, reason: evil }],
+      ['onboarding.email-code', { code: '1', name: evil }],
+      ['messaging.new-message', { recipientName: evil, listingTitle: evil, conversationId: 'c', count: 1, messages: [{ senderName: evil, body: evil }] }],
+    ]
+    for (const [template, variables] of cases) {
+      const { html } = renderMail(template, variables, { origin })
+      expect(html, template).not.toContain('<script>alert')
+      expect(html, template).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    }
+  })
+
+  it('refuses to link anywhere but the canonical origin', () => {
+    const input = (href: string) => ({
+      origin, title: 't', heading: 'h',
+      sections: [{ lang: 'de' as const, blocks: [{ kind: 'button' as const, label: 'x', href }] }],
+    })
+    expect(renderEmailHtml(input(`${origin}/konsole`))).toContain('href="https://club.test/konsole"')
+    expect(() => renderEmailHtml(input('https://evil.test/konsole'))).toThrow(/canonical origin/)
   })
 
   it('refuses rather than sending half a mail', async () => {
