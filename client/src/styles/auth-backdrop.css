@@ -1,0 +1,33 @@
+/* ---------------------------------------------------------------------------
+   The backdrop behind the pages a visitor sees before the console: sign-in,
+   forgot and reset password, registration, mobile verification, the application
+   status and profiling. All of them render through `AuthCard`, which carries
+   `gwc-auth-backdrop` on its <main>, so one rule covers every one of them.
+
+   A CSS background and not an <img>, for two reasons:
+     - it is decoration, so there is nothing for a screen reader to skip and no
+       empty-alt image to get wrong;
+     - it can be conditional. `lg-screen-bg.webp` is 1920 x 1080 (about 80 KB) and
+       is drawn for large screens only: a browser downloads a CSS background only
+       when a rule that uses it matches, so a phone never fetches it. Below the
+       breakpoint the page is the plain `bg-ground` it always was.
+
+   The file is a gold wave on a transparent ground, so it is laid over `bg-ground`
+   (still set on the element) rather than replacing it, and the opaque card keeps
+   every text-on-background contrast pairing exactly as it was.
+
+   Defines no colour, so client/scripts/check-tokens keeps passing. The url() is
+   relative to this file; Vite resolves and hashes it, so it is served same-origin
+   (the CSP allows `img-src 'self'`).
+--------------------------------------------------------------------------- */
+
+/* 64rem is Tailwind's `lg`, written out because a plain CSS file cannot use the
+   `lg:` variant. */
+@media (min-width: 64rem) {
+  .gwc-auth-backdrop {
+    background-image: url('../assets/lg-screen-bg.webp');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+  }
+}

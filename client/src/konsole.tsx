@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router'
 
 import './styles/theme.css'
 import './styles/spinner.css'
+import './styles/auth-backdrop.css'
 import { CapabilityProvider } from './lib/capabilities'
 import { LocaleProvider } from './i18n/index'
 import ConsoleRoutes from './console/routes'
