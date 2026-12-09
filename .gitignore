@@ -56,3 +56,6 @@ german-world-club-*.json
 
 # Generated mail previews (npm run -w server mail:preview)
 server/tmp/
+
+
+/expo-client/german-world-club/play-store
