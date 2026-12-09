@@ -357,7 +357,7 @@ export const en = {
     where: 'Where',
   },
   devices: {
-    title: 'Where you are signed in',
+    title: 'Devices',
     settingsLink: 'Devices',
     intro: 'These are the phones and browsers signed in to your account. Sign out any you do not recognise.',
     thisDevice: 'This device',

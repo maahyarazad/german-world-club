@@ -1,0 +1,48 @@
+
+[Unit]
+Description=German World Club API (ASP.NET Core / Kestrel)
+After=network-online.target postgresql.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=gwc
+Group=gwc
+WorkingDirectory=/var/www/gwc-server
+ExecStart=/usr/bin/dotnet /var/www/gwc-server/[GwcServer].dll
+SyslogIdentifier=gwc-server
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=35
+KillSignal=SIGTERM
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+EnvironmentFile=/etc/gwc-server/gwc-server.env
+StateDirectory=gwc-server
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
+
