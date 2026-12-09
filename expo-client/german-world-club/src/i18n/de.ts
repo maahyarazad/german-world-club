@@ -358,7 +358,7 @@ export const de: Catalogue = {
     where: 'Wo',
   },
   devices: {
-    title: 'Hier sind Sie angemeldet',
+    title: 'Geräte',
     settingsLink: 'Geräte',
     intro: 'Diese Handys und Browser sind bei Ihrem Konto angemeldet. Melden Sie alle ab, die Sie nicht kennen.',
     thisDevice: 'Dieses Gerät',
