@@ -10,6 +10,10 @@ import LanguageSwitch from '../components/ui/LanguageSwitch'
  * Extracted because sign-in and password reset are the only two pages a visitor
  * sees before the console exists, and two subtly different versions of the same
  * card is exactly the drift a design system is meant to prevent.
+ *
+ * Registration, mobile verification, the application status and profiling use it
+ * too, so the club's backdrop (`styles/auth-backdrop.css`, large screens only) is
+ * set here once rather than on each of those pages.
  */
 export type AuthCardProps = {
   title?: ReactNode
@@ -21,7 +25,7 @@ export type AuthCardProps = {
 export function AuthCard({ title, subtitle, children, footer }: AuthCardProps) {
   const t = useTranslations()
   return (
-    <main className="flex min-h-svh items-center justify-center bg-ground px-4 py-10 font-sans">
+    <main className="gwc-auth-backdrop flex min-h-svh items-center justify-center bg-ground px-4 py-10 font-sans">
       <div className="w-full max-w-sm rounded-card border border-hairline bg-surface p-6">
         <a href="/" className="inline-block">
           {/* Explicit dimensions, and a derivative rather than the original

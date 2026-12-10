@@ -139,6 +139,32 @@ it, which would make nearly every visitor a cache miss. The refresh cookie is
 scoped to `/auth/refresh`, so after the 24-hour access token lapses the page
 shows "Anmelden" until the console is used again; that is accepted, not a bug.
 
+**Sign-in landing, "Keep me signed in" and listing pages (feature 047,
+`specs/047-web-auth-and-marketplace/`).** A member lands on Threads
+(`/konsole/mitglied/threads`) and a merchant on the club Offers list
+(`/konsole/merchant/angebote-entdecken`, not "Manage Offers"), both through
+`HOME_FOR_KIND`. The web sign-in sends `keepSignedIn`; unticked, the access, refresh
+and `gwc_keep` cookies are written without a lifetime (browser-session cookies), and a
+refresh renews a session as the kind it is. **No `gwc_keep` cookie counts as kept**, or
+this change would have signed out every browser that predates it. Renewal itself is still
+the client's single refresh on `unauthenticated` (feature 029): the refresh cookie travels
+only to `/auth/refresh`, so no auth hook can renew a session, and its path must not be
+widened to make one. A marketplace listing's photos reach the client as the media
+pipeline's `MediaItem[]` (not the `ListingMedia` the shared type declares), so rows and
+`/konsole/mitglied/marktplatz/:id` draw them with `OfferPicture` and `OfferGallery`: the
+fallback picture is the offers' one, in one place. `MediaPicker` counts a listing's
+existing photos toward the 20-photo limit (`reserved`), and `attachMedia` uses the lowest
+free position once the top one is taken, because removing photos leaves holes.
+
+**A password field in the app is `PasswordField`, never a bare `secureTextEntry` (feature 049).**
+Switching `secureTextEntry` on a field that has focus makes iOS discard its text on the next
+keystroke (the controlled value then becomes the one character just typed, so the password looks
+reset) and makes Android move the cursor to the start, and the eye button never takes focus, so
+the field is always mid-edit. `PasswordField` checks the first change after each toggle with
+`recoverFromSecureToggle` (`lib/secure-toggle.ts`, tested in `client/tests/assets/expo-secure-toggle.test.ts`)
+and puts the Android cursor back. It was written from the native source and tests, not tried on a
+phone; if a password still resets, record the platform and what was typed before the toggle.
+
 **Interface strings live in `client/src/i18n/`, one module per locale, read
 through `useTranslations()`.** A component that imports a catalogue directly
 hard-codes its language and survives every switch silently, so
@@ -491,6 +517,23 @@ job is already stale, and a queued one sits readable in the table
 (`tests/onboarding/email-code-instant.test.ts`). In development mail is logged,
 contents included, so onboarding can be finished on a laptop — the same
 bargain `seed:demo` makes.
+
+**Every automatic mail is one content model rendered twice (feature 048,
+`specs/048-branded-emails/`).** A template in `integrations/mail-templates.ts` builds
+`MailBlock`s per language; `blocksToText` makes the plain part and `renderEmailHtml`
+(`integrations/mail-layout.ts`) the branded HTML, sent together, so the two cannot disagree.
+Text a person wrote (a name, a denial reason, a message body, a listing title) reaches the
+HTML only through the layout's `escapeHtml`, and a `button` or `link` whose `href` does not
+start with `CANONICAL_ORIGIN` makes rendering throw, so no template can link out of the club.
+The logo is embedded, not linked: `integrations/mail-logo.ts` holds it as a base64 PNG
+(generated from the app's `gwc-logo-header.png` by `npm run -w server mail:logo`), and a sent mail
+carries it as an inline `cid:gwc-logo` attachment, so it needs no reachable URL. Never a `data:` URI
+in a sent mail (Gmail and Outlook strip those; `mail:preview` uses one only so the files open in a
+browser). The colours are the app's (`Colors` in `expo-client/.../constants/theme.ts`): navy and gold
+by day, gold on near-black at night. Keep the two in step by hand, since an email client has no
+stylesheet to resolve a token. A new template goes in `renderMail` **and** in the sample list in
+`tests/ops/mail-smtp.test.ts`; `npm run -w server mail:preview` writes every mail to
+`server/tmp/mail-preview/` for a look in a browser.
 
 **Requests about listings email the other side (feature 020,
 `specs/020-listing-requests/`).** A request is 008's inquiry (one conversation per

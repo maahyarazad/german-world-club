@@ -5,6 +5,7 @@ import { post, ApiError } from '../lib/api'
 import { useCapabilities } from '../lib/capabilities'
 import Button from '../components/ui/Button'
 import Field, { FormMessage } from '../components/ui/Field'
+import PasswordField from '../components/ui/PasswordField'
 import AuthCard from './AuthCard'
 import type { ProblemResponse } from '@gwc/contracts/errors'
 import { describeProblem } from '../lib/problems'
@@ -58,6 +59,7 @@ export function SignIn({ onSignedIn, onResetPassword }: SignInProps) {
   const { refresh } = useCapabilities()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [keepSignedIn, setKeepSignedIn] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
   const [problem, setProblem] = useState<ProblemResponse | null>(null)
   const [outcome, setOutcome] = useState<string | null>(null)
@@ -82,7 +84,7 @@ export function SignIn({ onSignedIn, onResetPassword }: SignInProps) {
       // No `deviceId`: that field is what marks a request as the mobile face,
       // and sending one would opt the browser into the device-approval and OTP
       // branches it has no way to complete.
-      const result = (await post('/auth/sign-in', { email: email.trim(), password })) as
+      const result = (await post('/auth/sign-in', { email: email.trim(), password, keepSignedIn })) as
         | { outcome?: string }
         | null
 
@@ -130,15 +132,25 @@ export function SignIn({ onSignedIn, onResetPassword }: SignInProps) {
           error={fieldErrors.email}
         />
 
-        <Field
+        <PasswordField
           label={t.signIn.password}
-          type="password"
           name="password"
           autoComplete="current-password"
           value={password}
           onChange={(event: ChangeEvent<HTMLInputElement>) => setPassword(event.target.value)}
           error={fieldErrors.password}
         />
+
+        {/* Unticked, the session cookies end when the browser closes (feature 047). */}
+        <label className="flex items-center gap-2 text-[13px] text-text">
+          <input
+            type="checkbox"
+            name="keepSignedIn"
+            checked={keepSignedIn}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => setKeepSignedIn(event.target.checked)}
+          />
+          {t.signIn.keepSignedIn}
+        </label>
 
         {/* A refusal: wrong credentials, a locked account, a rate limit. The
             server states the remedy and the console shows it rather than

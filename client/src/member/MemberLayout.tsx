@@ -6,8 +6,8 @@ import { formatNumber } from '../lib/format'
 import { useLocale, useTranslations } from '../i18n/index'
 
 /**
- * The member area's tab bar, at `/konsole/mitglied` — `HOME_FOR_KIND` in
- * `@gwc/contracts/capabilities` already maps every member session here.
+ * The member area's tab bar, at `/konsole/mitglied`. `HOME_FOR_KIND` in
+ * `@gwc/contracts/capabilities` sends every member session to Threads inside it.
  *
  * Marketplace (008), Threads, Activity and Profile (010). Unlike the Admin
  * Panel's sidebar, these items carry no `module` — the module/flag matrix is a

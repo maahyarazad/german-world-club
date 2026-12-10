@@ -18,6 +18,8 @@ export const en = {
     back: 'Back',
     // The header's three-dots button, on every tab: the screen's actions drop down from it.
     menu: 'More',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
   },
   welcome: {
     title: 'German World Club',
@@ -355,7 +357,7 @@ export const en = {
     where: 'Where',
   },
   devices: {
-    title: 'Where you are signed in',
+    title: 'Devices',
     settingsLink: 'Devices',
     intro: 'These are the phones and browsers signed in to your account. Sign out any you do not recognise.',
     thisDevice: 'This device',

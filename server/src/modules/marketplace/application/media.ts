@@ -73,7 +73,19 @@ export async function attachMedia(
       'SELECT coalesce(max(position), -1) AS last FROM marketplace_listing_media WHERE listing_id = $1::uuid',
       [listingId],
     )
-    const next = Number(existing[0]!.last) + 1
+    let next = Number(existing[0]!.last) + 1
+    if (next >= LISTING_MEDIA_MAX) {
+      // The highest position is taken, but removing photos leaves holes below
+      // it, and counting from the maximum alone refused a new photo on a
+      // listing that held fewer than the limit. Use the lowest free slot; the
+      // gallery order is by position, so the new photo is placed in the gap.
+      const { rows: taken } = await client.query(
+        'SELECT position FROM marketplace_listing_media WHERE listing_id = $1::uuid',
+        [listingId],
+      )
+      const used = new Set(taken.map((r) => Number(r.position)))
+      next = Array.from({ length: LISTING_MEDIA_MAX }, (_, i) => i).find((i) => !used.has(i)) ?? LISTING_MEDIA_MAX
+    }
     if (next >= LISTING_MEDIA_MAX) {
       throw forbidden(PROBLEMS.VALIDATION_FAILED,
         `A listing may carry at most ${LISTING_MEDIA_MAX} media items.`)

@@ -15,9 +15,11 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   /** Rendered and wired to the input via aria-describedby / aria-invalid. */
   error?: ReactNode
   hint?: ReactNode
+  /** Drawn inside the right edge of the input, e.g. a password's show/hide button. */
+  trailing?: ReactNode
 }
 
-export function Field({ label, type = 'text', error, hint, ...rest }: FieldProps) {
+export function Field({ label, type = 'text', error, hint, trailing, className, ...rest }: FieldProps) {
   const id = useId()
   const errorId = `${id}-error`
   const hintId = `${id}-hint`
@@ -31,16 +33,19 @@ export function Field({ label, type = 'text', error, hint, ...rest }: FieldProps
       >
         {label}
       </label>
-      <input
-        id={id}
-        type={type}
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={describedBy || undefined}
-        className={`rounded-card border bg-surface px-3 py-2.5 text-[13px] text-text
-          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy
-          ${error ? 'border-tint-danger-fg' : 'border-hairline'}`}
-        {...rest}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          type={type}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={describedBy || undefined}
+          className={`w-full rounded-card border bg-surface px-3 py-2.5 text-[13px] text-text
+            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy
+            ${trailing ? 'pr-11' : ''} ${error ? 'border-tint-danger-fg' : 'border-hairline'} ${className ?? ''}`}
+          {...rest}
+        />
+        {trailing && <div className="absolute inset-y-0 right-0 flex items-center pr-3">{trailing}</div>}
+      </div>
       {hint && (
         <p id={hintId} className="text-[11px] text-text-muted">
           {hint}
