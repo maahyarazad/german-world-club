@@ -2,6 +2,7 @@ import { PROBLEMS } from '@gwc/contracts/errors'
 import { query } from '../../../db/query.ts'
 import { forbidden as refuse } from '../../../authz/require-permission.ts'
 import { loadMediaItems } from '../../media/application/media-items.ts'
+import { cityRefColumn } from '../../cities/application/scope.ts'
 import type { GwcApp } from '../../../app.ts'
 
 /**
@@ -36,7 +37,7 @@ export async function getPostForStaff(app: GwcApp, { postId, signal }: { postId:
   const { rows } = await query(
     app.pg,
     `SELECT p.id, p.author_id, m.display_name AS author_name, p.body, p.reply_to_id, p.quote_of_id, p.state,
-            p.state_reason, p.state_changed_at, p.created_at
+            p.state_reason, p.state_changed_at, p.created_at, ${cityRefColumn('p.city_id')}
        FROM thread_posts p JOIN members m ON m.id = p.author_id
       WHERE p.id = $1`,
     [postId],
@@ -49,7 +50,7 @@ export async function getPostForStaff(app: GwcApp, { postId, signal }: { postId:
     const { rows: q } = await query(
       app.pg,
       `SELECT p.id, p.author_id, m.display_name AS author_name, p.body, p.reply_to_id, p.quote_of_id, p.state,
-              p.state_reason, p.state_changed_at, p.created_at
+              p.state_reason, p.state_changed_at, p.created_at, ${cityRefColumn('p.city_id')}
          FROM thread_posts p JOIN members m ON m.id = p.author_id
         WHERE p.id = $1`,
       [row.quote_of_id],
@@ -88,6 +89,8 @@ function toStaffPost(row: Record<string, any>) {
     stateReason: row.state_reason ?? null,
     stateChangedAt: iso(row.state_changed_at)!,
     createdAt: iso(row.created_at)!,
+    // The city the post was written in (feature 050). Staff are never limited to one.
+    city: row.city ?? null,
   }
 }
 
@@ -121,17 +124,18 @@ export async function moderatePost(
 
 export async function listReports(
   app: GwcApp,
-  { state = 'open', signal }: { state?: 'open' | 'upheld' | 'dismissed'; signal?: AbortSignal },
+  { state = 'open', cityId, signal }: { state?: 'open' | 'upheld' | 'dismissed'; cityId?: string; signal?: AbortSignal },
 ) {
   const { rows } = await query(
     app.pg,
     `SELECT r.id, r.post_id, r.reporter_id, r.reason, r.state, r.created_at, r.resolved_at,
-            r.resolved_by, r.resolution_note, p.body AS post_body, p.state AS post_state
+            r.resolved_by, r.resolution_note, p.body AS post_body, p.state AS post_state,
+            ${cityRefColumn('p.city_id', 'post_city')}
        FROM thread_reports r JOIN thread_posts p ON p.id = r.post_id
-      WHERE r.state = $1
+      WHERE r.state = $1 AND ($2::text IS NULL OR p.city_id = $2::text)
       ORDER BY r.created_at
       LIMIT 200`,
-    [state],
+    [state, cityId ?? null],
     { signal },
   )
   return rows.map((row) => ({
@@ -146,6 +150,7 @@ export async function listReports(
     resolutionNote: row.resolution_note ?? null,
     postBody: String(row.post_body),
     postState: String(row.post_state),
+    postCity: row.post_city ?? null,
   }))
 }
 

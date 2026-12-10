@@ -4,8 +4,10 @@ import type { Principal, SignInResponse } from '@gwc/contracts/auth';
 import type { OnboardingStatus } from '@gwc/contracts/onboarding';
 import type { ProfilingStatus } from '@gwc/contracts/profiling';
 
+import { PROBLEMS } from '@gwc/contracts/errors';
+
 import { ApiError, configureAuth } from '@/api/client';
-import { authApi, onboardingApi, profilingApi, pushApi } from '@/api/endpoints';
+import { authApi, citiesApi, onboardingApi, profilingApi, pushApi } from '@/api/endpoints';
 
 import {
   clearPushDeviceId, clearPushToken, clearSession, deviceId, loadPushDeviceId, loadSession, saveSession, type StoredSession,
@@ -31,6 +33,12 @@ export type SessionState =
    * (`profiling: true`, not `onboarding: true`) for exactly this reason.
    */
   | { status: 'profiling'; principal: Principal; profiling: ProfilingStatus }
+  /**
+   * Feature 050: approved and profiled, but the Member has no city yet. Its own status
+   * for the same reason as `profiling`: the server's gate lets only the city routes
+   * through (`city: true`), so the member area would be refused on every request.
+   */
+  | { status: 'city'; principal: Principal }
   | { status: 'member'; principal: Principal }
   | { status: 'organisation'; principal: Principal };
 
@@ -54,6 +62,8 @@ type Ctx = {
   refreshStatus: (known?: OnboardingStatus) => Promise<void>;
   /** Re-read profiling status, e.g. right after the questionnaire completes. */
   refreshProfiling: (known?: ProfilingStatus) => Promise<void>;
+  /** Decide again whether the Member needs the city step, e.g. right after they chose one. */
+  refreshCity: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -101,9 +111,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Onboarding Phase 2 (013): approval alone is not enough any more — the
     // server refuses every other member route until profiling is complete.
     const profiling = knownProfiling ?? await profilingApi.status();
-    setState(profiling.completed
-      ? { status: 'member', principal }
-      : { status: 'profiling', principal, profiling });
+    if (!profiling.completed) {
+      setState({ status: 'profiling', principal, profiling });
+      return;
+    }
+    // Feature 050: the third step. Asked of the server, never assumed from the token (the city
+    // is not in it). Any failure other than an explicit "no city" lets the Member in: the
+    // server's own gate answers `city-required` on the first member request if one is needed,
+    // and the API client moves the session here then. That also keeps this build working
+    // against a server that has no city step yet (the app ships first), where this read is a 404.
+    let needsCity = false;
+    try {
+      needsCity = (await citiesApi.mine()).city === null;
+    } catch (error) {
+      console.error('SessionProvider.route', error instanceof ApiError ? error.problem : error);
+      needsCity = error instanceof ApiError && error.type === PROBLEMS.CITY_REQUIRED.type;
+    }
+    setState(needsCity ? { status: 'city', principal } : { status: 'member', principal });
   }, [forget]);
 
   useEffect(() => {
@@ -115,6 +139,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await saveSession(stored.current);
       },
       lost: forget,
+      // Only a signed-in member can be sent to the city step by a refused request; any other
+      // state (a request that was already in flight when the session ended) is left alone.
+      cityRequired: () => setState((current) => (
+        current.status === 'member' ? { status: 'city', principal: current.principal } : current
+      )),
     });
 
     (async () => {
@@ -175,6 +204,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     refreshProfiling: async (known) => {
       if (stored.current) await route(stored.current, undefined, known);
+    },
+    refreshCity: async () => {
+      if (stored.current) await route(stored.current);
     },
     signOut: async () => {
       // This phone stops receiving notifications first, while the session that

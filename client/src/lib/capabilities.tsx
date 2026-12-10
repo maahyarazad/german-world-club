@@ -63,6 +63,13 @@ export const STATUS = Object.freeze({
    * that the application screen needs.
    */
   APPLICANT: 'applicant',
+  /**
+   * Approved and profiled, but no city yet (feature 050). A third kind of "signed in, not
+   * yet in": the Member holds a valid session and the city step needs it, so this is
+   * neither FAILED (nothing is broken) nor ANONYMOUS. Kept apart from APPLICANT because the
+   * application screen is the wrong place for them: it would only send them back here.
+   */
+  CITY_REQUIRED: 'city-required',
 } as const)
 
 /**
@@ -83,7 +90,7 @@ const APPLICANT_PROBLEMS: ReadonlySet<string> = new Set([
   PROBLEMS.PROFILING_INCOMPLETE.type,
 ])
 
-/** The four states, as a union. "loading" and "anonymous" are not the same. */
+/** The statuses, as a union. "loading" and "anonymous" are not the same. */
 export type Status = (typeof STATUS)[keyof typeof STATUS]
 
 /**
@@ -139,8 +146,12 @@ export function CapabilityProvider({ children }: { children?: ReactNode }) {
       if (error instanceof Error && error.name === 'AbortError') return null
       const anonymous = error instanceof ApiError && error.needsSignIn
       const applicant = error instanceof ApiError && APPLICANT_PROBLEMS.has(error.problem?.type)
+      const needsCity = error instanceof ApiError && error.problem?.type === PROBLEMS.CITY_REQUIRED.type
       setState({
-        status: anonymous ? STATUS.ANONYMOUS : applicant ? STATUS.APPLICANT : STATUS.FAILED,
+        status: anonymous ? STATUS.ANONYMOUS
+          : applicant ? STATUS.APPLICANT
+            : needsCity ? STATUS.CITY_REQUIRED
+              : STATUS.FAILED,
         snapshot: null,
         error: error instanceof ApiError ? error : null,
       })

@@ -150,7 +150,9 @@ export async function seedMarketplace(pool: Pool, faker: Faker, _options: SeedOp
    * the owner-status cascade (R7), which is a path worth being able to see.
    */
   const { rows: posters } = await pool.query(
-    `SELECT m.id, m.status FROM members m
+    `SELECT m.id, m.status, mc.city_id FROM members m
+      -- A listing that goes live carries its owner's city (feature 050), so an owner has one.
+      JOIN member_cities mc ON mc.member_id = m.id
       WHERE m.email LIKE '%@demo.invalid' AND left(md5(m.email), 1) IN ('0', '1', '2')
         AND (NOT EXISTS (SELECT 1 FROM membership_applications a WHERE a.member_id = m.id)
               OR EXISTS (SELECT 1 FROM membership_applications a
@@ -164,10 +166,11 @@ export async function seedMarketplace(pool: Pool, faker: Faker, _options: SeedOp
   if (activePosters.length === 0) return counts
 
   const { rows: others } = await pool.query(
-    `SELECT id FROM members
-      WHERE email LIKE '%@demo.invalid' AND status = 'active'
-        AND left(md5(email), 1) NOT IN ('0', '1', '2')
-      ORDER BY email LIMIT 12`,
+    `SELECT m.id, mc.city_id FROM members m
+       JOIN member_cities mc ON mc.member_id = m.id
+      WHERE m.email LIKE '%@demo.invalid' AND m.status = 'active'
+        AND left(md5(m.email), 1) NOT IN ('0', '1', '2')
+      ORDER BY m.email LIMIT 12`,
   )
 
   const { rows: features } = await pool.query('SELECT id FROM vehicle_features WHERE retired_at IS NULL ORDER BY position')
@@ -185,7 +188,7 @@ export async function seedMarketplace(pool: Pool, faker: Faker, _options: SeedOp
   const moderator = moderators[0]?.id ?? null
 
   const now = Date.now()
-  const listings: Array<{ id: string; ownerId: string; category: Category; mode: Mode; state: State; publishedAt: Date | null }> = []
+  const listings: Array<{ id: string; ownerId: string; cityId: string | null; category: Category; mode: Mode; state: State; publishedAt: Date | null }> = []
 
   for (const [index, slot] of PLAN.entries()) {
     if (slot.state === 'hidden' && !moderator) continue
@@ -222,16 +225,18 @@ export async function seedMarketplace(pool: Pool, faker: Faker, _options: SeedOp
     const { rows } = await pool.query(
       `INSERT INTO marketplace_listings (owner_id, category, mode, title, body, state, contact_method,
                                          terms_version, created_at, updated_at, published_at,
-                                         expires_at, state_changed_at)
+                                         expires_at, state_changed_at, city_id)
        VALUES ($1, $2::marketplace_category, $3::marketplace_mode, $4, $5, $6::marketplace_state,
-               $7::marketplace_contact, $8, $9, $10, $11, $12, $13)
+               $7::marketplace_contact, $8, $9, $10, $11, $12, $13, $14)
        RETURNING id`,
+      // A draft has no city until it is published; every other state was live once, in the owner's.
       [owner.id, slot.category, slot.mode, title, body, slot.state, contact,
-        TERMS_VERSION, created, stateChanged, published, expires, stateChanged],
+        TERMS_VERSION, created, stateChanged, published, expires, stateChanged,
+        slot.state === 'draft' ? null : owner.city_id],
     )
     const id = rows[0].id
     counts.marketplace_listings += 1
-    listings.push({ id, ownerId: owner.id, category: slot.category, mode: slot.mode, state: slot.state, publishedAt: published })
+    listings.push({ id, ownerId: owner.id, cityId: slot.state === 'draft' ? null : owner.city_id, category: slot.category, mode: slot.mode, state: slot.state, publishedAt: published })
 
     await insertDetails(pool, faker, { id, category: slot.category, index, counts })
 
@@ -391,8 +396,10 @@ export async function seedMarketplace(pool: Pool, faker: Faker, _options: SeedOp
   // history rule forbids — the queue is what the demo needs to show.
   const reportable = listings.filter((l) => l.state === 'active').slice(0, 3)
   for (const [n, listing] of reportable.entries()) {
-    const reporter = others[n % Math.max(1, others.length)]
-    if (!reporter) break
+    // Only a Member of the listing's city can see it, so only one can have reported it.
+    const sameCity = others.filter((o) => o.city_id === listing.cityId)
+    const reporter = sameCity[n % Math.max(1, sameCity.length)]
+    if (!reporter) continue
     const { rowCount } = await pool.query(
       `INSERT INTO marketplace_reports (listing_id, reporter_id, reason, created_at)
        VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
@@ -412,8 +419,10 @@ export async function seedMarketplace(pool: Pool, faker: Faker, _options: SeedOp
     ...listings.filter((l) => l.state === 'sold').slice(0, 1),
   ]
   for (const [n, listing] of inquired.entries()) {
-    const inquirer = others[(n + 3) % Math.max(1, others.length)]
-    if (!inquirer) break
+    // A conversation never mixes cities (feature 050): the inquirer lives where the listing is.
+    const sameCity = others.filter((o) => o.city_id === listing.cityId)
+    const inquirer = sameCity[(n + 3) % Math.max(1, sameCity.length)]
+    if (!inquirer) continue
 
     // Within 20 hours of publication, and the thread spans at most four more:
     // a terminal state is stamped at least a day after publication, so the

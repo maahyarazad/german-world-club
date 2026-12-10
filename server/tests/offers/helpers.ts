@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { createMember, createAdmin, bearerFor } from '../helpers/auth.ts'
 import { organisationUser } from '../threads/social-helpers.ts'
+import { authoriseCity, DEFAULT_OFFER_CITIES } from '../helpers/cities.ts'
 import type { Pool } from 'pg'
 import type { GwcApp } from '../../src/app.ts'
 
@@ -70,6 +71,13 @@ export type OfferSeed = {
   validFrom?: Date
   validUntil?: Date
   sortPosition?: number
+  /**
+   * The cities the offer is in (feature 050). A published offer must carry at
+   * least one its organisation is authorised for, so the default is the test
+   * Member's own city and the authorisation is given here; pass `[]` for an offer
+   * that is in none (a draft the merchant has not placed yet).
+   */
+  cities?: string[]
 }
 
 const DAY = 86_400_000
@@ -81,17 +89,26 @@ export async function seedOffer(pool: Pool, seed: OfferSeed): Promise<string> {
     benefitKind = 'percentage', benefitValue = benefitKind === 'percentage' ? 20 : null,
     regularPriceCents = 1000, memberPriceCents = 800, remaining = null, perPersonLimit = 1,
     validFrom = new Date(Date.now() - DAY), validUntil = new Date(Date.now() + 30 * DAY), sortPosition = 0,
+    cities = DEFAULT_OFFER_CITIES,
   } = seed
+  for (const cityId of cities) await authoriseCity(pool, organisationId, cityId)
+  // One statement, so the offer and its cities exist together at commit: the
+  // database refuses a published offer that is in no authorised city.
   const { rows } = await pool.query(
-    `INSERT INTO offers (organisation_id, store_id, category_id, title, description, regular_price_cents,
-                         member_price_cents, benefit_kind, benefit_value, valid_from, valid_until, conditions,
-                         state, published_at, remaining, per_person_limit, sort_position)
-     VALUES ($1, $2, (SELECT id FROM offer_categories WHERE slug = $3), $4, 'Beschreibung', $5, $6,
-             $7::benefit_kind, $8, $9, $10, 'Nur für Mitglieder', $11::offer_state,
-             CASE WHEN $11 = 'published' THEN now() END, $12, $13, $14)
-     RETURNING id`,
+    `WITH o AS (
+       INSERT INTO offers (organisation_id, store_id, category_id, title, description, regular_price_cents,
+                           member_price_cents, benefit_kind, benefit_value, valid_from, valid_until, conditions,
+                           state, published_at, remaining, per_person_limit, sort_position)
+       VALUES ($1, $2, (SELECT id FROM offer_categories WHERE slug = $3), $4, 'Beschreibung', $5, $6,
+               $7::benefit_kind, $8, $9, $10, 'Nur für Mitglieder', $11::offer_state,
+               CASE WHEN $11 = 'published' THEN now() END, $12, $13, $14)
+       RETURNING id, organisation_id),
+     oc AS (
+       INSERT INTO offer_cities (offer_id, city_id, organisation_id)
+       SELECT o.id, c, o.organisation_id FROM o CROSS JOIN unnest($15::text[]) AS c)
+     SELECT id FROM o`,
     [organisationId, storeId, categorySlug, title, regularPriceCents, memberPriceCents, benefitKind, benefitValue,
-      validFrom, validUntil, state, remaining, perPersonLimit, sortPosition],
+      validFrom, validUntil, state, remaining, perPersonLimit, sortPosition, cities],
   )
   return String(rows[0].id)
 }

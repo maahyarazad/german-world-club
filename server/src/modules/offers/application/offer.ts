@@ -3,6 +3,7 @@ import { query } from '../../../db/query.ts'
 import { forbidden as refuse } from '../../../authz/require-permission.ts'
 import { loadMediaItems } from '../../media/application/media-items.ts'
 import type { MemberOffer } from '@gwc/contracts/offers'
+import { viewerCity } from '../../cities/application/scope.ts'
 import type { GwcApp } from '../../../app.ts'
 
 /**
@@ -64,6 +65,50 @@ export const LEAD_OFFER_ASSET = `(
    LIMIT 1)`
 
 /**
+ * Every city an offer is in, as `CityRef`s in the owner's order (feature 050). An offer carries one
+ * or more (a published one at least one, by trigger), so a multi-city offer is still one row.
+ *
+ * **Scope contract.** Refers to `o` (offers).
+ */
+export const OFFER_CITIES = `(
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'countryName', c.country_name)
+                            ORDER BY c.sort_order), '[]'::jsonb)
+    FROM offer_cities oc JOIN cities c ON c.id = oc.city_id
+   WHERE oc.offer_id = o.id) AS cities`
+
+/** The account looking at an offer: what decides whether the city rule applies. */
+export type OfferViewer = { kind: string; id: string }
+
+/**
+ * **`offerCityPredicate` is the one rule for "this offer is in the viewer's city"** (feature 050),
+ * and it is ANDed on after `VISIBLE_OFFER`, never in place of it.
+ *
+ *   - A Member sees only offers carrying their current city, read from the database in the same
+ *     statement. An offer of another city answers exactly like an absent id.
+ *   - Staff, merchant and partner accounts have no city and are never limited to one. They may
+ *     narrow to a city with `cityId`; it means nothing to a Member, whose city is their own and
+ *     never a parameter, so it is ignored for them (they cannot browse another city by asking).
+ *
+ * Pushes its parameters onto `params` and returns the predicate, or `null` when none applies.
+ *
+ * **Scope contract.** Refers to `o` (offers).
+ */
+export function offerCityPredicate(
+  viewer: OfferViewer | undefined, cityId: string | undefined, params: unknown[],
+): string | null {
+  if (viewer?.kind === 'member') {
+    params.push(viewer.id)
+    const city = viewerCity('$' + params.length + '::uuid')
+    return 'EXISTS (SELECT 1 FROM offer_cities oc WHERE oc.offer_id = o.id AND oc.city_id = ' + city + ')'
+  }
+  if (cityId) {
+    params.push(cityId)
+    return 'EXISTS (SELECT 1 FROM offer_cities oc WHERE oc.offer_id = o.id AND oc.city_id = $' + params.length + '::text)'
+  }
+  return null
+}
+
+/**
  * One offer as a member sees it, or the standard 404.
  *
  * A draft, a withdrawn offer, one not yet valid and one that no longer exists
@@ -72,20 +117,23 @@ export const LEAD_OFFER_ASSET = `(
  */
 export async function getMemberOffer(
   app: GwcApp,
-  { id, signal }: { id: string; signal?: AbortSignal },
+  { id, viewer, cityId, signal }: { id: string; viewer?: OfferViewer; cityId?: string; signal?: AbortSignal },
 ): Promise<MemberOffer> {
+  const params: unknown[] = [id]
+  const inCity = offerCityPredicate(viewer, cityId, params)
   const { rows } = await query(
     app.pg,
     `SELECT o.id, o.title, o.description, o.benefit_kind, o.benefit_value,
             o.regular_price_cents, o.member_price_cents, o.currency,
             o.valid_from, o.valid_until, o.conditions, o.per_person_limit,
             c.id AS category_id, c.slug AS category_slug, c.name_de, c.name_en,
-            op.display_name, org.slug, op.logo_asset_id
+            op.display_name, org.slug, op.logo_asset_id,
+            ${OFFER_CITIES}
        FROM offers o
        ${OFFER_JOINS}
        JOIN offer_categories c ON c.id = o.category_id
-      WHERE o.id = $1 AND ${VISIBLE_OFFER}`,
-    [id],
+      WHERE o.id = $1 AND ${VISIBLE_OFFER}${inCity ? ' AND ' + inCity : ''}`,
+    params,
     { signal },
   )
   const row = rows[0]
@@ -124,5 +172,7 @@ export async function getMemberOffer(
     category: { id: String(row.category_id), slug: String(row.category_slug), nameDe: String(row.name_de), nameEn: String(row.name_en) },
     media,
     merchant: { displayName: String(row.display_name), slug: String(row.slug), logo },
+    // Every city the offer is in (feature 050), so a client can label it.
+    cities: row.cities ?? [],
   }
 }

@@ -101,10 +101,14 @@ describe.skipIf(!hasDatabase)('no job offers from members', () => {
   describe('the database trigger', () => {
     const insert = (mode: 'offer' | 'request', state = 'active') =>
       app.pg.query(
+        // The city comes first (feature 050): a listing that is not a draft carries its
+        // owner's, and without it that trigger would refuse the row before the job-offer
+        // rule under test is reached.
         `INSERT INTO marketplace_listings
-           (owner_id, category, mode, title, body, state, terms_version, published_at, state_changed_at)
+           (owner_id, category, mode, title, body, state, terms_version, published_at, state_changed_at, city_id)
          VALUES ($1, 'job', $2::marketplace_mode, 'Direct insert', 'A body longer than ten characters.',
-                 $3::marketplace_state, $4, CASE WHEN $3::text = 'draft' THEN NULL ELSE now() END, now())
+                 $3::marketplace_state, $4, CASE WHEN $3::text = 'draft' THEN NULL ELSE now() END, now(),
+                 CASE WHEN $3::text = 'draft' THEN NULL ELSE (SELECT city_id FROM member_cities WHERE member_id = $1) END)
          RETURNING id`,
         [owner.id, mode, state, TERMS],
       )
@@ -124,8 +128,13 @@ describe.skipIf(!hasDatabase)('no job offers from members', () => {
     it('refuses publishing a legacy DRAFT job offer', async () => {
       const id = await seedListing(app.pg, { ownerId: owner.id, category: 'job', mode: 'offer', state: 'draft' })
       await app.pg.query('UPDATE marketplace_listings SET published_at = NULL WHERE id = $1', [id])
+      // Publishing takes the owner's city in the same UPDATE (feature 050), as the product does;
+      // without it the city rule would refuse first and this would not reach the rule under test.
       await expect(app.pg.query(
-        `UPDATE marketplace_listings SET state = 'active', published_at = now() WHERE id = $1`, [id],
+        `UPDATE marketplace_listings
+            SET state = 'active', published_at = now(),
+                city_id = (SELECT city_id FROM member_cities WHERE member_id = marketplace_listings.owner_id)
+          WHERE id = $1`, [id],
       )).rejects.toMatchObject({ constraint: 'marketplace_no_new_job_offer' })
       expect((await row(id)).state).toBe('draft')
     })

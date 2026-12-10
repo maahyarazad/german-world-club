@@ -50,6 +50,8 @@ export default function OrganisationHome() {
         <>
           <Button label={t.merchant.storeEntry} onPress={() => router.push('/store' as never)} variant="secondary" />
           <Button label={t.merchant.offersEntry} onPress={() => router.push('/my-offers' as never)} variant="secondary" />
+          {/* Feature 050: where the offers may run, and the answer to a city asked for. */}
+          <Button label={t.merchant.citiesEntry} onPress={() => router.push('/cities' as never)} variant="secondary" />
           <Button label={t.merchant.reportEntry} onPress={() => router.push('/report' as never)} variant="secondary" />
         </>
       ) : null}

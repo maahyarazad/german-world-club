@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Message, styles as uiStyles } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTranslations } from '@/i18n';
+import { CityBadge } from '@/components/city-badge';
 
 /**
  * Your own listings, in every state (feature 037, US1).
@@ -64,6 +65,8 @@ export default function MyListings() {
           <ThemedText type="small" themeColor="textSecondary">
             {[t.marketplace.categories[item.category], formatDate(item.createdAt)].join(' · ')}
           </ThemedText>
+          {/* Every state and every city this Member has published in, each under its own label (feature 050). */}
+          {item.city ? <CityBadge cities={[item.city]} /> : null}
           {item.moderated ? <ThemedText type="small">{t.marketplace.publishDisabledByStaff}</ThemedText> : null}
           {item.canEdit ? (
             <Button label={t.marketplace.edit} variant="secondary" onPress={() => router.push(`/marketplace/edit/${item.id}`)} />

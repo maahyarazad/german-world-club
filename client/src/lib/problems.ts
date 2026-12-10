@@ -302,6 +302,95 @@ register(PROBLEMS.QUOTA_EXCEEDED, {
   retry: RETRY.NEVER,
 })
 
+// --- City subscription (feature 050) ------------------------------------------
+//
+// The server sends the facts (a type, and for a few of them extension members with the
+// date or the records); every sentence is here. City names are never translated, so none
+// of this copy contains one: a screen that wants to name a city does it from its own data.
+
+register(PROBLEMS.CITY_REQUIRED, {
+  de: { title: 'Stadt wählen', body: 'Bitte wählen Sie zuerst Ihre Stadt, um fortzufahren.' },
+  en: { title: 'Choose your city', body: 'Please choose your city first to continue.' },
+  retry: RETRY.NEVER,
+  // A request refused this way means the console's picture of the Member is out of date:
+  // re-reading it is what moves them to the city step.
+  staleCapabilities: true,
+})
+
+register(PROBLEMS.CITY_UNKNOWN, {
+  de: { title: 'Stadt nicht verfügbar', body: 'Diese Stadt steht nicht zur Auswahl.' },
+  en: { title: 'City not available', body: 'That city is not one you can choose.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_UNCHANGED, {
+  de: { title: 'Bereits Ihre Stadt', body: 'Das ist bereits Ihre Stadt.' },
+  en: { title: 'Already your city', body: 'That is already your city.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_CONFIRMATION_STALE, {
+  de: { title: 'Es hat sich etwas geändert', body: 'Bitte prüfen Sie die Angaben und bestätigen Sie erneut.' },
+  en: { title: 'Something changed', body: 'Please check the details and confirm again.' },
+  // Nothing was applied; the screen redraws from the problem's `current` and asks again.
+  retry: RETRY.IMMEDIATE,
+})
+
+register(PROBLEMS.CITY_OPEN_RECORDS, {
+  de: { title: 'Zuerst offene Inserate schließen', body: 'Ein Stadtwechsel ist nicht möglich, solange Sie aktive Marktplatz-Inserate haben.' },
+  en: { title: 'Close your open listings first', body: 'A city change is not possible while you have active Marketplace listings.' },
+  // A retry changes nothing until the listings are closed.
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_CHANGE_NOT_AVAILABLE, {
+  de: { title: 'Stadtwechsel diesen Monat bereits genutzt', body: 'Sie haben Ihre Stadt in diesem Monat bereits gewechselt.' },
+  en: { title: 'City already changed this month', body: 'You have already changed your city this month.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_ALREADY_REQUESTED, {
+  de: { title: 'Bereits angefragt', body: 'Diese Stadt ist für Ihre Organisation bereits angefragt oder freigegeben.' },
+  en: { title: 'Already requested', body: 'This city is already requested or authorised for your organisation.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_REQUEST_DECIDED, {
+  de: { title: 'Bereits entschieden', body: 'Über diese Anfrage wurde bereits entschieden.' },
+  en: { title: 'Already decided', body: 'This request has already been decided.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_HAS_ACTIVE_OFFERS, {
+  de: { title: 'Aktive Angebote vorhanden', body: 'In dieser Stadt laufen noch aktive Angebote. Beenden Sie diese zuerst.' },
+  en: { title: 'Active offers still run here', body: 'Active offers still run in this city. End them first.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_NOT_ASSIGNABLE, {
+  de: { title: 'Stadt nicht zuweisbar', body: 'Diese Stadt kann diesem Konto nicht zugewiesen werden.' },
+  en: { title: 'City cannot be assigned', body: 'This city cannot be assigned to that account.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_NOT_AUTHORISED, {
+  de: { title: 'Stadt nicht freigegeben', body: 'Diese Stadt ist für Ihre Organisation nicht freigegeben.' },
+  en: { title: 'City not authorised', body: 'This city is not authorised for your organisation.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.CITY_NOT_ASSIGNED, {
+  de: { title: 'Stadt nicht zugewiesen', body: 'Diese Stadt ist Ihnen nicht zugewiesen.' },
+  en: { title: 'City not assigned', body: 'This city is not assigned to you.' },
+  retry: RETRY.NEVER,
+})
+
+register(PROBLEMS.OFFER_CITY_REQUIRED, {
+  de: { title: 'Stadt erforderlich', body: 'Wählen Sie mindestens eine Stadt für dieses Angebot.' },
+  en: { title: 'City required', body: 'Choose at least one city for this offer.' },
+  retry: RETRY.NEVER,
+})
+
 // --- Server -----------------------------------------------------------------
 
 register(PROBLEMS.REQUEST_DEADLINE_EXCEEDED, {

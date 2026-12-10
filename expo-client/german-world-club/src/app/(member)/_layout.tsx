@@ -3,6 +3,7 @@ import { Platform, StyleSheet } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
+import { OwnCityProvider } from '@/hooks/use-own-city';
 import { useUnread } from '@/hooks/use-unread';
 import { useTranslations } from '@/i18n';
 
@@ -34,6 +35,7 @@ export default function MemberTabs() {
         }
       : { labelStyle: { selected: themed.labelSelected } };
   return (
+    <OwnCityProvider>
     <NativeTabs
       backgroundColor={theme.background}
       indicatorColor={theme.backgroundSelected}
@@ -61,6 +63,7 @@ export default function MemberTabs() {
         <NativeTabs.Trigger.Badge hidden={unread === 0}>{unread > 99 ? '99+' : String(unread)}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     </NativeTabs>
+    </OwnCityProvider>
   );
 }
 

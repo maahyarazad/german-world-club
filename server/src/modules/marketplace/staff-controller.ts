@@ -29,8 +29,8 @@ export function createMarketplaceStaffController(app: GwcApp) {
 
   return {
     reports: withErrors(async (request, reply) => {
-      const { state } = (request.query ?? {}) as { state?: string }
-      const rows = await listReports(app, { state, signal: request.deadlineSignal })
+      const { state, cityId } = (request.query ?? {}) as { state?: string; cityId?: string }
+      const rows = await listReports(app, { state, cityId, signal: request.deadlineSignal })
       return reply.send({ items: rows.map(toReportResponse) })
     }),
 
@@ -50,7 +50,7 @@ export function createMarketplaceStaffController(app: GwcApp) {
       }
 
       const rows = await browseForModeration(app, {
-        state: q.state, category: q.category, ownerId: q.ownerId, q: q.q?.trim() || undefined,
+        state: q.state, category: q.category, ownerId: q.ownerId, cityId: q.cityId, q: q.q?.trim() || undefined,
         cursor, limit, signal: request.deadlineSignal,
       })
       const hasMore = rows.length > limit
@@ -128,6 +128,7 @@ function toReportResponse(row: Record<string, unknown>) {
     resolvedBy: row.resolved_by ?? null,
     listingTitle: row.listing_title,
     listingState: row.listing_state,
+    listingCity: row.listing_city ?? null,
   }
 }
 
@@ -174,5 +175,6 @@ function toStaffRow(row: Record<string, unknown>) {
     expiresAt: row.expires_at ?? null,
     stateChangedAt: row.state_changed_at,
     openReports: row.open_reports ?? 0,
+    city: row.city ?? null,
   }
 }

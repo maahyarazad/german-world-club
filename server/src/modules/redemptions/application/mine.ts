@@ -1,7 +1,7 @@
 import type { Redemption } from '@gwc/contracts/redemptions'
 import { query } from '../../../db/query.ts'
 import { loadMediaItems } from '../../media/application/media-items.ts'
-import { LEAD_OFFER_ASSET } from '../../offers/application/offer.ts'
+import { LEAD_OFFER_ASSET, OFFER_CITIES } from '../../offers/application/offer.ts'
 import type { Redeemer } from './redeem.ts'
 import type { GwcApp } from '../../../app.ts'
 
@@ -38,7 +38,8 @@ export async function listOwnRedemptions(
   const { rows } = await query(
     app.pg,
     `SELECT r.id, r.reference, r.redeemed_at, o.id AS offer_id, o.title, op.display_name,
-            ${LEAD_OFFER_ASSET} AS lead_asset_id
+            ${LEAD_OFFER_ASSET} AS lead_asset_id,
+            ${OFFER_CITIES}
        FROM redemptions r
        JOIN offers o ON o.id = r.offer_id
        LEFT JOIN organisation_profiles op ON op.organisation_id = o.organisation_id
@@ -62,6 +63,8 @@ export async function listOwnRedemptions(
       offerTitle: String(r.title),
       merchantName: r.display_name ?? null,
       thumbnailUrl: lead?.variants.find((v) => v.variant === 'thumb')?.url ?? lead?.posterUrl ?? null,
+      // Informational: the history is the person's own and is never filtered by their city (FR-016).
+      cities: r.cities ?? [],
     }
   })
 

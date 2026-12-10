@@ -11,8 +11,15 @@ import { useLocale, useTranslations } from '../../i18n/index'
 import MediaGrid from '../../member/threads/MediaGrid'
 import PageLoader from '../../components/ui/PageLoader'
 import AsyncButton from '../../components/ui/AsyncButton'
+import CityBadge from '../../components/CityBadge'
+import CityFilter from '../../components/CityFilter'
+import type { CityRef } from '@gwc/contracts/cities'
 
-type Report = { id: string; postId: string; reason: string; createdAt: string; postBody: string; postState: string }
+type Report = {
+  id: string; postId: string; reason: string; createdAt: string; postBody: string; postState: string
+  /** The city the reported post was written in (feature 050); null for a post that pre-dates it. */
+  postCity: CityRef | null
+}
 type StaffPost = {
   id: string; authorDisplayName: string | null; body: string; state: string; stateReason: string | null
   createdAt: string; media: MediaItem[]
@@ -37,11 +44,13 @@ export function ThreadsModeration() {
   const [open, setOpen] = useState<{ report: Report; post: StaffPost } | null>(null)
   const [pending, setPending] = useState<Action | null>(null)
   const [reason, setReason] = useState('')
+  // Staff are never limited to a city and may narrow the queue to one (feature 050).
+  const [city, setCity] = useState('')
 
   const load = useCallback(async () => {
-    const body = (await get('/admin/threads/reports?state=open')) as { items: Report[] }
+    const body = (await get(`/admin/threads/reports?state=open${city ? `&cityId=${encodeURIComponent(city)}` : ''}`)) as { items: Report[] }
     setReports(body.items)
-  }, [])
+  }, [city])
   useEffect(() => {
     void load()
       .catch((err) => console.error('ThreadsModeration.load', err instanceof ApiError ? err.problem : err))
@@ -77,6 +86,7 @@ export function ThreadsModeration() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t.threadsModeration.title} subtitle={t.threadsModeration.subtitle} />
       <Card title={t.threadsModeration.queue}>
+        <CityFilter audience="staff" value={city} onChange={(next) => { setLoaded(false); setCity(next) }} className="mb-4 max-w-xs" />
         {!loaded ? <PageLoader size="md" className="min-h-0 py-6" /> : reports.length === 0 ? <p className="text-[13px] text-text-muted">{t.threadsModeration.empty}</p> : (
           <ul className="divide-y divide-hairline">
             {reports.map((r) => (
@@ -84,6 +94,7 @@ export function ThreadsModeration() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] text-text">{r.postBody || '—'}</p>
                   <p className="text-[12px] text-text-muted">{t.threadsModeration.reason}: {r.reason} · {formatDateTime(r.createdAt, locale)}</p>
+                  {r.postCity && <CityBadge cities={[r.postCity]} className="mt-1" />}
                 </div>
                 {state(r.postState)}
                 <AsyncButton name="ThreadsModeration.show" variant="secondary" onAction={() => show(r)}>{t.threadsModeration.open}</AsyncButton>

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { mediaItemSchema } from './media.ts'
 import { searchQuerySchema } from './search.ts'
+import { citySlugSchema, cityRefSchema, offerCityIdsSchema } from './cities.ts'
 
 /**
  * A merchant offer as a member sees it (feature 011, research R11).
@@ -68,6 +69,8 @@ export const memberOfferSchema = z.object({
    * the main one. `[]` means no usable media: the client shows the fallback.
    */
   media: z.array(mediaItemSchema),
+  /** Every city the offer is in (feature 050), not only the viewer's. At least one for a published offer. */
+  cities: z.array(cityRefSchema),
   merchant: z.object({
     displayName: z.string(),
     slug: z.string(),
@@ -145,7 +148,12 @@ const offerFields = {
   perPersonLimit: z.number().int().positive().nullable().optional(),
 }
 
-export const createOfferRequestSchema = z.object(offerFields)
+/**
+ * `cityIds` is required on create (feature 050): an offer is always in at least one city, and a
+ * client built before the feature gets a 400 rather than an offer nobody can see. On update it is
+ * optional and, when present, replaces the whole set (the `.partial()` below).
+ */
+export const createOfferRequestSchema = z.object({ ...offerFields, cityIds: offerCityIdsSchema })
 
 export const updateOfferRequestSchema = createOfferRequestSchema.partial().extend({
   /** The offer's `updated_at` to the microsecond: a stale edit is a 409. */
@@ -197,6 +205,14 @@ export const merchantOfferSchema = z.object({
   sortPosition: z.number().int(),
   publishedAt: z.string().nullable(),
   media: z.array(mediaItemSchema),
+  /** Every city the offer is in (feature 050); a draft may have none yet. */
+  cities: z.array(cityRefSchema),
+  /**
+   * Whether the signed-in account may change this offer (feature 050). Always true for an Owner; for a
+   * Manager or Staff account, false when any of the offer's cities is outside the cities assigned to them.
+   * The server refuses the change either way, so a client uses this only to disable its editor and say why.
+   */
+  canEdit: z.boolean(),
   /** The offer's `updated_at` to the microsecond. */
   version: z.string(),
 })
@@ -222,6 +238,8 @@ export const offerListItemSchema = z.object({
    * detail's `media[0]` is. `null` means no usable media: the client shows the fallback.
    */
   thumbnail: mediaItemSchema.nullable(),
+  /** Every city the offer is in (feature 050). A multi-city offer is one row. */
+  cities: z.array(cityRefSchema),
   merchant: z.object({ displayName: z.string(), slug: z.string(), logo: mediaItemSchema.nullable() }),
 })
 
@@ -232,6 +250,11 @@ export const offerListSchema = z.object({
 
 export const offerListQuerySchema = z.object({
   categoryId: z.string().uuid().optional(),
+  /**
+   * Narrow to one city (feature 050). Honoured for staff, merchant and partner accounts only: a
+   * Member's city is their own and is never a parameter, so the server ignores it for them.
+   */
+  cityId: citySlugSchema.optional(),
   cursor: z.string().optional(),
   /**
    * A text search in the offers' titles and descriptions (feature 042): case-insensitive, on

@@ -23,6 +23,7 @@ export default function OrganisationLayout() {
       <Stack.Screen name="store" options={{ title: t.merchant.storeEntry }} />
       <Stack.Screen name="my-offers" options={{ title: t.merchant.offers.title }} />
       <Stack.Screen name="my-offer/[id]" options={{ title: t.merchant.offers.edit }} />
+      <Stack.Screen name="cities" options={{ title: t.merchant.cities.title }} />
       <Stack.Screen name="report" options={{ title: t.merchant.report.title }} />
     </Stack>
   );

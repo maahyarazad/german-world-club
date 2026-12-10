@@ -22,6 +22,7 @@ import { Spacing } from '@/constants/theme';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslations } from '@/i18n';
+import { useOwnCity } from '@/hooks/use-own-city';
 import { pickMedia, type Picked } from '@/lib/pick-media';
 
 type MediaStatus = 'pending' | 'uploading' | 'attached' | 'failed';
@@ -65,6 +66,7 @@ type Existing = {
  */
 export function ListingForm({ editId = null }: { editId?: string | null }) {
   const { t, format } = useTranslations();
+  const ownCity = useOwnCity();
   const theme = useTheme();
   const editing = editId !== null;
 
@@ -474,6 +476,12 @@ export function ListingForm({ editId = null }: { editId?: string | null }) {
       </View>
 
       <DatePartsField label={t.marketplace.expiresAt} hint={t.marketplace.expiresAtHint} value={expiresAt} onChange={setExpiresAt} />
+
+      {/* Where a published listing will appear (feature 050): the owner's current city, shown and never
+          chosen. A draft has no city until it is published, so nothing is shown for one. */}
+      {!editing && publish && ownCity ? (
+        <ThemedText type="small" themeColor="textSecondary">{format(t.city.postingIn, { city: `${ownCity.name}, ${ownCity.countryName}` })}</ThemedText>
+      ) : null}
 
       {/* Publish (feature 037). On for a new listing; on an edit it shows the
           listing's own state. Display only: the server decides whether publishing

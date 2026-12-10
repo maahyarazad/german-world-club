@@ -25,14 +25,14 @@ const CATEGORY = '00000000-0000-4000-8000-00000000c001'
 const card = {
   id: ID, title: 'Zwei Kaffee', benefit: { kind: 'percentage', value: 20 }, currency: 'EUR',
   validUntil: '2026-12-31T00:00:00.000Z', categoryId: CATEGORY, soldOut: false, thumbnail: null,
-  merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
+  cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
 }
 const offer = {
   id: ID, title: 'Zwei Kaffee', description: 'Zwei zum Preis von einem', benefit: { kind: 'percentage', value: 20 },
   regularPriceCents: null, memberPriceCents: null, currency: 'EUR', validFrom: '2026-11-01T00:00:00.000Z',
   validUntil: '2026-12-31T00:00:00.000Z', conditions: null, perPersonLimit: null,
   category: { id: CATEGORY, slug: 'restaurants', nameDe: 'Küche', nameEn: 'Cuisine' },
-  media: [], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
+  media: [], cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
 }
 
 const routes: Record<string, RouteHandler> = {

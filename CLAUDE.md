@@ -947,6 +947,96 @@ laid out with exactly the welcome screen's values and only as the standard `Butt
 build for an original, a bad wash, a hand-made button, or an `actions` or logo style that drifts from the welcome
 screen's (the Expo app has no test runner of its own).
 
+**One city per Member, and content stays in it (feature 050, `specs/050-city-subscription/`).**
+A Member has exactly one city (`member_cities`, from the 250-city `cities` catalogue), chosen at first
+sign-in and swappable once per UTC month. Threads, Marketplace listings and Store Offers each carry a city,
+and a Member sees only their own city's. Merchants are authorised per city by a Super Admin, and an Owner
+decides which of those cities a Manager or Staff account may author in. Eleven rules that look optional and
+are not:
+
+- **The city step is the third gate, after approval and profiling** (`10-auth`). A Member with no
+  `member_cities` row is refused `403 city-required` (no extension members, so a client can only answer it by
+  showing the picker) on every route except those declaring `config.auth.city: true`, which `11-rbac` accepts on
+  member routes only. `principal.cityId` is read from the database on each request, **never from the token**, so a
+  swap takes effect on the next request. Organisation and staff accounts have no city and never reach the gate.
+- **"In the viewer's city" is written once, in `modules/cities/application/scope.ts`** (`inViewerCity`,
+  `viewerCity`, `cityRefColumn`, `lockMemberCity`). A second hand-written copy of that predicate is how a
+  Member sees another city's content. `NULL = NULL` is not true, so an item with no city (anything from before
+  launch, a never-published draft) matches no Member and a Member with no city sees nothing: intended, no special case.
+- **`VISIBLE_POST` carries the city, and `VISIBLE_OWN_POST` is the only exception** (`threads/application/threads.ts`):
+  "in the viewer's city, **or the viewer wrote it**". It exists so a Member can still see, and delete, what they
+  posted before a swap, and it has exactly two doors: a profile opened by its own author (the Activity screen's own-post
+  tabs) and the post detail of the author's own post (`PostScope` `'own'`). Everything else (the feeds, replies, quotes,
+  mentions, other members' profiles) uses `VISIBLE_POST`; a parent reached through the own door is read in the city it was
+  written in (`{ cityId }`, never reachable from a request). **Activity shows current-city content only**, so after a swap
+  reactions to earlier-city posts stop appearing. Threads are still never edited: view and delete.
+- **A post carries its author's city and a reply or quote must be in its parent's**, by trigger
+  (`thread_posts_city_guard`, INSERT only, so old rows stay updatable; `thread_posts_state_guard` makes the label
+  final like the body). Compose and listing create/publish read the city with `lockMemberCity` (`FOR SHARE`) in the
+  transaction that writes, so a swap and a label serialise and nothing is stamped with a city its owner has just left.
+  **A draft has no city; it takes the owner's when it goes `active`, and the label never moves.** A swap is refused
+  while the Member has an `active` listing (`409 city-open-records`, which carries the listings); a draft, a sold or an
+  expired one does not block it.
+- **The swap is a confirmation, and the ledger is the limit.** `PUT /member/city` carries
+  `confirm: { fromCityId, nextWindowOn }` and a stale one is `409 city-confirmation-stale` carrying the
+  current facts, so what the Member agreed to is what happens (the swap-rollover test uses a stale confirmation, not
+  a fake clock). `member_city_changes` is append-only by trigger (no UPDATE, no DELETE), a first selection is a row
+  too (`from_city_id IS NULL`), and `UNIQUE (member_id, change_month)` is **the** monthly rule: the month is UTC and
+  filled by a guard trigger, so ten simultaneous swaps commit one, whatever the application does. A refused attempt
+  writes nothing, so it uses nothing up. Refusals come in this order: unknown city, unchanged, stale
+  confirmation, active listings, month already used.
+- **A Merchant's standing in a city is one row with a status** (`organisation_cities`): `pending` → `authorised` or
+  `declined` (a Super Admin, with who and when), `declined` → `pending` again, and an `authorised` row is only ever
+  deleted by the removal rule. **Staff doors are super-admin only by a handler check** (`superAdminOnly`: the route
+  declares `merchant_offers.read|edit`, the handler refuses everyone else and audits the denial), the same pattern as
+  the dashboard figures.
+- **Authoring is decided once, in `checkOfferCities`** (`merchant-cities/application/authoring.ts`); create, update
+  and publish all call it, so they cannot drift. Order of refusals: unknown city 422, not authorised for the
+  organisation 422 (pending, declined and never requested are the same answer), outside a Manager's or Staff
+  account's assigned set 403 `city-not-assigned`, then no city 422 `offer-city-required`. **Only `owner` is
+  unrestricted: any other role, a value the code does not know included, is held to its assigned cities, and an
+  account with none assigned may place nothing (fail closed).** `assertMayChange` applies the same set to changing an
+  offer that already exists. **Staff works like a Manager**, so an existing Staff account can author nothing
+  until an Owner assigns it a city on the Team screen: a visible change on launch day, not a bug.
+- **The database holds the guarantees; the application only answers first.** A deferred constraint trigger
+  (`offer_city_rules_check`) refuses a published offer without an authorised city at COMMIT; the
+  `organisation_cities_removal_guard` refuses deleting an authorised city under an active offer (`state =
+  'published' AND now() < valid_until`, scheduled offers included, SQLSTATE `23001`); `organisation_user_cities`
+  accepts only manager or staff accounts and only authorised cities, and goes with its city by `ON DELETE CASCADE`.
+  `offer_cities` has **no foreign key** to `organisation_cities` (a removal would have been blocked by it); the
+  trigger is what ties them. Publish reads the organisation's rows `FOR SHARE` and removal locks the row `FOR
+  UPDATE` first, and assignment takes the user row then `FOR SHARE` on the cities: one ordering, so a publish racing
+  a removal serialises instead of deadlocking (`tests/merchant-cities/removal.test.ts`).
+- **A request about another organisation's or another city's record is a 404, identical to an absent id**, like
+  every ownership refusal here; the exceptions are the ones the Member or Manager can already see (a Manager sees
+  the offer, so lacking the city is a 403).
+- **A problem extension member must not be named `type`, `title`, `status`, `detail` or `instance`**, which the
+  problem+json writer would overwrite. `city-already-requested` and `city-request-decided` therefore carry the row's
+  standing as `currentStatus`, not `status`; `reason`, `cityIds`, `offers` and `openRecords` are fine.
+- **Audit entries for city changes are written inside the transaction** (`auditInTransaction`), not after commit as
+  the usual pattern: an assignment that committed without its entry, or the reverse, is the worse outcome for a
+  record that says who may author where. `SAFE_DETAIL_KEYS` includes `organisationId`, `cityId`, `cityIds` and
+  `assignmentsEnded`. `actor_kind` for staff is `'admin'`, for a Merchant account `'merchant'`.
+- **The migration (`051`) is additive and deletes nothing, and the PDF's "the database can be truncated" is not relied
+  on.** `thread_posts.city_id` and `marketplace_listings.city_id` are nullable; "a new post or a live listing has a
+  city" is a **trigger on insert and on the move into `active`, not a CHECK**, because even a `NOT VALID` check is
+  evaluated on every later UPDATE of an old row and would have stopped staff hiding, the expiry job expiring and an
+  author deleting anything that predates the feature. Old content is therefore hidden from every Member, shown to staff
+  as "no city", and an old offer reappears only when its Merchant gives it a city and publishes again. A developer's
+  database wants `migrate:down` (development only), `migrate`, then `seed:dev` / `seed:demo`: the seed never
+  deletes, so it will not label content that already exists.
+- **Launch order: release the app build first, switch the city step on after.** An older build does not know
+  `city-required` and can only show a generic failure, and the server cannot make it understand. No minimum-version check,
+  flag or header was added on purpose (`research.md` R23); the order is the control, and `quickstart.md` has the
+  mid-session check for a Member already signed in when the rule arrives.
+
+The demo seed (`seed:demo`) gives every Member a city except one (`nomobile`, so the first-choice screen can be
+seen), writes the first-selection ledger entry at each `chosen_at` and nothing else ("only where a seeded fact
+implies one"), authorises the demo Merchants for some cities, leaves one `pending` and one `declined`, and
+assigns a Manager and a Staff account (`demo.staff.alpine`) by their Owner. `cities`, `member_cities`,
+`organisation_cities`, `organisation_user_cities` and `offer_cities` are listed in `src/seed/tables.ts`;
+`member_city_changes` sits under `HISTORY`. `tests/seed/cities.test.ts` runs the seeded database against those rules.
+
 ## Conventions
 
 - ES modules, Node 22. The server is TypeScript (`.ts`, run by Node's type stripping, checked by `tsc --noEmit`).

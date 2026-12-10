@@ -4,6 +4,7 @@ import {
   MARKETPLACE_CATEGORIES, MARKETPLACE_MODES, CONTACT_METHODS,
 } from '@gwc/contracts/marketplace'
 import { searchQuerySchema } from '@gwc/contracts/search'
+import { cityRefSchema } from '@gwc/contracts/cities'
 import { createMarketplaceController } from './controller.ts'
 import type { GwcApp } from '../../app.ts'
 
@@ -49,7 +50,9 @@ export default fp(
       // Feature 037. Absent means live — what every client did before this
       // field existed. `false` saves a private draft.
       publish: z.boolean().default(true),
-    })
+      // Strict (feature 050): a request that names a city is a 400, never a field quietly ignored.
+      // The listing's city is its owner's city when it goes live, set by the server.
+    }).strict()
 
     const mediaItemSchema = z.object({
       assetId: z.string(),
@@ -86,6 +89,9 @@ export default fp(
       createdAt: z.union([z.string(), z.date()]),
       publishedAt: z.union([z.string(), z.date(), z.null()]),
       expiresAt: z.union([z.string(), z.date(), z.null()]),
+      // The city it was published in (feature 050); null for a draft that never was. Declared, or
+      // this serializer would drop it (see above).
+      city: cityRefSchema.nullable(),
       media: z.array(mediaItemSchema).default([]),
     })
 

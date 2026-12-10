@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, FormScreen, Loading } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTranslations } from '@/i18n';
+import { CityBadge } from '@/components/city-badge';
 import { useSession } from '@/session/session';
 
 /**
@@ -53,6 +54,7 @@ export function ListingDetail({ id }: { id: string }) {
           <ThemedText type="subtitle">{price}</ThemedText>
         </View>
       ) : null}
+      {listing.city ? <CityBadge cities={[listing.city]} /> : null}
       <ThemedText>{listing.body}</ThemedText>
       {listing.owner?.displayName ? (
         <ThemedText type="small" themeColor="textSecondary">{format(t.listing.by, { name: listing.owner.displayName })}</ThemedText>

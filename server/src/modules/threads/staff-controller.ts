@@ -9,8 +9,8 @@ export function createThreadStaffController(app: GwcApp) {
 
   return {
     reports: async (request: GwcRequest, reply: GwcReply) => {
-      const { state } = request.query as { state?: 'open' | 'upheld' | 'dismissed' }
-      return reply.send({ items: await listReports(app, { state, signal: request.deadlineSignal }) })
+      const { state, cityId } = request.query as { state?: 'open' | 'upheld' | 'dismissed'; cityId?: string }
+      return reply.send({ items: await listReports(app, { state, cityId, signal: request.deadlineSignal }) })
     },
 
     getPost: async (request: GwcRequest, reply: GwcReply) =>

@@ -22,10 +22,19 @@ import type { GwcApp } from '../../../app.ts'
  *     there, because test users agreed to be rehearsed on (R13)
  *   - for `broadcasts` / `offers`: the member hasn't switched that kind off.
  *     No preference row means on.
+ *   - for a notification about an offer (`n.offer_id` set): the member's city is
+ *     one of the offer's cities (feature 050). A member with no city, or in
+ *     another, is not reached. A notification with no offer (a broadcast, a
+ *     rehearsal, the confirm dialog's bare count) is not narrowed by city.
  *
- * **Scope contract.** The fragment refers to `d` (a `push_devices` row) and
- * `n.audience` (`'test' | 'broadcasts' | 'offers'`). Callers bring both into
- * scope; `countAudience` below shows the form for a bare audience.
+ * Judged when the send runs and again for every batch, like the rest of the rule,
+ * so a member who moved cities after the offer was announced stops being sent
+ * the old city's offer at the next batch (their delivery is skipped).
+ *
+ * **Scope contract.** The fragment refers to `d` (a `push_devices` row),
+ * `n.audience` (`'test' | 'broadcasts' | 'offers'`) and `n.offer_id` (the offer
+ * a notification is about, or NULL). Callers bring all three into scope;
+ * `countAudience` below shows the form for a bare audience.
  */
 export const ELIGIBLE_DEVICE = `
       d.enabled
@@ -45,7 +54,12 @@ export const ELIGIBLE_DEVICE = `
         WHEN 'offers' THEN COALESCE(
           (SELECT ep.offers FROM member_push_preferences ep WHERE ep.member_id = d.member_id), true)
         ELSE false
-      END`
+      END
+  AND (n.offer_id IS NULL OR EXISTS (
+        SELECT 1
+          FROM member_cities emc
+          JOIN offer_cities eoc ON eoc.city_id = emc.city_id
+         WHERE emc.member_id = d.member_id AND eoc.offer_id = n.offer_id))`
 
 export type PushAudienceName = 'test' | 'broadcasts' | 'offers'
 
@@ -65,7 +79,7 @@ export async function countAudience(
     app.pg,
     `SELECT count(DISTINCT d.member_id)::int AS members, count(*)::int AS devices
        FROM push_devices d
-      CROSS JOIN (SELECT $1::text AS audience) n
+      CROSS JOIN (SELECT $1::text AS audience, NULL::uuid AS offer_id) n
       WHERE ${ELIGIBLE_DEVICE}`,
     [audience],
     { signal },

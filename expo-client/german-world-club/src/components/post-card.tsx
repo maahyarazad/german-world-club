@@ -12,6 +12,7 @@ import { QuoteEmbed } from '@/components/quote-embed';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTranslations } from '@/i18n';
+import { CityBadge } from '@/components/city-badge';
 import { ApiError } from '@/api/client';
 import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
 
@@ -137,6 +138,8 @@ export function PostCard({
         </Pressable>
         <ThemedText type="small" themeColor="textSecondary">{formatDate(post.createdAt, true)}</ThemedText>
       </View>
+      {/* The city it was written in (feature 050); nothing for a post that pre-dates the feature. */}
+      {post.city ? <CityBadge cities={[post.city]} /> : null}
       <PostBody body={post.body} mentions={post.mentions} />
       <MediaCarousel media={post.media} />
       {post.quoted ? <QuoteEmbed quoted={post.quoted} /> : null}

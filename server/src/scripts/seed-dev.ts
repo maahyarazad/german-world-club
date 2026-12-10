@@ -207,6 +207,14 @@ try {
     ['member@test.invalid', passwordHash, 'Testmitglied'],
   )
   accounts.push('member@test.invalid')
+  // Feature 050: every member route answers 403 until a Member has a city, so the fixed
+  // member account has one. ON CONFLICT DO NOTHING: a re-run never moves it (a swap is
+  // once a month, and an unasked change here would use that month's up).
+  await pool.query(
+    `INSERT INTO member_cities (member_id, city_id)
+     SELECT id, 'dubai-ae' FROM members WHERE email = 'member@test.invalid'
+     ON CONFLICT (member_id) DO NOTHING`,
+  )
 
   // Merchant and partner principals now have tables (migration 014), and
   // `seed:dev` still seeds none of them on purpose: it exists to produce the

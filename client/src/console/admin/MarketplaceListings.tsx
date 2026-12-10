@@ -13,6 +13,8 @@ import Callout from '../../components/ui/Callout'
 import PageLoader from '../../components/ui/PageLoader'
 import { useLocale, useTranslations } from '../../i18n/index'
 import { formatDateTime } from '../../lib/format'
+import CityBadge from '../../components/CityBadge'
+import CityFilter from '../../components/CityFilter'
 
 /**
  * Every member listing in every state, for staff (feature 037, US3).
@@ -45,8 +47,10 @@ export function MarketplaceListings() {
   const [state, setState] = useState('')
   const [category, setCategory] = useState('')
   const [q, setQ] = useState('')
+  // Staff are never limited to a city and may narrow to one (feature 050).
+  const [city, setCity] = useState('')
   // The search box applies on submit, not per keystroke: each apply is a request.
-  const [applied, setApplied] = useState({ state: '', category: '', q: '' })
+  const [applied, setApplied] = useState({ state: '', category: '', q: '', city: '' })
 
   const [rows, setRows] = useState<Row[] | null>(null)
   const [nextCursor, setNextCursor] = useState<string | null>(null)
@@ -64,6 +68,7 @@ export function MarketplaceListings() {
     if (applied.state) params.set('state', applied.state)
     if (applied.category) params.set('category', applied.category)
     if (applied.q.trim()) params.set('q', applied.q.trim())
+    if (applied.city) params.set('cityId', applied.city)
     if (cursor) params.set('cursor', cursor)
     const qs = params.toString()
     return `/admin/marketplace/listings${qs ? `?${qs}` : ''}`
@@ -134,6 +139,8 @@ export function MarketplaceListings() {
       ),
     },
     { key: 'owner', header: t.marketplaceModeration.owner, render: (r) => r.owner.displayName ?? '—' },
+    // The city it was published in; `—` for a draft that never was and for a listing that pre-dates the feature.
+    { key: 'city', header: t.city.filter.label, render: (r) => (r.city ? <CityBadge cities={[r.city]} /> : '—') },
     { key: 'createdAt', header: t.marketplaceModeration.created, render: (r) => formatDateTime(r.createdAt, locale) },
     { key: 'openReports', header: t.marketplaceModeration.openReports },
     {
@@ -162,8 +169,8 @@ export function MarketplaceListings() {
       <Card title={t.marketplaceModeration.listingsTitle}>
         <p className="mb-4 text-[13px] text-text-muted">{t.marketplaceModeration.listingsSubtitle}</p>
         <form
-          className="mb-4 grid gap-4 sm:grid-cols-4"
-          onSubmit={(e) => { e.preventDefault(); setApplied({ state, category, q }) }}
+          className="mb-4 grid gap-4 sm:grid-cols-5"
+          onSubmit={(e) => { e.preventDefault(); setApplied({ state, category, q, city }) }}
         >
           <label className="flex flex-col gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
             {t.marketplaceModeration.filterState}
@@ -187,6 +194,7 @@ export function MarketplaceListings() {
               {MARKETPLACE_CATEGORIES.map((c) => <option key={c} value={c}>{t.memberMarketplace.categories[c]}</option>)}
             </select>
           </label>
+          <CityFilter audience="staff" value={city} onChange={setCity} />
           <Field
             label={t.marketplaceModeration.search}
             placeholder={t.marketplaceModeration.searchPlaceholder}

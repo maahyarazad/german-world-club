@@ -308,12 +308,13 @@ export function Message({ text, tone = 'danger' }: { text: string | null | undef
     );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+/** `multi` is for a set a person ticks several of (an offer's cities); the default is one of a group. */
+export function Chip({ label, selected, onPress, multi = false }: { label: string; selected: boolean; onPress: () => void; multi?: boolean }) {
     const themed = useThemedStyles(makeStyles);
     return (
         <Pressable
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityRole={multi ? 'checkbox' : 'radio'}
+            accessibilityState={multi ? { checked: selected } : { selected }}
             onPress={onPress}
             style={[styles.chip, selected ? themed.chipSelected : themed.chipIdle]}>
             <Text style={[styles.weight500, selected ? themed.colorOnTint : themed.colorText]}>{label}</Text>

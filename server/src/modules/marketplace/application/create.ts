@@ -2,6 +2,7 @@ import { PROBLEMS } from '@gwc/contracts/errors'
 import { withTransaction } from '../../../db/query.ts'
 import { reserve, SCOPE, QuotaExceededError } from '../../../db/counters.ts'
 import { forbidden } from '../../../authz/require-permission.ts'
+import { lockMemberCity, loadCityRef } from '../../cities/application/scope.ts'
 import { validateDetails, detailColumns } from '../categories.ts'
 import type { PoolClient } from 'pg'
 import type { GwcApp } from '../../../app.ts'
@@ -115,17 +116,26 @@ export async function createListing(app: GwcApp, input: CreateInput) {
       defaultLimit: Number(app.env.MARKETPLACE_LISTING_QUOTA ?? DEFAULT_LISTING_QUOTA),
     })
 
+    // A listing that goes live is labelled with its owner's city at that moment (feature 050), read
+    // here and locked FOR SHARE so a swap cannot land between the read and the insert. A draft has
+    // no city yet: it takes the owner's city when it is published. The client never supplies it.
+    let cityId: string | null = null
+    if (publish) {
+      cityId = await lockMemberCity(client, memberId)
+      if (!cityId) throw forbidden(PROBLEMS.CITY_REQUIRED, 'Choose your city before posting.')
+    }
+
     const { rows } = await client.query(
       `INSERT INTO marketplace_listings
          (owner_id, category, mode, title, body, state, contact_method,
-          terms_version, published_at, expires_at, state_changed_at)
+          terms_version, published_at, expires_at, state_changed_at, city_id)
        VALUES ($1, $2, $3, $4, $5, CASE WHEN $9::boolean THEN 'active'::marketplace_state ELSE 'draft'::marketplace_state END,
-               $6, $7, CASE WHEN $9::boolean THEN now() END, $8, now())
+               $6, $7, CASE WHEN $9::boolean THEN now() END, $8, now(), $10)
        RETURNING id, category, mode, title, body, state, contact_method,
                  created_at, published_at, expires_at`,
-      [memberId, category, mode, title, body, contactMethod, current, expiresAt, publish],
+      [memberId, category, mode, title, body, contactMethod, current, expiresAt, publish, cityId],
     )
-    const listing = rows[0]!
+    const listing = { ...rows[0]!, city: await loadCityRef(client, cityId) }
 
     const { columns, values } = detailColumns(category as MarketplaceCategory, details)
     if (columns.length > 0) {

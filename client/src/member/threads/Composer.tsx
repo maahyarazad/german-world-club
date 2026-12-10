@@ -10,6 +10,7 @@ import Field, { FormMessage } from '../../components/ui/Field'
 import Modal from './Modal'
 import QuoteEmbed from './QuoteEmbed'
 import HandleDialog from '../profile/HandleDialog'
+import { useOwnCity } from '../city-context'
 import { MEDIA_TYPES } from '../MediaPicker'
 import { useTranslations } from '../../i18n/index'
 
@@ -54,6 +55,8 @@ export function Composer({ open, onClose, onPosted, replyTo, quote }: {
   quote?: ThreadPost | null
 }) {
   const t = useTranslations()
+  // Where the post will be (feature 050): the author's current city, shown and never chosen.
+  const ownCity = useOwnCity()
   const [body, setBody] = useState('')
   const [media, setMedia] = useState<Pending[]>([])
   const [busy, setBusy] = useState(false)
@@ -125,6 +128,9 @@ export function Composer({ open, onClose, onPosted, replyTo, quote }: {
   return (
     <>
       <Modal title={title} open={open && !askHandle} onClose={onClose}>
+        {ownCity && (
+          <p className="text-[12px] font-medium text-text-muted">{fill(t.city.postingIn, { city: `${ownCity.name}, ${ownCity.countryName}` })}</p>
+        )}
         <label className="sr-only" htmlFor="composer-body">{t.memberThreads.placeholder}</label>
         <textarea
           id="composer-body"

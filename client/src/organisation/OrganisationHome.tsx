@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import PageHeader from '../components/ui/PageHeader'
 import Callout from '../components/ui/Callout'
 import { useCapabilities } from '../lib/capabilities'
@@ -30,6 +31,12 @@ export function OrganisationHome() {
       ) : null}
       {/* A merchant's latest redemptions (feature 035). A partner has no offers. */}
       {snapshot?.kind === 'merchant' && <RecentRedemptions path="/merchant/reports/redemptions" reportTo="/konsole/merchant/bericht" />}
+      {/* Feature 050: where a merchant's offers may run, and the answer to a city it asked for. */}
+      {snapshot?.kind === 'merchant' && (
+        <p className="text-[13px]">
+          <Link to="/konsole/merchant/staedte" className="font-semibold text-navy hover:underline">{t.merchantCities.title}</Link>
+        </p>
+      )}
       <Callout variant="neutral" title={t.console.notAvailable}>
         {t.organisationPortal.notBuiltHint}
       </Callout>

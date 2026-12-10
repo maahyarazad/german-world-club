@@ -38,8 +38,10 @@ export function clubOffersApi(kind: OffersKind) {
      * `q` is a text search (feature 042), sent only when it has something in it. `signal` lets the page
      * abandon a request a newer one has replaced, so an old answer cannot overwrite a newer one.
      */
-    list: (categoryId?: string, cursor?: string | null, q?: string, signal?: AbortSignal) =>
-      get(`${prefix}${query({ categoryId, cursor: cursor ?? undefined, q: q || undefined })}`, { signal }) as Promise<{ items: OfferListItem[]; nextCursor: string | null }>,
+    // `cityId` (feature 050) narrows a list for the account kinds that have no city of their own; the
+    // server ignores it for a Member, whose list is always their own city's. Last, so callers are unchanged.
+    list: (categoryId?: string, cursor?: string | null, q?: string, signal?: AbortSignal, cityId?: string) =>
+      get(`${prefix}${query({ categoryId, cursor: cursor ?? undefined, q: q || undefined, cityId: cityId || undefined })}`, { signal }) as Promise<{ items: OfferListItem[]; nextCursor: string | null }>,
     categories: () => get(`${prefix}/categories`) as Promise<{ items: BrowseCategory[] }>,
     detail: (id: string) => get(`${prefix}/${id}`) as Promise<MemberOffer>,
     /** `requestId` is made once per tap and reused on a retry: the server answers a repeat with the original. */

@@ -30,7 +30,7 @@ const offer = {
   regularPriceCents: null, memberPriceCents: null, currency: 'EUR', validFrom: '2026-11-01T00:00:00.000Z',
   validUntil: '2026-12-31T00:00:00.000Z', conditions: null, perPersonLimit: null,
   category: { id: CATEGORY, slug: 'restaurants', nameDe: 'Küche', nameEn: 'Cuisine' },
-  media: [file(1), file(2)], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
+  media: [file(1), file(2)], cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
 }
 
 const staffRoutes = (extra: Record<string, RouteHandler> = {}) => ({

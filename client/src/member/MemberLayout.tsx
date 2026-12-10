@@ -4,6 +4,7 @@ import type { SidebarItem } from '../console/Sidebar'
 import { get, ApiError } from '../lib/api'
 import { formatNumber } from '../lib/format'
 import { useLocale, useTranslations } from '../i18n/index'
+import { OwnCityProvider } from './city-context'
 
 /**
  * The member area's tab bar, at `/konsole/mitglied`. `HOME_FOR_KIND` in
@@ -96,7 +97,11 @@ export function MemberLayout() {
     { to: '/konsole/mitglied/profil', label: t.memberProfile.tabLabel },
     { to: '/konsole/mitglied/empfehlen', label: t.referrals.tabLabel },
   ]
-  return <ConsoleShell title={t.portals.member} items={items} signOutPath="/auth/sign-out" />
+  return (
+    <OwnCityProvider>
+      <ConsoleShell title={t.portals.member} items={items} signOutPath="/auth/sign-out" />
+    </OwnCityProvider>
+  )
 }
 
 export default MemberLayout

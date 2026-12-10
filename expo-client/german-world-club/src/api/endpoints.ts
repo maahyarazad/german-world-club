@@ -10,6 +10,7 @@ import type {
   UpdateOrganisationProfileRequest, UpdateProfileRequest,
 } from '@gwc/contracts/profile';
 import type { MemberDevicesResponse } from '@gwc/contracts/devices';
+import type { ChangeCityRequest, CityCatalogue, MemberCity, OrganisationCity, TeamMember } from '@gwc/contracts/cities';
 import type {
   EventDetail, EventList, EventRegistration, RegisterForEventRequest,
 } from '@gwc/contracts/events';
@@ -81,6 +82,21 @@ export const devicesApi = {
   end: (id: string) => api<void>(`/member/devices/${id}`, { method: 'DELETE' }),
 };
 
+/**
+ * The Member's city (feature 050). The catalogue is the same 250 rows for everyone and
+ * changes only by migration; `mine` carries the facts a screen renders (`canChange`,
+ * `reason`, `nextWindowOn`, `openRecords`) and the app never works those out itself.
+ */
+export type CatalogueAudience = 'member' | 'merchant';
+export const citiesApi = {
+  /** The same 250 rows behind each audience's own mount: a merchant's token is refused on `/member`. */
+  catalogue: (audience: CatalogueAudience = 'member') =>
+    api<CityCatalogue>(audience === 'merchant' ? '/merchant/city-catalogue' : '/member/city-catalogue'),
+  mine: () => api<MemberCity>('/member/city'),
+  /** A first choice sends `confirm.fromCityId: null`; a swap sends the city it was shown. */
+  change: (body: ChangeCityRequest) => api<MemberCity>('/member/city', { method: 'PUT', body }),
+};
+
 export const onboardingApi = {
   register: (body: RegisterRequest) =>
     api<RegisterResponse>('/onboarding/register', { method: 'POST', body, anonymous: true }),
@@ -145,6 +161,20 @@ export const merchantApi = {
   publish: (id: string) => api<MerchantOffer>(`/merchant/offers/${id}/publish`, { method: 'POST' }),
   withdraw: (id: string) => api<MerchantOffer>(`/merchant/offers/${id}/withdraw`, { method: 'POST' }),
   categories: () => api<{ items: OfferCategory[] }>('/merchant/categories'),
+  /** The organisation's standing per city (feature 050): an Owner sees every status, anyone else only their assigned, authorised cities. */
+  cities: () => api<{ cities: OrganisationCity[] }>('/merchant/cities'),
+  /** Owner only. A first request answers 201, a declined one asked again 200; the body is the same. */
+  requestCity: (cityId: string) => api<OrganisationCity>('/merchant/cities', { method: 'POST', body: { cityId } }),
+  /**
+   * Owner only: cancels a pending request, clears a declined one, or removes an authorised city. 409
+   * `city-has-active-offers` names the offers that still run there.
+   */
+  removeCity: (cityId: string) => api<void>(`/merchant/cities/${cityId}`, { method: 'DELETE' }),
+  /** Owner only: the organisation's accounts and the cities each holds. */
+  team: () => api<{ team: TeamMember[] }>('/merchant/team'),
+  /** Owner only. The whole set, not a change: the same list again changes nothing. */
+  assignCities: (userId: string, cityIds: string[]) =>
+    api<TeamMember>(`/merchant/team/${userId}/cities`, { method: 'PUT', body: { cityIds } }),
   report: (query = '') => api<RedemptionReport>(`/merchant/reports/redemptions${query}`),
   /** Free a file nothing uses. Best effort: a file still in use is refused (409), which is the right answer. */
   deleteFile: (assetId: string) => api<void>(`/media/merchant/${assetId}`, { method: 'DELETE' }),

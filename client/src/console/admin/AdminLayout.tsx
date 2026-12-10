@@ -1,6 +1,7 @@
 import type { SidebarItem } from '../Sidebar'
 import ConsoleShell from '../ConsoleShell'
 import { useTranslations } from '../../i18n/index'
+import { useCapabilities } from '../../lib/capabilities'
 
 /**
  * The Admin Panel's sidebar, in the order of the page-10 mockup.
@@ -30,6 +31,7 @@ export const ADMIN_ITEMS: readonly SidebarItem[] = [
 
 export function AdminLayout() {
   const t = useTranslations()
+  const { snapshot } = useCapabilities()
   // Every staff member's own Refer & earn page (feature 018). No module: it
   // needs no grant, the same way the server mounts it with `anyStaff` — and
   // it is labelled here because only module items take their label from
@@ -44,6 +46,8 @@ export function AdminLayout() {
     { to: '/konsole/admin/shops', module: 'merchant_offers', label: t.adminStores.title },
     { to: '/konsole/admin/angebotskategorien', module: 'merchant_offers', label: t.adminCategories.title },
     { to: '/konsole/admin/einloesungs-bericht', module: 'merchant_offers', label: t.redemptionReport.title },
+    // Merchant city requests (feature 050) are a Super Admin's to decide; for anyone else there is no entry.
+    ...(snapshot?.isSuperadmin ? [{ to: '/konsole/admin/stadtanfragen', module: 'merchant_offers' as const, label: t.adminCityRequests.title }] : []),
   ]
   return <ConsoleShell title={t.portals.staff} items={items} signOutPath="/auth/staff/sign-out" />
 }

@@ -101,6 +101,9 @@ function RootStack() {
       <Stack.Protected guard={state.status === 'profiling'}>
         <Stack.Screen name="(profiling)" />
       </Stack.Protected>
+      <Stack.Protected guard={state.status === 'city'}>
+        <Stack.Screen name="(city)" />
+      </Stack.Protected>
       <Stack.Protected guard={state.status === 'member'}>
         <Stack.Screen name="(member)" />
       </Stack.Protected>

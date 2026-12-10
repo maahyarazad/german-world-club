@@ -183,6 +183,12 @@ describe.skipIf(!hasDatabase)('the landing page for whoever is looking', () => {
       await anonymous(cookieFrom(applicant.headers))
     })
 
+    it('treats a member who has not yet chosen a city as anonymous (the third step after approval and profiling)', async () => {
+      const newcomer = await person('Cora City')
+      await app.pg.query('TRUNCATE member_city_changes, member_cities')
+      await anonymous(cookieFrom(newcomer.headers))
+    })
+
     it('still recognises the same member when admissible — the counter-assertion', async () => {
       const arian = await person('Arian Geissler')
       expect((await landing('/', cookieFrom(arian.headers))).body).toContain('class="account"')

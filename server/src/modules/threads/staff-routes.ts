@@ -2,6 +2,7 @@ import fp from 'fastify-plugin'
 import { z } from 'zod'
 import { THREAD_REPORT_STATES, moderationReasonSchema } from '@gwc/contracts/threads'
 import { mediaItemSchema } from '@gwc/contracts/media'
+import { cityRefSchema, citySlugSchema } from '@gwc/contracts/cities'
 import { createThreadStaffController } from './staff-controller.ts'
 import type { GwcApp } from '../../app.ts'
 
@@ -34,6 +35,8 @@ export default fp(
       stateReason: z.string().nullable(),
       stateChangedAt: z.string(),
       createdAt: z.string(),
+      // The city it was written in (feature 050); null for a post that pre-dates the feature.
+      city: cityRefSchema.nullable(),
       media: z.array(mediaItemSchema),
     }
     const staffPostSchema = z.object({
@@ -47,7 +50,8 @@ export default fp(
         config: gate('read'),
         onRequest: app.guard,
         schema: {
-          querystring: z.object({ state: z.enum(THREAD_REPORT_STATES).optional() }),
+          // `cityId` narrows the queue to one city (feature 050); staff are never limited to one.
+          querystring: z.object({ state: z.enum(THREAD_REPORT_STATES).optional(), cityId: citySlugSchema.optional() }),
           response: {
             200: z.object({
               items: z.array(z.object({
@@ -62,6 +66,7 @@ export default fp(
                 resolutionNote: z.string().nullable(),
                 postBody: z.string(),
                 postState: z.string(),
+                postCity: cityRefSchema.nullable(),
               })),
             }),
           },

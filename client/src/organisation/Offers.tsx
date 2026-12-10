@@ -33,6 +33,8 @@ export function OffersPage() {
   const [offers, setOffers] = useState<MerchantOffer[] | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  // Narrowing the list is the page's own business (the organisation's offers are all here already): no request.
+  const [cityFilter, setCityFilter] = useState('')
   // A refusal here (publishing needs a public name and an active store) is shown at the top of a
   // list the merchant may have scrolled down: bring it into view (feature 041). `act` clears it
   // when a request starts, so the same refusal twice is still a change. Above the loader's return.
@@ -62,6 +64,11 @@ export function OffersPage() {
 
   if (!offers) return <PageLoader />
 
+  // The filter offers only the cities these offers are in, so every option shows something.
+  const cityOptions = [...new Map(offers.flatMap((o) => o.cities ?? []).map((c) => [c.id, c] as const)).values()]
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const shown = cityFilter ? offers.filter((o) => (o.cities ?? []).some((c) => c.id === cityFilter)) : offers
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -71,11 +78,25 @@ export function OffersPage() {
       />
       {message && <FormMessage ref={messageRef} tone="danger">{message}</FormMessage>}
 
+      {cityOptions.length > 1 && (
+        <label className="flex max-w-xs flex-col gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
+          {t.merchantOffers.cities.filterLabel}
+          <select
+            value={cityFilter}
+            onChange={(e) => setCityFilter(e.target.value)}
+            className="rounded-card border border-hairline bg-surface px-3 py-2.5 text-[13px] font-normal normal-case tracking-normal text-text"
+          >
+            <option value="">{t.city.filter.all}</option>
+            {cityOptions.map((c) => <option key={c.id} value={c.id}>{`${c.name}, ${c.countryName}`}</option>)}
+          </select>
+        </label>
+      )}
+
       {offers.length === 0 ? (
         <Card><p className="text-[14px] text-text-muted">{t.merchantOffers.empty}</p></Card>
       ) : (
         <ul className="flex flex-col gap-3">
-          {offers.map((offer) => (
+          {shown.map((offer) => (
             <li key={offer.id}>
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -84,7 +105,13 @@ export function OffersPage() {
                     <p className="text-[12px] text-text-muted">
                       {t.merchantOffers.kinds[offer.benefit.kind]} · {formatDate(offer.validFrom, locale)} – {formatDate(offer.validUntil, locale)}
                     </p>
-                    <StatusPill tone={TONE[offer.state]}>{t.merchantOffers.states[offer.state]}</StatusPill>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusPill tone={TONE[offer.state]}>{t.merchantOffers.states[offer.state]}</StatusPill>
+                      {/* Every city, so an offer in several is not mistaken for one. Names, never ids. */}
+                      {(offer.cities ?? []).map((c) => (
+                        <span key={c.id} className="rounded-pill bg-ground px-2.5 py-1 text-[12px] font-medium text-text-muted">{c.name}</span>
+                      ))}
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Link to={offer.id} className="rounded-card border border-hairline px-3 py-2 text-[13px] text-navy">{t.merchantOffers.edit}</Link>

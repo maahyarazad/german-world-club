@@ -13,12 +13,15 @@ import { Chip, Loading, styles as uiStyles } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePaged } from '@/hooks/use-paged';
 import { useTranslations } from '@/i18n';
+import { useOwnCity } from '@/hooks/use-own-city';
 import { useThemedStyles } from '@/hooks/use-themed-styles';
 
 /** The feed (§7): people you follow, or everybody. */
 export default function Feed() {
   const themed = useThemedStyles(makeStyles);
-  const { t } = useTranslations();
+  const { t, format } = useTranslations();
+  // The feed is the Member's own city's (feature 050), so an empty one names it.
+  const ownCity = useOwnCity();
   const [scope, setScope] = useState<FeedScope>('following');
   const fetchPage = useCallback((cursor: string | null) => threadsApi.feed(scope, cursor), [scope]);
   const feed = usePaged<FeedItem>(fetchPage, [scope]);
@@ -67,7 +70,7 @@ export default function Feed() {
           refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={() => feed.reload(true)} />}
           ListEmptyComponent={
             <ThemedText themeColor="textSecondary" style={styles.paddingFourTextCenter}>
-              {scope === 'following' ? t.threads.emptyFollowing : t.common.empty}
+              {scope === 'following' ? t.threads.emptyFollowing : ownCity ? format(t.city.empty, { city: ownCity.name }) : t.common.empty}
             </ThemedText>
           }
         />

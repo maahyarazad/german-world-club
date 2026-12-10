@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import type { Faker } from './faker.ts'
 import type { SeedOptions } from './options.ts'
+import { ORG_EMAIL } from './organisations.ts'
 /**
  * Merchant locations, offers across their whole lifecycle, and the redemptions
  * and feedback behind the analytics screens (BUSINESS_DESCRIPTION.md §5).
@@ -79,8 +80,10 @@ async function seedOffersIn(pool: PoolClient, faker: Faker, options: SeedOptions
   )
   if (merchants.length === 0) return { stores: 0, merchant_locations: 0, offers: 0, redemptions: 0, redemption_feedback: 0 }
 
+  // A redemption is by a Member of the offer's city (feature 050), so each carries theirs.
   const { rows: members } = await pool.query(
-    `SELECT id FROM members WHERE email LIKE '%@demo.invalid' AND status = 'active' ORDER BY email LIMIT 60`,
+    `SELECT m.id, mc.city_id FROM members m JOIN member_cities mc ON mc.member_id = m.id
+      WHERE m.email LIKE '%@demo.invalid' AND m.status = 'active' ORDER BY m.email LIMIT 60`,
   )
 
   let locations = 0
@@ -137,6 +140,144 @@ async function seedOffersIn(pool: PoolClient, faker: Faker, options: SeedOptions
     `SELECT id FROM offer_categories WHERE visible ORDER BY position, slug`,
   )
 
+  // ---- The cities each demo merchant is authorised for (feature 050) -----------
+  //
+  // A merchant can offer only in cities a Super Admin authorised, and a published offer must
+  // be in at least one, so each demo merchant is authorised for one to three of the cities the
+  // demo Members live in. History rule: an authorisation implies its request and its decision,
+  // so each row gets `merchant-city_requested` (by the owner) and `merchant-city_authorised`
+  // (by the staff member who decided), at the row's own times.
+  const MERCHANT_CITY_SETS = [
+    ['dubai-ae'], ['dubai-ae', 'abu-dhabi-ae'], ['abu-dhabi-ae'], ['london-gb', 'berlin-de'],
+    ['berlin-de'], ['new-york-city-us', 'london-gb'], ['dubai-ae', 'london-gb', 'berlin-de'],
+  ]
+  const { rows: deciders } = await pool.query(
+    `SELECT id FROM admin_users WHERE email LIKE '%@staff.demo.invalid' AND is_superadmin ORDER BY email LIMIT 1`,
+  )
+  const decider = deciders[0]?.id ?? null
+  const merchantCities = new Map<string, string[]>()
+  let organisationCities = 0
+  let cityAuditEntries = 0
+  for (const [i, merchant] of merchants.entries()) {
+    const { rows: owners } = await pool.query(
+      `SELECT id FROM organisation_users WHERE organisation_id = $1 ORDER BY (role = 'owner') DESC, created_at LIMIT 1`,
+      [merchant.id],
+    )
+    if (!owners[0]) continue
+    const cities = MERCHANT_CITY_SETS[i % MERCHANT_CITY_SETS.length]!
+    const requestedAt = faker.date.past({ years: 1 })
+    const decidedAt = new Date(requestedAt.getTime() + faker.number.int({ min: 1, max: 48 }) * 3_600_000)
+    for (const cityId of cities) {
+      const { rowCount } = await pool.query(
+        `INSERT INTO organisation_cities (organisation_id, city_id, status, requested_by, requested_at, decided_by, decided_at)
+         VALUES ($1, $2, 'authorised', $3, $4, $5, $6) ON CONFLICT (organisation_id, city_id) DO NOTHING`,
+        [merchant.id, cityId, owners[0].id, requestedAt, decider, decidedAt],
+      )
+      organisationCities += rowCount ?? 0
+      if (!rowCount) continue
+      await pool.query(
+        `INSERT INTO audit_log (occurred_at, request_id, actor_id, actor_kind, action, target_type, target_id, outcome, detail)
+         VALUES ($1, $2, $3, 'merchant', 'merchant-city_requested', 'organisation', $4::uuid, 'allowed',
+                 jsonb_build_object('organisationId', $4::uuid::text, 'cityId', $5::text))`,
+        [requestedAt, `seed-cityreq-${String(merchant.id).slice(0, 8)}-${cityId}`.slice(0, 64), owners[0].id, merchant.id, cityId],
+      )
+      cityAuditEntries += 1
+      if (decider) {
+        await pool.query(
+          `INSERT INTO audit_log (occurred_at, request_id, actor_id, actor_kind, action, target_type, target_id, outcome, detail)
+           VALUES ($1, $2, $3, 'admin', 'merchant-city_authorised', 'organisation', $4::uuid, 'allowed',
+                   jsonb_build_object('organisationId', $4::uuid::text, 'cityId', $5::text))`,
+          [decidedAt, `seed-cityok-${String(merchant.id).slice(0, 8)}-${cityId}`.slice(0, 64), decider, merchant.id, cityId],
+        )
+        cityAuditEntries += 1
+      }
+    }
+    merchantCities.set(String(merchant.id), [...cities])
+  }
+
+  // ---- The two other standings, so a demo shows all three (feature 050, US5) -----
+  //
+  // The first merchant has asked for a city and is waiting (it is in the Super Admin's queue); the
+  // second asked and was declined (it shows "Request again"). Neither city is in an offer, which only
+  // authorised cities can be. History rule again: a pending row implies its request, and a declined
+  // one its request and its decline, each at the row's own time and by the right account.
+  const OTHER_STANDINGS = [
+    { merchantIndex: 0, cityId: 'sydney-au', status: 'pending' as const },
+    { merchantIndex: 1, cityId: 'paris-fr', status: 'declined' as const },
+  ]
+  for (const { merchantIndex, cityId, status } of OTHER_STANDINGS) {
+    // Active organisations only: a standing is shown to an Owner who can sign in, and the suspended one cannot.
+    const merchant = merchants.filter((m) => m.status === 'active')[merchantIndex]
+    if (!merchant) continue
+    const { rows: owners } = await pool.query(
+      `SELECT id FROM organisation_users WHERE organisation_id = $1 ORDER BY (role = 'owner') DESC, created_at LIMIT 1`,
+      [merchant.id],
+    )
+    if (!owners[0]) continue
+    const requestedAt = faker.date.recent({ days: status === 'pending' ? 3 : 30 })
+    const decidedAt = status === 'declined'
+      ? new Date(requestedAt.getTime() + faker.number.int({ min: 1, max: 48 }) * 3_600_000) : null
+    const { rowCount } = await pool.query(
+      `INSERT INTO organisation_cities (organisation_id, city_id, status, requested_by, requested_at, decided_by, decided_at)
+       VALUES ($1, $2, $3::city_authorisation, $4, $5, $6, $7) ON CONFLICT (organisation_id, city_id) DO NOTHING`,
+      [merchant.id, cityId, status, owners[0].id, requestedAt, decidedAt ? decider : null, decidedAt],
+    )
+    if (!rowCount) continue
+    organisationCities += 1
+    await pool.query(
+      `INSERT INTO audit_log (occurred_at, request_id, actor_id, actor_kind, action, target_type, target_id, outcome, detail)
+       VALUES ($1, $2, $3, 'merchant', 'merchant-city_requested', 'organisation', $4::uuid, 'allowed',
+               jsonb_build_object('organisationId', $4::uuid::text, 'cityId', $5::text))`,
+      [requestedAt, `seed-cityreq-${String(merchant.id).slice(0, 8)}-${cityId}`.slice(0, 64), owners[0].id, merchant.id, cityId],
+    )
+    cityAuditEntries += 1
+    if (decidedAt && decider) {
+      await pool.query(
+        `INSERT INTO audit_log (occurred_at, request_id, actor_id, actor_kind, action, target_type, target_id, outcome, detail)
+         VALUES ($1, $2, $3, 'admin', 'merchant-city_declined', 'organisation', $4::uuid, 'allowed',
+                 jsonb_build_object('organisationId', $4::uuid::text, 'cityId', $5::text))`,
+        [decidedAt, `seed-citydec-${String(merchant.id).slice(0, 8)}-${cityId}`.slice(0, 64), decider, merchant.id, cityId],
+      )
+      cityAuditEntries += 1
+    }
+  }
+
+  // ---- Who may author where (feature 050, US6) ----------------------------------
+  //
+  // Alpine Hiking's Manager and its Staff account each hold one of the organisation's authorised
+  // cities, assigned by its Owner. The Manager gets the first (by id), the Staff account the last, so
+  // an organisation with two or more cities shows two different assignments, and one with a single city
+  // shows both on it. History rule: an assignment implies the Owner's `merchant-team.cities-changed`
+  // entry, at the assignment's own time, which is never before the city was authorised.
+  let teamAssignments = 0
+  for (const [email, pick] of [[ORG_EMAIL.alpineManager, 'first'], [ORG_EMAIL.alpineStaff, 'last']] as const) {
+    const { rows: [assignee] } = await pool.query(
+      `SELECT id, organisation_id FROM organisation_users WHERE email = $1 AND role IN ('manager', 'staff')`, [email])
+    if (!assignee) continue
+    const { rows: [owner] } = await pool.query(
+      `SELECT id FROM organisation_users WHERE organisation_id = $1 AND role = 'owner' ORDER BY created_at LIMIT 1`,
+      [assignee.organisation_id])
+    const { rows: authorised } = await pool.query(
+      `SELECT city_id, decided_at FROM organisation_cities
+        WHERE organisation_id = $1 AND status = 'authorised' ORDER BY city_id`, [assignee.organisation_id])
+    const city = pick === 'first' ? authorised[0] : authorised[authorised.length - 1]
+    if (!owner || !city) continue
+    const assignedAt = new Date(Math.min(Date.now(), (city.decided_at as Date).getTime() + 3_600_000))
+    const { rowCount } = await pool.query(
+      `INSERT INTO organisation_user_cities (organisation_user_id, organisation_id, city_id, assigned_by, assigned_at)
+       VALUES ($1, $2, $3, $4, $5) ON CONFLICT (organisation_user_id, city_id) DO NOTHING`,
+      [assignee.id, assignee.organisation_id, city.city_id, owner.id, assignedAt])
+    if (!rowCount) continue
+    teamAssignments += 1
+    await pool.query(
+      `INSERT INTO audit_log (occurred_at, request_id, actor_id, actor_kind, action, target_type, target_id, outcome, detail)
+       VALUES ($1, $2, $3, 'merchant', 'merchant-team.cities-changed', 'organisation_user', $4::uuid, 'allowed',
+               jsonb_build_object('organisationId', $5::uuid::text, 'cityIds', jsonb_build_array($6::text)))`,
+      [assignedAt, `seed-team-${String(assignee.id).slice(0, 8)}`, owner.id, assignee.id, assignee.organisation_id, city.city_id])
+    cityAuditEntries += 1
+  }
+  let offerCityRows = 0
+
   // Expand the lifecycle shares across the requested offer count.
   const totalShare = LIFECYCLE.reduce((sum, l) => sum + l.share, 0)
   const plan = LIFECYCLE.flatMap((slice) =>
@@ -162,8 +303,16 @@ async function seedOffersIn(pool: PoolClient, faker: Faker, options: SeedOptions
     // a counter that disagrees with the rows it counts (the history rule).
     const published = slice.state === 'published'
     const total = faker.number.int({ min: 8, max: 200 })
-    const redeemers = published && members.length > 0
-      ? faker.helpers.arrayElements(members, faker.number.int({ min: 0, max: Math.min(6, members.length) }))
+    // Every second offer is in all of its merchant's cities, the others in the first only, so both
+    // a multi-city offer and a single-city one are on screen. A merchant with no authorisation
+    // (no owner account to have asked) has no offers to show either.
+    const allCities = merchantCities.get(String(merchant.id)) ?? []
+    if (allCities.length === 0) continue
+    const offerCities = index % 2 === 0 ? allCities : allCities.slice(0, 1)
+    // Only a Member of one of the offer's cities could have redeemed it.
+    const eligible = members.filter((m) => offerCities.includes(String(m.city_id)))
+    const redeemers = published && eligible.length > 0
+      ? faker.helpers.arrayElements(eligible, faker.number.int({ min: 0, max: Math.min(6, eligible.length) }))
       : []
 
     const { rows } = await pool.query(
@@ -191,6 +340,13 @@ async function seedOffersIn(pool: PoolClient, faker: Faker, options: SeedOptions
     )
     if (rows.length === 0) continue
     offers += 1
+    for (const cityId of offerCities) {
+      const { rowCount } = await pool.query(
+        `INSERT INTO offer_cities (offer_id, city_id, organisation_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+        [rows[0].id, cityId, merchant.id],
+      )
+      offerCityRows += rowCount ?? 0
+    }
 
     // Redemptions only against published offers — a draft nobody could see
     // cannot have been used, and seeding one would be inventing history.
@@ -228,7 +384,11 @@ async function seedOffersIn(pool: PoolClient, faker: Faker, options: SeedOptions
     }
   }
 
-  return { stores, merchant_locations: locations, offers, redemptions, redemption_feedback: feedback }
+  return {
+    stores, merchant_locations: locations, offers, redemptions, redemption_feedback: feedback,
+    organisation_cities: organisationCities, organisation_user_cities: teamAssignments,
+    offer_cities: offerCityRows, audit_log: cityAuditEntries,
+  }
 }
 
 /** A store inserted by the migration's backfill rather than by this run. */

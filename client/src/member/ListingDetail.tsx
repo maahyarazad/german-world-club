@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import type { Listing } from '@gwc/contracts/marketplace'
 import { get, ApiError } from '../lib/api'
 import { formatDate } from '../lib/format'
+import CityBadge from '../components/CityBadge'
 import { useLocale, useTranslations } from '../i18n/index'
 import { useCapabilities } from '../lib/capabilities'
 import PageHeader from '../components/ui/PageHeader'
@@ -74,10 +75,12 @@ export function ListingDetail() {
       <OfferGallery media={mediaOf(listing)} />
 
       <Card>
-        <div className="mb-3">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <StatusPill tone={MODE_TONE[listing.mode] ?? 'neutral'}>
             {t.memberMarketplace.modes[listing.mode] ?? listing.mode}
           </StatusPill>
+          {/* The city it was published in (feature 050); none for a draft that was never published. */}
+          {listing.city && <CityBadge cities={[listing.city]} />}
         </div>
         <p className="whitespace-pre-line text-[14px] text-text">{listing.body}</p>
         {details.length > 0 && (

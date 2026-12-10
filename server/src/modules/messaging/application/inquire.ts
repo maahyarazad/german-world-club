@@ -1,5 +1,6 @@
 import { query } from '../../../db/query.ts'
 import { startConversation, appendMessage } from './converse.ts'
+import { viewerCity } from '../../cities/application/scope.ts'
 import type { GwcApp } from '../../../app.ts'
 
 /**
@@ -72,8 +73,9 @@ export async function inquire(
     app.pg,
     `SELECT l.id, l.owner_id, l.state, l.contact_method, l.title
        FROM marketplace_listings l
-      WHERE l.id = $1::uuid`,
-    [listingId],
+      WHERE l.id = $1::uuid
+        AND (l.city_id = ${viewerCity('$2::uuid')} OR l.owner_id = $2::uuid)`,
+    [listingId, inquirerId],
     { signal },
   )
   const listing = rows[0]

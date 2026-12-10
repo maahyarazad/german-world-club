@@ -1,3 +1,4 @@
+import { PROBLEMS } from '@gwc/contracts/errors';
 import type { ProblemResponse } from '@gwc/contracts/errors';
 
 import { API_URL } from '@/config';
@@ -55,6 +56,12 @@ let auth: {
   current: () => Tokens | null;
   rotated: (tokens: Tokens) => Promise<void>;
   lost: () => Promise<void>;
+  /**
+   * Any request answered `city-required` (feature 050): the Member has no city, whatever the
+   * session believed. The session moves to its `city` state and the root layout swaps the
+   * member area for the city step. Optional so a test or an older wiring need not supply it.
+   */
+  cityRequired?: () => void;
 } | null = null;
 
 export function configureAuth(hooks: NonNullable<typeof auth>) {
@@ -146,7 +153,13 @@ export async function api<T>(path: string, { method = 'GET', body, anonymous = f
   const text = await response.text();
   const parsed = text ? safeJson(text) : null;
   if (!response.ok) {
-    throw new ApiError(response.status, (parsed as ProblemResponse | null) ?? null);
+    const problem = (parsed as ProblemResponse | null) ?? null;
+    // Reported before the caller's own catch runs, so the screen that made the request is
+    // already being replaced by the city step when it logs its failure.
+    if (response.status === PROBLEMS.CITY_REQUIRED.status && problem?.type === PROBLEMS.CITY_REQUIRED.type) {
+      auth?.cityRequired?.();
+    }
+    throw new ApiError(response.status, problem);
   }
   return parsed as T;
 }

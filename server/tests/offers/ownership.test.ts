@@ -83,4 +83,30 @@ describe.skipIf(!hasDatabase)('another merchant’s offer', () => {
     const { rows } = await app.pg.query('SELECT count(*)::int AS n FROM offer_media WHERE offer_id = $1', [theirOffer])
     expect(rows[0].n).toBe(0)
   })
+
+  // Feature 050 (US2). A city is not a way to tell a real offer from an absent one: another
+  // merchant's offer answers the same whichever city it is in, and a merchant reaches their own
+  // offers whichever city they are in (a merchant has no city of their own).
+  it('answers the same whichever city the other merchant\'s offer is in', async () => {
+    const mine = await merchantWithStore(app)
+    const theirs = await merchantWithStore(app)
+    const cities = ['dubai-ae', 'berlin-de']
+    const absent = await app.inject({ method: 'POST', url: `/merchant/offers/${randomUUID()}/withdraw`, headers: mine.headers })
+    for (const city of cities) {
+      const offerId = await seedOffer(app.pg, {
+        organisationId: theirs.organisationId, storeId: theirs.storeId, state: 'draft', cities: [city],
+      })
+      const foreign = await app.inject({ method: 'POST', url: `/merchant/offers/${offerId}/withdraw`, headers: mine.headers })
+      expect(foreign.statusCode, city).toBe(404)
+      expect(comparable(foreign), city).toEqual(comparable(absent))
+    }
+  })
+
+  it('lists my own offers in every city they are in', async () => {
+    const mine = await merchantWithStore(app)
+    const inDubai = await seedOffer(app.pg, { organisationId: mine.organisationId, storeId: mine.storeId, cities: ['dubai-ae'] })
+    const inBerlin = await seedOffer(app.pg, { organisationId: mine.organisationId, storeId: mine.storeId, cities: ['berlin-de'] })
+    const list = await app.inject({ method: 'GET', url: '/merchant/offers', headers: mine.headers })
+    expect(list.json().items.map((o: { id: string }) => o.id).sort()).toEqual([inDubai, inBerlin].sort())
+  })
 })

@@ -12,12 +12,17 @@ export function createMerchantOfferController(app: GwcApp) {
   // The organisation is read from the database on this request (10-auth), not
   // taken from the token or the URL.
   const org = (request: GwcRequest) => String(request.principal!.organisationId)
-  const actor = (request: GwcRequest) => ({ id: String(request.principal!.id), kind: 'merchant' as const, requestId: request.id })
+  // The role is the one 10-auth read from the database on this request (never the token's): it decides which
+  // cities this account may author for, and an unknown value is treated as the least privileged (feature 050).
+  const actor = (request: GwcRequest) => ({
+    id: String(request.principal!.id), kind: 'merchant' as const, requestId: request.id,
+    role: String(request.principal!.role ?? 'staff'),
+  })
   const offerId = (request: GwcRequest) => (request.params as { id: string }).id
 
   return {
     list: async (request: GwcRequest, reply: GwcReply) =>
-      reply.send(await listOwnOffers(app, { organisationId: org(request) })),
+      reply.send(await listOwnOffers(app, { organisationId: org(request), actor: actor(request) })),
 
     create: async (request: GwcRequest, reply: GwcReply) =>
       reply.code(201).send(await createOffer(app, {
@@ -49,7 +54,7 @@ export function createMerchantOfferController(app: GwcApp) {
 
     order: async (request: GwcRequest, reply: GwcReply) =>
       reply.send(await setOfferOrder(app, {
-        organisationId: org(request), ids: (request.body as { ids: string[] }).ids,
+        organisationId: org(request), ids: (request.body as { ids: string[] }).ids, actor: actor(request),
       })),
 
     categories: async (request: GwcRequest, reply: GwcReply) =>

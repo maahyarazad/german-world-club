@@ -93,6 +93,7 @@ export function createMarketplaceController(app: GwcApp) {
         )
 
         const { rows, hasMore } = await browseListings(app, {
+          viewerId: String(request.principal!.id),
           category: q.category as never,
           mode: q.mode,
           limit,
@@ -125,7 +126,9 @@ export function createMarketplaceController(app: GwcApp) {
 
     findOne: async (request: GwcRequest, reply: GwcReply) => {
       const { id } = request.params as { id: string }
-      const { row, state } = await findVisibleListing(app, id, { signal: request.deadlineSignal })
+      const { row, state } = await findVisibleListing(app, id, {
+        viewerId: String(request.principal!.id), signal: request.deadlineSignal,
+      })
 
       if (row) {
         const media = await mediaForListings(app, [String(row.id)],
@@ -564,6 +567,8 @@ function toListingResponse(row: Record<string, unknown>, media: MediaItem[] = []
     publishedAt: row.published_at ?? null,
     // Null means unlimited — a choice, not a missing value (FR-028).
     expiresAt: row.expires_at ?? null,
+    // The city it was published in (feature 050); null for a draft that never was.
+    city: row.city ?? null,
     ...(row.owner_id
       ? { owner: { id: row.owner_id, displayName: row.owner_display_name ?? null } }
       : {}),

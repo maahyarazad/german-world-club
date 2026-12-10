@@ -89,12 +89,16 @@ export default fp(
       // `application_state` is NULL — which gates nothing.
       const { rows } = await query(
         app.pg,
+        // `city_id` is read here, per request, and never from the token: a change made on
+        // another device applies to the next request on this one (feature 050).
         `SELECT m.id, m.email_confirmed_at, m.status, m.display_name, m.permissions,
                 a.state AS application_state,
-                p.completed_at AS profiling_completed_at
+                p.completed_at AS profiling_completed_at,
+                c.city_id
            FROM members m
            LEFT JOIN membership_applications a ON a.member_id = m.id
            LEFT JOIN member_profiling p ON p.member_id = m.id
+           LEFT JOIN member_cities c ON c.member_id = m.id
           WHERE m.id = $1`,
         [memberId],
         { signal },
@@ -213,7 +217,7 @@ export default fp(
     /** FR-010, FR-011, FR-012 — state gates, not permissions. */
     async function applyMemberGates(
       request: FastifyRequest,
-      auth: { audience?: string; requires?: string; onboarding?: boolean; profiling?: boolean },
+      auth: { audience?: string; requires?: string; onboarding?: boolean; profiling?: boolean; city?: boolean },
     ) {
       // As above: principal is set by authenticate() before any gate runs.
       const principal = request.principal!
@@ -277,6 +281,21 @@ export default fp(
       // untouched by profiling entirely (same reasoning as the checks above).
       if (member.application_state === 'approved' && member.profiling_completed_at === null) {
         throw forbidden(PROBLEMS.PROFILING_INCOMPLETE, 'Complete your profile to continue.')
+      }
+
+      /**
+       * The city step (feature 050) comes third, after approval and profiling, so a
+       * Member is asked for one only once they are otherwise admitted. A state gate and
+       * not a permission, like the two above: an organisation or staff account has no
+       * city and never reaches this function. Routes that declare `city: true` are the
+       * ones a Member with no city must be able to use to choose one.
+       *
+       * `principal.cityId` is the Member's city as read a moment ago from the database;
+       * the content rules (feature 050, US2) read it from here and never from a token.
+       */
+      principal.cityId = member.city_id ?? null
+      if (auth.city !== true && principal.cityId === null) {
+        throw forbidden(PROBLEMS.CITY_REQUIRED, 'Choose your city to continue.')
       }
 
       // Per-member permission flags (§7). Members have no module matrix; these

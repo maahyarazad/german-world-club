@@ -219,6 +219,12 @@ declare module 'fastify' {
       anyStaff?: true
       /** Member routes only: an applicant not yet approved may reach it (feature 009). */
       onboarding?: true
+      /**
+       * Member routes only: a Member with no city may reach it (feature 050). Only city
+       * selection itself, and what it needs to be drawn, declares this. It still passes
+       * the approval and profiling gates, because the city step comes after them.
+       */
+      city?: true
     }
     /** Names the route class whose deadline and outbound budgets apply. */
     budget?: string

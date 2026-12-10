@@ -2,6 +2,7 @@ import { PROBLEMS } from '@gwc/contracts/errors'
 import { DISABLEABLE_STATES } from '@gwc/contracts/marketplace'
 import { withTransaction, query } from '../../../db/query.ts'
 import { forbidden } from '../../../authz/require-permission.ts'
+import { viewerCity, cityRefColumn } from '../../cities/application/scope.ts'
 import type { PoolClient } from 'pg'
 import type { GwcApp } from '../../../app.ts'
 
@@ -66,6 +67,7 @@ export async function loadForModeration(
     `SELECT l.id, l.owner_id, l.category, l.mode, l.title, l.body, l.state,
             l.contact_method, l.created_at, l.published_at, l.expires_at,
             l.state_changed_at, l.hidden_from_state, m.display_name AS owner_display_name,
+            ${cityRefColumn('l.city_id')},
             (SELECT count(*)::int FROM marketplace_reports r
               WHERE r.listing_id = l.id AND r.state = 'open') AS open_reports
        FROM marketplace_listings l
@@ -209,8 +211,11 @@ export async function reportListing(
   const safeReason = requireReason(reason)
 
   return withTransaction(app.pg, async (client: PoolClient) => {
+    // Only a listing in the reporter's own city can be reported: another city's answers like an
+    // absent id (feature 050), so a report is not a way to probe for ids.
     const { rows: listing } = await client.query(
-      'SELECT id FROM marketplace_listings WHERE id = $1::uuid', [listingId],
+      `SELECT id FROM marketplace_listings WHERE id = $1::uuid AND city_id = ${viewerCity('$2::uuid')}`,
+      [listingId, reporterId],
     )
     if (listing.length === 0) throw new ListingNotFoundError()
 
@@ -235,18 +240,20 @@ export async function reportListing(
 /** `GET /admin/marketplace/reports` — the moderation queue. */
 export async function listReports(
   app: GwcApp,
-  { state, signal }: { state?: string; signal?: AbortSignal } = {},
+  { state, cityId, signal }: { state?: string; cityId?: string; signal?: AbortSignal } = {},
 ) {
   const { rows } = await query(
     app.pg,
     `SELECT r.id, r.listing_id, r.reporter_id, r.reason, r.state,
             r.created_at, r.resolved_at, r.resolved_by,
-            l.title AS listing_title, l.state AS listing_state
+            l.title AS listing_title, l.state AS listing_state,
+            ${cityRefColumn('l.city_id', 'listing_city')}
        FROM marketplace_reports r
        JOIN marketplace_listings l ON l.id = r.listing_id
       WHERE ($1::report_state IS NULL OR r.state = $1::report_state)
+        AND ($2::text IS NULL OR l.city_id = $2::text)
       ORDER BY r.created_at DESC`,
-    [state ?? null],
+    [state ?? null, cityId ?? null],
     { signal },
   )
   return rows
@@ -298,6 +305,8 @@ export type StaffListingFilters = {
   state?: string
   category?: string
   ownerId?: string
+  /** Feature 050: staff are never limited to a city, and may narrow to one. */
+  cityId?: string
   q?: string
   /** Already decoded and bounded by the controller. */
   cursor?: { createdAt: string; id: string } | null
@@ -323,6 +332,7 @@ export async function browseForModeration(app: GwcApp, f: StaffListingFilters) {
   if (f.state) add('l.state = ?::marketplace_state', f.state)
   if (f.category) add('l.category = ?::marketplace_category', f.category)
   if (f.ownerId) add('l.owner_id = ?::uuid', f.ownerId)
+  if (f.cityId) add('l.city_id = ?::text', f.cityId)
   if (f.q) {
     // `%` and `_` are wildcards in LIKE. A search for "50%" must find "50%",
     // not everything starting with 50, so they are escaped before use.
@@ -338,6 +348,7 @@ export async function browseForModeration(app: GwcApp, f: StaffListingFilters) {
     app.pg,
     `SELECT l.id, l.title, l.category, l.mode, l.state, l.hidden_from_state,
             l.created_at, l.published_at, l.expires_at, l.state_changed_at,
+            ${cityRefColumn('l.city_id')},
             -- The paging key at full microsecond precision. A JavaScript Date
             -- keeps milliseconds, so two rows created within one would be
             -- skipped or repeated at a page boundary.

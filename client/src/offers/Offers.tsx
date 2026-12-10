@@ -3,7 +3,10 @@ import { Link } from 'react-router'
 import type { OfferListItem, BrowseCategory } from '@gwc/contracts/offers'
 import { SEARCH_MIN_LENGTH } from '@gwc/contracts/search'
 import { ApiError } from '../lib/api'
-import { formatDate } from '../lib/format'
+import { formatDate, fill } from '../lib/format'
+import CityBadge from '../components/CityBadge'
+import CityFilter from '../components/CityFilter'
+import { useOwnCity } from '../member/city-context'
 import { useDebouncedValue } from '../lib/useDebouncedValue'
 import { useLocale, useTranslations } from '../i18n/index'
 import PageHeader from '../components/ui/PageHeader'
@@ -32,16 +35,35 @@ import { benefitText } from './benefit'
  * is still what is asked for: so the loader shows until the right answer arrives, and an
  * old answer that lands late can never replace a newer one.
  */
+/**
+ * The empty message for a list that loaded and holds nothing. A Member's list is their own city's
+ * (feature 050), so theirs names it; the other account kinds are not limited to a city and keep the
+ * plain message. A component of its own so the city is only read for a Member.
+ */
+function EmptyMessage({ kind, search, plain }: { kind: OffersKind; search: boolean; plain: string }) {
+  const t = useTranslations()
+  if (search || kind !== 'member') return <>{plain}</>
+  return <MemberEmpty plain={plain} message={t.city.empty} />
+}
+
+function MemberEmpty({ plain, message }: { plain: string; message: string }) {
+  const ownCity = useOwnCity()
+  return <>{ownCity ? fill(message, { city: ownCity.name }) : plain}</>
+}
+
 export function Offers({ kind }: { kind: OffersKind }) {
   const t = useTranslations()
   const { locale } = useLocale()
   const [api] = useState(() => clubOffersApi(kind))
   const [categories, setCategories] = useState<BrowseCategory[] | null>(null)
   const [categoryId, setCategoryId] = useState<string | undefined>(undefined)
+  // Staff and merchants are not limited to a city and may narrow to one (feature 050); a Member's list is
+  // their own city's, so they get no control.
+  const [cityId, setCityId] = useState('')
   const [text, setText] = useState('')
   const typed = text.trim()
   const q = useDebouncedValue(typed.length >= SEARCH_MIN_LENGTH ? typed : '')
-  const key = `${categoryId ?? ''}|${q}`
+  const key = `${categoryId ?? ''}|${q}|${cityId}`
   const [result, setResult] = useState<{ key: string; items: OfferListItem[]; cursor: string | null } | null>(null)
   const [more, setMore] = useState(false)
   // What the page shows: the answer to what is asked for now, or nothing yet (the loader).
@@ -55,17 +77,17 @@ export function Offers({ kind }: { kind: OffersKind }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    api.list(categoryId, null, q, controller.signal)
+    api.list(categoryId, null, q, controller.signal, cityId)
       .then((r) => { if (!controller.signal.aborted) setResult({ key, items: r.items, cursor: r.nextCursor }) })
       .catch((err) => { if (!controller.signal.aborted) console.error('Offers.load', err instanceof ApiError ? err.problem : err) })
     return () => controller.abort()
-  }, [api, categoryId, q, key])
+  }, [api, categoryId, q, cityId, key])
 
   const loadMore = async () => {
     if (!cursor) return
     setMore(true)
     try {
-      const page = await api.list(categoryId, cursor, q)
+      const page = await api.list(categoryId, cursor, q, undefined, cityId)
       setResult((current) => (current?.key === key
         ? { key, items: [...current.items, ...page.items], cursor: page.nextCursor }
         : current))
@@ -93,6 +115,9 @@ export function Offers({ kind }: { kind: OffersKind }) {
         placeholder={t.clubOffers.search.placeholder}
         clearLabel={t.clubOffers.search.clear}
       />
+      {(kind === 'staff' || kind === 'merchant') && (
+        <CityFilter audience={kind} value={cityId} onChange={setCityId} className="max-w-xs" />
+      )}
 
       {categories && (
         <ul className="flex flex-wrap gap-2" aria-label={t.clubOffers.title}>
@@ -108,7 +133,7 @@ export function Offers({ kind }: { kind: OffersKind }) {
 
       {/* The page has not received its data: the loader, never an empty message. */}
       {items === null ? <PageLoader /> : items.length === 0 ? (
-        <Card><p className="text-[14px] text-text-muted">{q ? t.clubOffers.search.noResults : t.clubOffers.empty}</p></Card>
+        <Card><p className="text-[14px] text-text-muted"><EmptyMessage kind={kind} search={Boolean(q)} plain={q ? t.clubOffers.search.noResults : t.clubOffers.empty} /></p></Card>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((offer) => (
@@ -120,6 +145,7 @@ export function Offers({ kind }: { kind: OffersKind }) {
                   <div className="flex flex-col gap-1">
                     <h2 className="text-[16px] font-semibold leading-snug text-text">{offer.title}</h2>
                     <p className="text-[13px] text-text-muted">{offer.merchant.displayName}</p>
+                    <CityBadge cities={offer.cities} className="mt-1" />
                     <p className="text-[14px] font-medium text-navy">{benefitText(t, offer.benefit, offer.currency, locale)}</p>
                     <p className="text-[12px] text-text-muted">{t.clubOffers.validUntil.replace('{date}', formatDate(offer.validUntil, locale))}</p>
                   </div>

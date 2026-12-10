@@ -4,6 +4,7 @@ import { withTransaction } from '../../../db/query.ts'
 import { forbidden as refuse } from '../../../authz/require-permission.ts'
 import { loadVisiblePost, loadVisiblePostRow, notFound } from './threads.ts'
 import { parseMentions, resolveMentions } from './mentions.ts'
+import { lockMemberCity } from '../../cities/application/scope.ts'
 import type { GwcApp } from '../../../app.ts'
 import type { ThreadPost } from '@gwc/contracts/threads'
 
@@ -78,8 +79,16 @@ export async function createPost(
       }
     }
 
+    // The post's city is the author's city at this moment (feature 050), read here, in the creating
+    // transaction, and locked FOR SHARE: a swap rewrites this row, so a swap and a post serialise on
+    // it and the post cannot be labelled with a city the author has just left. The client never
+    // supplies it (the request schema is strict). The gate already refuses a Member with no city;
+    // this is the same refusal for the day a caller reaches here some other way.
+    const cityId = await lockMemberCity(client, authorId)
+    if (!cityId) throw refuse(PROBLEMS.CITY_REQUIRED, 'Choose your city before posting.')
+
     // Answering or quoting something you cannot see is refused like it does
-    // not exist — the same predicate the reader uses, blocks included.
+    // not exist — the same predicate the reader uses, blocks and city included.
     let rootId: string | null = null
     if (replyToId) {
       const parent = await loadVisiblePostRow(client, authorId, replyToId)
@@ -89,9 +98,9 @@ export async function createPost(
     if (quoteOfId && !(await loadVisiblePostRow(client, authorId, quoteOfId))) throw notFound()
 
     const { rows } = await client.query(
-      `INSERT INTO thread_posts (author_id, body, reply_to_id, root_id, quote_of_id)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [authorId, body, replyToId ?? null, rootId, quoteOfId ?? null],
+      `INSERT INTO thread_posts (author_id, body, reply_to_id, root_id, quote_of_id, city_id)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [authorId, body, replyToId ?? null, rootId, quoteOfId ?? null, cityId],
     )
     const id = String(rows[0]!.id)
 

@@ -6,7 +6,10 @@ export function createOfferController(app: GwcApp) {
   return {
     detail: async (request: GwcRequest, reply: GwcReply) => {
       const { id } = request.params as { id: string }
-      const offer = await getMemberOffer(app, { id, signal: request.deadlineSignal })
+      const principal = request.principal!
+      const offer = await getMemberOffer(app, {
+        id, viewer: { kind: String(principal.kind), id: String(principal.id) }, signal: request.deadlineSignal,
+      })
       return reply.send(offer)
     },
   }

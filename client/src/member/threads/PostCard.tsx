@@ -8,6 +8,7 @@ import Field from '../../components/ui/Field'
 import { useLocale, useTranslations } from '../../i18n/index'
 import Avatar from './Avatar'
 import AuthorLine from './AuthorLine'
+import CityBadge from '../../components/CityBadge'
 import PostBody from './PostBody'
 import MediaGrid from './MediaGrid'
 import QuoteEmbed from './QuoteEmbed'
@@ -93,6 +94,8 @@ export function PostCard({ post, repostedBy, onChange, onRemoved, onReply, onQuo
             <Link to={`/konsole/mitglied/threads/${post.id}`} className="text-[12px] text-text-muted hover:underline">
               <time dateTime={post.createdAt}>{formatDateTime(post.createdAt, locale)}</time>
             </Link>
+            {/* The city it was written in (feature 050); nothing for a post that pre-dates the feature. */}
+            {post.city && <CityBadge cities={[post.city]} />}
           </AuthorLine>
           <div className="relative">
             <button type="button" aria-label={t.memberThreads.more} aria-expanded={menu} onClick={() => setMenu(!menu)} className={action}>

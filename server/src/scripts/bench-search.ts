@@ -56,6 +56,8 @@ const LISTINGS = arg('listings', 50_000)
 const OFFERS = arg('offers', 5_000)
 const RUNS = Number(process.env.BENCH_RUNS ?? 40)
 const BUDGET_MS = 300
+/** The one city the bench data lives in (a catalogue id). */
+const BENCH_CITY = 'dubai-ae'
 
 const WORDS = [
   'Fahrrad', 'Kinderwagen', 'Sofa', 'Tisch', 'Stuhl', 'Lampe', 'Fernseher', 'Laptop', 'Handy', 'Kaffeemaschine',
@@ -82,19 +84,27 @@ async function seed() {
       )
       owner = String(rows[0].id)
     }
+    // Feature 050: everything is read inside one city, so the bench owner lives in one
+    // and every row below is labelled with it. Rows a previous run seeded without a
+    // city cannot be labelled afterwards (a listing's city never changes) and stay
+    // invisible to the measurement: re-seed on a scratch database for a clean figure.
+    await db.query(
+      `INSERT INTO member_cities (member_id, city_id) VALUES ($1, $2) ON CONFLICT (member_id) DO NOTHING`,
+      [owner, BENCH_CITY],
+    )
 
     const { rows: have } = await db.query(`SELECT count(*)::int AS n FROM marketplace_listings WHERE title LIKE '% bench-%'`)
     if (have[0].n < LISTINGS) {
       const missing = LISTINGS - have[0].n
       console.log(`seeding ${missing} listings…`)
       await db.query(
-        `INSERT INTO marketplace_listings (owner_id, category, mode, title, body, state, terms_version, published_at, state_changed_at)
+        `INSERT INTO marketplace_listings (owner_id, category, mode, title, body, state, terms_version, published_at, state_changed_at, city_id)
          SELECT $1, 'general', 'offer',
                 (${SQL_WORDS})[1 + (g % ${WORDS.length})] || ' ' || (${SQL_WORDS})[1 + ((g * 7) % ${WORDS.length})] || ' bench-' || g,
                 array_to_string(ARRAY(SELECT (${SQL_WORDS})[1 + ((g * k) % ${WORDS.length})] FROM generate_series(1, 40) k), ' '),
-                'active', 'v1', now() - (g || ' seconds')::interval, now()
+                'active', 'v1', now() - (g || ' seconds')::interval, now(), $3
            FROM generate_series(1, $2::int) g`,
-        [owner, missing],
+        [owner, missing, BENCH_CITY],
       )
     }
 
@@ -106,20 +116,38 @@ async function seed() {
       await db.query(`INSERT INTO organisation_profiles (organisation_id, display_name) VALUES ($1, 'Bench Merchant')`, [org])
       await db.query(`INSERT INTO stores (organisation_id) VALUES ($1)`, [org])
     }
+    // The merchant is authorised for the bench city, or the database refuses a published offer in it.
+    await db.query(
+      `INSERT INTO organisation_users (organisation_id, email, role, status, display_name)
+       VALUES ($1, 'bench-owner@bench.demo.invalid', 'owner', 'active', 'Bench Owner')
+       ON CONFLICT (organisation_id, email) DO NOTHING`,
+      [org],
+    )
+    await db.query(
+      `INSERT INTO organisation_cities (organisation_id, city_id, status, requested_by, decided_at)
+       SELECT $1, $2, 'authorised', u.id, now() FROM organisation_users u
+        WHERE u.organisation_id = $1 ORDER BY (u.role = 'owner') DESC, u.created_at LIMIT 1
+       ON CONFLICT (organisation_id, city_id) DO NOTHING`,
+      [org, BENCH_CITY],
+    )
     const { rows: stores } = await db.query(`SELECT id FROM stores WHERE organisation_id = $1`, [org])
     const { rows: haveOffers } = await db.query(`SELECT count(*)::int AS n FROM offers WHERE organisation_id = $1`, [org])
     if (haveOffers[0].n < OFFERS) {
       const missing = OFFERS - haveOffers[0].n
       console.log(`seeding ${missing} offers…`)
+      // One statement: a published offer exists only together with its city.
       await db.query(
-        `INSERT INTO offers (organisation_id, store_id, category_id, title, description, benefit_kind, benefit_value,
-                             valid_from, valid_until, state, published_at)
-         SELECT $1, $2, (SELECT id FROM offer_categories ORDER BY position LIMIT 1),
-                (${SQL_WORDS})[1 + (g % ${WORDS.length})] || ' ' || (${SQL_WORDS})[1 + ((g * 7) % ${WORDS.length})] || ' bench-' || g,
-                array_to_string(ARRAY(SELECT (${SQL_WORDS})[1 + ((g * k) % ${WORDS.length})] FROM generate_series(1, 25) k), ' '),
-                'percentage', 20, now() - interval '1 day', now() + interval '30 days', 'published', now() - (g || ' seconds')::interval
-           FROM generate_series(1, $3::int) g`,
-        [org, stores[0].id, missing],
+        `WITH o AS (
+           INSERT INTO offers (organisation_id, store_id, category_id, title, description, benefit_kind, benefit_value,
+                               valid_from, valid_until, state, published_at)
+           SELECT $1, $2, (SELECT id FROM offer_categories ORDER BY position LIMIT 1),
+                  (${SQL_WORDS})[1 + (g % ${WORDS.length})] || ' ' || (${SQL_WORDS})[1 + ((g * 7) % ${WORDS.length})] || ' bench-' || g,
+                  array_to_string(ARRAY(SELECT (${SQL_WORDS})[1 + ((g * k) % ${WORDS.length})] FROM generate_series(1, 25) k), ' '),
+                  'percentage', 20, now() - interval '1 day', now() + interval '30 days', 'published', now() - (g || ' seconds')::interval
+             FROM generate_series(1, $3::int) g
+           RETURNING id, organisation_id)
+         INSERT INTO offer_cities (offer_id, city_id, organisation_id) SELECT id, $4, organisation_id FROM o`,
+        [org, stores[0].id, missing, BENCH_CITY],
       )
     }
     await db.query('ANALYZE marketplace_listings')
@@ -142,6 +170,10 @@ try {
     process.exit(1)
   }
 
+  // The reader is the bench owner, who lives in the one city everything was seeded in: a Member's
+  // browse is city-scoped (feature 050), so measuring it as anyone else would measure an empty set.
+  const { rows: [benchMember] } = await pool.query(`SELECT id FROM members WHERE email = 'bench@bench.demo.invalid'`)
+  const viewerId = String(benchMember.id)
   const measure = async (name: string, fn: () => Promise<unknown>) => {
     await fn() // warm the plan cache
     const samples: number[] = []
@@ -165,8 +197,8 @@ try {
     ['two words, common', 'fahrrad sofa'],
   ] as const
   for (const [label, q] of TERMS) {
-    results.push(await measure(`listings: ${label} "${q}"`, () => browseListings(app, { limit: 20, q })))
-    results.push(await measure(`offers:   ${label} "${q}"`, () => listVisibleOffers(app, { q })))
+    results.push(await measure(`listings: ${label} "${q}"`, () => browseListings(app, { viewerId, limit: 20, q })))
+    results.push(await measure(`offers:   ${label} "${q}"`, () => listVisibleOffers(app, { viewer: { kind: 'member', id: viewerId }, q })))
   }
 
   // The plans that matter: a rare term should be a Bitmap Index Scan on a trigram index.

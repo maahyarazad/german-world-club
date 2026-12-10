@@ -26,17 +26,32 @@ export function createClubOffersController(app: GwcApp) {
     }
   }
 
+  const viewer = (request: GwcRequest) => ({
+    kind: String(request.principal!.kind), id: String(request.principal!.id),
+  })
+
   return {
+    // The city rule applies to a Member's view; staff, merchant and partner accounts have no city and
+    // may narrow with `cityId` (feature 050). `viewer` says which of the two this request is.
     list: async (request: GwcRequest, reply: GwcReply) => {
-      const { categoryId, cursor, q } = (request.query ?? {}) as { categoryId?: string; cursor?: string; q?: string }
-      return reply.send(await listVisibleOffers(app, { categoryId, cursor, q, signal: request.deadlineSignal }))
+      const { categoryId, cityId, cursor, q } =
+        (request.query ?? {}) as { categoryId?: string; cityId?: string; cursor?: string; q?: string }
+      return reply.send(await listVisibleOffers(app, {
+        viewer: viewer(request), categoryId, cityId, cursor, q, signal: request.deadlineSignal,
+      }))
     },
 
-    categories: async (request: GwcRequest, reply: GwcReply) =>
-      reply.send(await listBrowseCategories(app, { signal: request.deadlineSignal })),
+    categories: async (request: GwcRequest, reply: GwcReply) => {
+      const { cityId } = (request.query ?? {}) as { cityId?: string }
+      return reply.send(await listBrowseCategories(app, { viewer: viewer(request), cityId, signal: request.deadlineSignal }))
+    },
 
-    detail: async (request: GwcRequest, reply: GwcReply) =>
-      reply.send(await getMemberOffer(app, { id: (request.params as { id: string }).id, signal: request.deadlineSignal })),
+    detail: async (request: GwcRequest, reply: GwcReply) => {
+      const { cityId } = (request.query ?? {}) as { cityId?: string }
+      return reply.send(await getMemberOffer(app, {
+        id: (request.params as { id: string }).id, viewer: viewer(request), cityId, signal: request.deadlineSignal,
+      }))
+    },
 
     // The store behind an offer, addressed by the slug the offer's merchant block carries.
     store: async (request: GwcRequest, reply: GwcReply) =>

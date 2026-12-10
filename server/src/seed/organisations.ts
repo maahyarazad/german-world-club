@@ -49,6 +49,8 @@ const NAMED = [
 export const ORG_EMAIL = Object.freeze({
   alpine: safeEmail('demo.owner.alpine', EMAIL_DOMAIN.merchant),
   alpineManager: safeEmail('demo.manager.alpine', EMAIL_DOMAIN.merchant),
+  // A Staff account has Manager authority and is assigned cities like a Manager (feature 050, US6).
+  alpineStaff: safeEmail('demo.staff.alpine', EMAIL_DOMAIN.merchant),
   suspended: safeEmail('demo.owner.hafen', EMAIL_DOMAIN.merchant),
   siemens: safeEmail('demo.owner.siemens', EMAIL_DOMAIN.partner),
   siemensManager: safeEmail('demo.manager.siemens', EMAIL_DOMAIN.partner),
@@ -119,6 +121,7 @@ export async function seedOrganisations(pool: Pool, faker: Faker, options: SeedO
     owners: [
       { email: ORG_EMAIL.alpine, role: 'owner', name: faker.person.fullName() },
       { email: ORG_EMAIL.alpineManager, role: 'manager', name: faker.person.fullName() },
+      { email: ORG_EMAIL.alpineStaff, role: 'staff', name: faker.person.fullName() },
     ],
   })
   ids.suspended = await upsert({
@@ -178,6 +181,7 @@ export async function seedOrganisations(pool: Pool, faker: Faker, options: SeedO
 export const ORGANISATION_ROLES = Object.freeze([
   { kind: 'merchant', role: 'owner, active organisation', email: ORG_EMAIL.alpine, password: MERCHANT_PASSWORD, expect: 'authenticated', describes: 'Runs Alpine Hiking Co. — offers, locations, analytics' },
   { kind: 'merchant', role: 'manager, active organisation', email: ORG_EMAIL.alpineManager, password: MERCHANT_PASSWORD, expect: 'authenticated', describes: 'Manages offers but does not own the account' },
+  { kind: 'merchant', role: 'staff, active organisation', email: ORG_EMAIL.alpineStaff, password: MERCHANT_PASSWORD, expect: 'authenticated', describes: 'Has Manager authority, but only in the cities the owner assigned' },
   { kind: 'merchant', role: 'owner, suspended organisation', email: ORG_EMAIL.suspended, password: MERCHANT_PASSWORD, expect: 'inactive', describes: 'Refused: the organisation is suspended' },
   { kind: 'partner', role: 'owner, active organisation', email: ORG_EMAIL.siemens, password: PARTNER_PASSWORD, expect: 'authenticated', describes: 'Runs Siemens Schweiz — entitlements, vacancies, PR' },
   { kind: 'partner', role: 'manager, active organisation', email: ORG_EMAIL.siemensManager, password: PARTNER_PASSWORD, expect: 'authenticated', describes: 'Manages partner content' },

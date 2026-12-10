@@ -6,6 +6,7 @@ import Callout from '../../components/ui/Callout'
 import { useTranslations } from '../../i18n/index'
 import ProfileHeader from './ProfileHeader'
 import ProfileTabs from './ProfileTabs'
+import CitySection from './CitySection'
 import PageLoader from '../../components/ui/PageLoader'
 
 /** Your own profile (US3). The same header others see, plus the way to edit it. */
@@ -35,6 +36,8 @@ export function MyProfile() {
           </span>
         }
       />
+      {/* The Member's city and the once-a-month way to change it (feature 050). */}
+      <CitySection />
       <ProfileTabs memberId={profile.id} />
     </div>
   )

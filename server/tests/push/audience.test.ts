@@ -22,7 +22,7 @@ beforeEach(async () => {
 
 async function eligible(audience: 'test' | 'broadcasts' | 'offers') {
   const { rows } = await app.pg.query(
-    `SELECT d.id FROM push_devices d CROSS JOIN (SELECT $1::text AS audience) n WHERE ${ELIGIBLE_DEVICE}`,
+    `SELECT d.id FROM push_devices d CROSS JOIN (SELECT $1::text AS audience, NULL::uuid AS offer_id) n WHERE ${ELIGIBLE_DEVICE}`,
     [audience],
   )
   return rows.map((r) => String(r.id))

@@ -69,6 +69,9 @@ import onboardingStaffRoutes from './modules/onboarding/staff-routes.ts'
 import profilingRoutes from './modules/profiling/routes.ts'
 import profileRoutes from './modules/profile/routes.ts'
 import deviceRoutes from './modules/devices/routes.ts'
+import cityRoutes from './modules/cities/routes.ts'
+import merchantCityRoutes from './modules/merchant-cities/routes.ts'
+import merchantCityStaffRoutes from './modules/merchant-cities/staff-routes.ts'
 import adminDashboardRoutes from './modules/admin-dashboard/routes.ts'
 import adminRoutes from './modules/admins/routes.ts'
 import profileStaffRoutes from './modules/profile/staff-routes.ts'
@@ -380,6 +383,9 @@ export async function buildApp({
   await app.register(profilingRoutes)
   await app.register(profileRoutes)
   await app.register(deviceRoutes)
+  await app.register(cityRoutes)
+  await app.register(merchantCityRoutes)
+  await app.register(merchantCityStaffRoutes)
   await app.register(profileStaffRoutes)
   await app.register(eventRoutes)
   await app.register(offerRoutes)

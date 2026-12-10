@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { buildAuthApp, resetAuthTables } from '../helpers/auth.ts'
 import { hasDatabase } from '../helpers/db.ts'
 import { merchantWithStore, seedOffer, redeemerFor, resetOffers } from './helpers.ts'
+import { authoriseCity, DEFAULT_OFFER_CITIES } from '../helpers/cities.ts'
 import type { GwcApp } from '../../src/app.ts'
 
 /**
@@ -28,14 +29,22 @@ async function category(slug = 'restaurants') {
   return String(rows[0].id)
 }
 
-const draft = async (merchant: { headers: Record<string, string> }, overrides: Record<string, unknown> = {}) =>
-  app.inject({
+// An offer is always in a city (feature 050), so a draft is made in one the merchant is authorised for.
+// A test about the cities passes its own `cityIds`, and then arranges the authorisation itself.
+const draft = async (
+  merchant: { headers: Record<string, string>; organisationId?: string }, overrides: Record<string, unknown> = {},
+) => {
+  if (!('cityIds' in overrides) && merchant.organisationId) {
+    for (const cityId of DEFAULT_OFFER_CITIES) await authoriseCity(app.pg, merchant.organisationId, cityId)
+  }
+  return app.inject({
     method: 'POST', url: '/merchant/offers', headers: merchant.headers,
     payload: {
       title: 'Zwei Kaffee', categoryId: await category(), benefitKind: 'percentage', benefitValue: 20,
-      regularPriceCents: 1000, memberPriceCents: 800, ...window(), ...overrides,
+      regularPriceCents: 1000, memberPriceCents: 800, cityIds: DEFAULT_OFFER_CITIES, ...window(), ...overrides,
     },
   })
+}
 
 const asMember = async () => (await redeemerFor(app, 'member')).headers
 const memberGet = async (id: string) =>
@@ -228,5 +237,108 @@ describe.skipIf(!hasDatabase)('editing', () => {
     const slugs = response.json().items.map((c: { slug: string }) => c.slug)
     expect(slugs).toContain('restaurants')
     expect(slugs).not.toContain('other')
+  })
+})
+
+describe.skipIf(!hasDatabase)('the cities of an offer (feature 050)', () => {
+  const OTHER = 'berlin-de'
+  const cityIdsOf = (response: { json: () => { cities: Array<{ id: string }> } }) => response.json().cities.map((c) => c.id)
+
+  it('carries its cities, returned on create and on every merchant read', async () => {
+    const merchant = await merchantWithStore(app)
+    await authoriseCity(app.pg, merchant.organisationId, OTHER)
+    await authoriseCity(app.pg, merchant.organisationId, DEFAULT_OFFER_CITIES[0]!)
+    const created = await draft(merchant, { cityIds: [OTHER, DEFAULT_OFFER_CITIES[0]] })
+    expect(created.statusCode).toBe(201)
+    expect(cityIdsOf(created).sort()).toEqual([OTHER, DEFAULT_OFFER_CITIES[0]].sort())
+    expect(created.json().cities[0]).toEqual({ id: expect.any(String), name: expect.any(String), countryName: expect.any(String) })
+
+    const list = await app.inject({ method: 'GET', url: '/merchant/offers', headers: merchant.headers })
+    expect(list.json().items[0].cities).toEqual(created.json().cities)
+    // Counter-assertion: the cities are real rows, not an echo of the request.
+    const { rows } = await app.pg.query('SELECT city_id FROM offer_cities WHERE offer_id = $1', [created.json().id])
+    expect(rows.map((r) => r.city_id).sort()).toEqual([OTHER, DEFAULT_OFFER_CITIES[0]].sort())
+  })
+
+  it('requires at least one city on create, as a validation problem', async () => {
+    const merchant = await merchantWithStore(app)
+    for (const cityIds of [undefined, [], ['dubai-ae', 'dubai-ae']]) {
+      const response = await draft(merchant, { cityIds })
+      expect(response.statusCode, JSON.stringify(cityIds)).toBe(400)
+    }
+    expect((await app.pg.query('SELECT count(*)::int AS n FROM offers')).rows[0].n).toBe(0)
+  })
+
+  it('refuses a city outside the catalogue (city-unknown) before one the organisation lacks (city-not-authorised)', async () => {
+    const merchant = await merchantWithStore(app)
+    const unknown = await draft(merchant, { cityIds: ['atlantis-xx', OTHER] })
+    expect(unknown.statusCode).toBe(422)
+    expect(unknown.json().type).toContain('city-unknown')
+    expect(unknown.json().cityIds).toEqual(['atlantis-xx'])
+
+    const notAuthorised = await draft(merchant, { cityIds: [OTHER] })
+    expect(notAuthorised.statusCode).toBe(422)
+    expect(notAuthorised.json().type).toContain('city-not-authorised')
+    expect(notAuthorised.json().cityIds).toEqual([OTHER])
+    expect((await app.pg.query('SELECT count(*)::int AS n FROM offers')).rows[0].n).toBe(0)
+
+    // A pending or declined request is not an authorisation.
+    const { rows: [owner] } = await app.pg.query('SELECT id FROM organisation_users WHERE organisation_id = $1 LIMIT 1', [merchant.organisationId])
+    for (const status of ['pending', 'declined']) {
+      await app.pg.query('DELETE FROM organisation_cities WHERE organisation_id = $1 AND city_id = $2', [merchant.organisationId, OTHER])
+      await app.pg.query(
+        `INSERT INTO organisation_cities (organisation_id, city_id, status, requested_by, decided_at)
+         VALUES ($1, $2, $3::city_authorisation, $4, CASE WHEN $3::text = 'pending' THEN NULL ELSE now() END)`,
+        [merchant.organisationId, OTHER, status, owner.id],
+      )
+      expect((await draft(merchant, { cityIds: [OTHER] })).json().type, status).toContain('city-not-authorised')
+    }
+  })
+
+  it('replaces the whole set on update, keeps it when the field is absent, and refuses an unauthorised city', async () => {
+    const merchant = await merchantWithStore(app)
+    await authoriseCity(app.pg, merchant.organisationId, OTHER)
+    const created = (await draft(merchant)).json()
+    const patch = (payload: Record<string, unknown>, version: string) =>
+      app.inject({ method: 'PATCH', url: `/merchant/offers/${created.id}`, headers: merchant.headers, payload: { version, ...payload } })
+
+    const moved = await patch({ cityIds: [OTHER] }, created.version)
+    expect(moved.statusCode).toBe(200)
+    expect(cityIdsOf(moved)).toEqual([OTHER])
+
+    // Absent leaves the set alone.
+    const renamed = await patch({ title: 'Neu' }, moved.json().version)
+    expect(cityIdsOf(renamed)).toEqual([OTHER])
+
+    const refused = await patch({ cityIds: ['paris-fr'] }, renamed.json().version)
+    expect(refused.statusCode).toBe(422)
+    expect(refused.json().type).toContain('city-not-authorised')
+    // Counter-assertion: the refused edit changed nothing.
+    const { rows } = await app.pg.query('SELECT city_id FROM offer_cities WHERE offer_id = $1', [created.id])
+    expect(rows.map((r) => r.city_id)).toEqual([OTHER])
+  })
+
+  it('cannot publish with no city, and not once a city has been removed from the organisation', async () => {
+    const merchant = await merchantWithStore(app)
+    const created = (await draft(merchant)).json()
+    const publish = () => app.inject({ method: 'POST', url: `/merchant/offers/${created.id}/publish`, headers: merchant.headers })
+
+    // A draft that lost its cities (an ad-hoc write): publishing says why.
+    await app.pg.query('DELETE FROM offer_cities WHERE offer_id = $1', [created.id])
+    const none = await publish()
+    expect(none.statusCode).toBe(422)
+    expect(none.json().type).toContain('offer-city-required')
+
+    // A draft whose city was removed from the organisation since: not authorised any more.
+    await app.pg.query('INSERT INTO offer_cities (offer_id, city_id, organisation_id) VALUES ($1, $2, $3)', [created.id, DEFAULT_OFFER_CITIES[0], merchant.organisationId])
+    await app.pg.query('DELETE FROM organisation_cities WHERE organisation_id = $1', [merchant.organisationId])
+    const removed = await publish()
+    expect(removed.statusCode).toBe(422)
+    expect(removed.json().type).toContain('city-not-authorised')
+    expect((await app.pg.query('SELECT state FROM offers WHERE id = $1', [created.id])).rows[0].state).toBe('draft')
+
+    // Counter-assertion: authorised again, the same offer publishes.
+    await authoriseCity(app.pg, merchant.organisationId, DEFAULT_OFFER_CITIES[0]!)
+    expect((await publish()).statusCode).toBe(200)
   })
 })

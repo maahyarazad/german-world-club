@@ -21,7 +21,7 @@ const json = (body: unknown): RouteHandler => () => ({ body: JSON.stringify(body
 const CATEGORY = '00000000-0000-4000-8000-00000000c001'
 const card = (id: string, title: string) => ({
   id, title, benefit: { kind: 'percentage', value: 20 }, currency: 'EUR', validUntil: '2026-12-31T00:00:00.000Z',
-  categoryId: CATEGORY, soldOut: false, thumbnail: null, merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
+  categoryId: CATEGORY, soldOut: false, thumbnail: null, cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
 })
 const page = (...titles: string[]) => json({ items: titles.map((title, i) => card(`00000000-0000-4000-8000-0000000000${i}${title.length}`, title)), nextCursor: null })
 const category = { id: CATEGORY, slug: 'restaurants', nameDe: 'Küche', nameEn: 'Cuisine', offerCount: 3 }

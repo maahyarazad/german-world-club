@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { cityRefSchema } from './cities.ts'
 
 /**
  * Redeeming merchant offers and reporting on redemptions (feature 035).
@@ -31,6 +32,11 @@ export const redemptionSchema = z.object({
   merchantName: z.string().nullable(),
   /** A derivative of the offer's lead image, or null. Never an original. */
   thumbnailUrl: z.string().nullable(),
+  /**
+   * The cities the offer is in (feature 050), informational. The history itself is never
+   * filtered by the Member's current city: what they redeemed stays on record.
+   */
+  cities: z.array(cityRefSchema),
 })
 
 export const redemptionListSchema = z.object({

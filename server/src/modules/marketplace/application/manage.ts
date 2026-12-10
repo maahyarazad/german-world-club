@@ -5,6 +5,7 @@ import { validateDetails, detailColumns, DETAIL_TABLE } from '../categories.ts'
 import { ListingModeNotAllowedError, modeAllowed } from './create.ts'
 import { mediaForListings } from './media.ts'
 import { assertEditable } from './editable.ts'
+import { lockMemberCity, cityRefColumn } from '../../cities/application/scope.ts'
 import type { PoolClient } from 'pg'
 import type { GwcApp } from '../../../app.ts'
 import type { MarketplaceCategory, ListingDetails } from '@gwc/contracts/marketplace'
@@ -188,6 +189,14 @@ export async function editListing(app: GwcApp, input: EditInput) {
     if (input.body !== undefined) set('body', input.body)
     if (input.contactMethod !== undefined) set('contact_method', input.contactMethod)
     if (categoryChanged) set('category', category)
+    // Going live (from a draft or an expired listing) takes the owner's CURRENT city, which may not
+    // be the one it had before (feature 050). Read and locked here, in the same transaction as the
+    // update. Any other edit leaves the label alone: the database refuses a label that moves.
+    if (nextState === 'active' && stateFrom !== 'active') {
+      const cityId = await lockMemberCity(client, ownerId)
+      if (!cityId) throw forbidden(PROBLEMS.CITY_REQUIRED, 'Choose your city before publishing.')
+      set('city_id', cityId)
+    }
     if (expiryGiven) set('expires_at', expiresAt)
     if (nextState !== stateFrom) {
       set('state', nextState)
@@ -249,6 +258,7 @@ export async function editListing(app: GwcApp, input: EditInput) {
     const { rows: after } = await client.query(
       `SELECT id, category, mode, title, body, state, contact_method,
               created_at, published_at, expires_at, state_changed_at,
+              ${cityRefColumn('city_id')},
               ${LISTING_VERSION_SQL} AS version
          FROM marketplace_listings WHERE id = $1::uuid`,
       [listingId],
@@ -335,6 +345,7 @@ export async function myListings(
     app.pg,
     `SELECT id, category, mode, title, body, state, contact_method,
             created_at, published_at, expires_at, state_changed_at,
+            ${cityRefColumn('city_id')},
             ${LISTING_VERSION_SQL} AS version
        FROM marketplace_listings
       WHERE owner_id = $1::uuid
@@ -360,6 +371,7 @@ export async function ownListing(
     app.pg,
     `SELECT id, owner_id, category, mode, title, body, state, contact_method,
             created_at, published_at, expires_at, state_changed_at,
+            ${cityRefColumn('city_id')},
             ${LISTING_VERSION_SQL} AS version
        FROM marketplace_listings
       WHERE id = $1::uuid AND owner_id = $2::uuid`,

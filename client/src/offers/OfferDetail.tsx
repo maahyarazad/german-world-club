@@ -14,6 +14,7 @@ import Button from '../components/ui/Button'
 import Callout from '../components/ui/Callout'
 import { FormMessage } from '../components/ui/Field'
 import OfferGallery from './OfferGallery'
+import CityBadge from '../components/CityBadge'
 import { clubOffersApi, setOfferMainMediaAsStaff } from './api'
 import type { OffersKind } from './api'
 import { benefitText } from './benefit'
@@ -113,6 +114,7 @@ export function OfferDetail({ kind }: { kind: OffersKind }) {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader title={offer.title} subtitle={`${offer.merchant.displayName} · ${name}`}
         actions={<Link to=".." relative="path" className="text-[13px] text-navy">← {t.clubOffers.back}</Link>} />
+      <CityBadge cities={offer.cities} />
 
       <OfferGallery
         media={offer.media}

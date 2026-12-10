@@ -10,6 +10,7 @@ import PageLoader from '../components/ui/PageLoader'
 import Callout from '../components/ui/Callout'
 import { useLocale, useTranslations } from '../i18n/index'
 import { formatDate } from '../lib/format'
+import CityBadge from '../components/CityBadge'
 
 /**
  * The member's own listings, in every state (feature 037, US1).
@@ -69,6 +70,8 @@ export function MyListings({ refreshKey, onEdit }: {
                     {' · '}
                     {formatDate(item.createdAt, locale)}
                   </p>
+                  {/* Every city this Member has published in, each listing under its own label (feature 050). */}
+                  {item.city && <CityBadge cities={[item.city]} className="mt-1" />}
                 </div>
                 <StatusPill tone={STATE_TONE[item.state] ?? 'neutral'}>
                   {t.memberMarketplace.states[item.state] ?? item.state}

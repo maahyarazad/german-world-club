@@ -26,7 +26,7 @@ export const MEMBER_PASSWORD = 'demo-member'
 const SLICES = [
   { id: 'active', share: 55, status: 'active', confirmed: true, mobile: 'verified', role: 'active, full profile' },
   { id: 'unconfirmed', share: 8, status: 'active', confirmed: false, mobile: 'unverified', role: 'email unconfirmed' },
-  { id: 'nomobile', share: 10, status: 'active', confirmed: true, mobile: 'none', role: 'active, no mobile' },
+  { id: 'nomobile', share: 10, status: 'active', confirmed: true, mobile: 'none', role: 'active, no mobile, no city yet' },
   { id: 'locked', share: 7, status: 'locked', confirmed: true, mobile: 'verified', role: 'locked' },
   { id: 'inactive', share: 7, status: 'inactive', confirmed: true, mobile: 'unverified', role: 'inactive' },
   { id: 'ended', share: 5, status: 'ended', confirmed: true, mobile: 'none', role: 'membership ended' },
@@ -65,6 +65,29 @@ function plan(count) {
   return rows
 }
 
+/**
+ * Where the demo Members live (feature 050): a handful of catalogue cities with Dubai
+ * heavily over-represented, the way the club's membership is, so the demo shows both a
+ * busy community and several quiet ones. Picked by position, never by a random draw:
+ * the seed is deterministic, and one extra draw would shift every value generated after
+ * it, the organisations and offers later suites assert on included.
+ */
+const DEMO_CITY_CYCLE = Object.freeze([
+  'dubai-ae', 'dubai-ae', 'dubai-ae', 'dubai-ae', 'dubai-ae', 'dubai-ae',
+  'abu-dhabi-ae', 'abu-dhabi-ae', 'london-gb', 'london-gb', 'berlin-de', 'new-york-city-us',
+  'singapore-sg', 'sydney-au', 'zurich-ch',
+])
+
+/**
+ * The one demo account left without a city, so the gate and the first-choice screen can be
+ * reached by hand: sign in as it and the club asks where you live. It is the "active, no
+ * mobile" representative, which has a password and nothing else standing in the way.
+ */
+const NO_CITY_SLICE = 'nomobile'
+
+/** Whether the Member at this position chose their city more than a month ago, so a swap is open to them. */
+const chose = (index: number) => (index % 4 === 0 ? { cityDaysAgo: 45, memberDaysAgo: 90 } : { cityDaysAgo: 0, memberDaysAgo: 0 })
+
 export async function seedMembers(pool: Pool, faker: Faker, options: SeedOptions) {
   const usable = await hashFor(MEMBER_PASSWORD)
   const rows = plan(options.members)
@@ -89,13 +112,16 @@ export async function seedMembers(pool: Pool, faker: Faker, options: SeedOptions
     const mobile = slice.mobile === 'none' ? null : safeMobile(index)
     const mobileVerified = slice.mobile === 'verified'
 
-    const { rowCount } = await pool.query(
+    const timing = chose(index)
+    const { rowCount, rows: inserted } = await pool.query(
       `INSERT INTO members (email, password_hash, status, email_confirmed_at,
                             mobile, mobile_verified_at, display_name,
                             inactivity_exempt, email_bounce_count, email_suppressed,
-                            permissions)
-       VALUES ($1, $2, $3::member_status, $4, $5, $6, $7, $8, $9, $10, $11)
-       ON CONFLICT (email) DO NOTHING`,
+                            permissions, created_at)
+       VALUES ($1, $2, $3::member_status, $4, $5, $6, $7, $8, $9, $10, $11,
+               now() - make_interval(days => $12::int))
+       ON CONFLICT (email) DO NOTHING
+       RETURNING id`,
       [
         email,
         passwordHash,
@@ -119,9 +145,22 @@ export async function seedMembers(pool: Pool, faker: Faker, options: SeedOptions
           faker.datatype.boolean({ probability: 0.15 })
           return { thread_moderate: faker.datatype.boolean({ probability: 0.05 }) }
         })()),
+        timing.memberDaysAgo,
       ],
     )
     created += rowCount
+
+    // Feature 050. A Member has a city, and the ledger entry the trigger writes for it is the
+    // history the rule allows: one first selection, stamped at the city's own `chosen_at`.
+    // A Member who already existed (ON CONFLICT) is left exactly as they are.
+    if (inserted.length > 0 && !(isRepresentative && slice.id === NO_CITY_SLICE)) {
+      await pool.query(
+        `INSERT INTO member_cities (member_id, city_id, chosen_at)
+         VALUES ($1, $2, now() - make_interval(days => $3::int))
+         ON CONFLICT (member_id) DO NOTHING`,
+        [inserted[0].id, DEMO_CITY_CYCLE[index % DEMO_CITY_CYCLE.length], timing.cityDaysAgo],
+      )
+    }
   }
 
   return { members: created, skipped: rows.length - created }

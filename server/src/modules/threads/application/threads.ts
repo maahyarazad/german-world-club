@@ -3,6 +3,7 @@ import { query, withTransaction } from '../../../db/query.ts'
 import { forbidden as refuse } from '../../../authz/require-permission.ts'
 import { visibleMemberAs, notBlockedBetween } from '../../profile/application/profile.ts'
 import { loadMediaItems } from '../../media/application/media-items.ts'
+import { inViewerCity, cityRefColumn } from '../../cities/application/scope.ts'
 import type { GwcApp } from '../../../app.ts'
 import type {
   FeedItem, FeedScope, ProfileTab, ThreadAuthor, ThreadPost, ThreadPostSummary,
@@ -26,13 +27,31 @@ import type { MediaItem } from '@gwc/contracts/media'
  * blocked, or never existed — so a post id is not a way to learn what
  * moderation did or who blocked whom.
  *
+ * **A post also has to be in the viewer's city** (feature 050): the city it was written in, which
+ * is its author's city at that moment, against the viewer's current one. Another city's post
+ * answers exactly like an absent id, so it also holds for a direct link, an old notification and a
+ * guessed uuid. The one exception is `VISIBLE_OWN_POST`, which adds "or the viewer wrote it", and
+ * is used in exactly three places: the author's own profile tabs, the author's own post detail,
+ * and nowhere else (delete is by author id and needs no visibility rule at all). A Member who has
+ * moved can still see and remove what they wrote in the city they left, and nothing more.
+ *
  * `$1` is always the viewer, in every query in this module.
  */
 
 export const PAGE = 20
 
-/** A post `p`, written by member `m`, as viewer `$1` may see it. */
-export const VISIBLE_POST = `p.state = 'visible' AND ${visibleMemberAs('m')} AND ${notBlockedBetween('$1', 'p.author_id')}`
+/** What a post needs to be shown to anybody: its state, its author, and blocks either way. */
+const VISIBLE_POST_BASE = `p.state = 'visible' AND ${visibleMemberAs('m')} AND ${notBlockedBetween('$1', 'p.author_id')}`
+
+/** A post `p`, written by member `m`, as viewer `$1` may see it: visible, and in the viewer's city. */
+export const VISIBLE_POST = `${VISIBLE_POST_BASE} AND ${inViewerCity('p.city_id', '$1')}`
+
+/**
+ * Like `VISIBLE_POST`, and also the viewer's own posts whatever city they were written in. Used
+ * ONLY where the author looks at their own: their profile tabs and their post detail. A source
+ * scan in `tests/threads/city-scope.test.ts` fails if a query reads posts with neither.
+ */
+export const VISIBLE_OWN_POST = `${VISIBLE_POST_BASE} AND (${inViewerCity('p.city_id', '$1')} OR p.author_id = $1)`
 
 /**
  * The only place member columns are selected for Threads.
@@ -55,7 +74,8 @@ export const AUTHOR_COLUMNS = (alias: string, prefix: string) => `
  * the viewer could open, so a number never promises a post that 404s.
  */
 export const POST_COLUMNS = `
-  p.id, p.body, p.reply_to_id, p.root_id, p.quote_of_id, p.created_at, p.author_id,
+  p.id, p.body, p.reply_to_id, p.root_id, p.quote_of_id, p.created_at, p.author_id, p.city_id,
+  ${cityRefColumn('p.city_id')},
   ${AUTHOR_COLUMNS('m', 'a_')},
   (SELECT count(*)::int FROM thread_likes l WHERE l.post_id = p.id) AS like_count,
   (SELECT count(*)::int FROM thread_posts c JOIN members cm ON cm.id = c.author_id
@@ -96,13 +116,19 @@ export async function hydratePosts(db: Queryable, rows: Row[], viewerId: string)
 
   const quoteIds = [...new Set(rows.map((r) => r.quote_of_id).filter(Boolean).map(String))]
   const quoted = new Map<string, ThreadPostSummary>()
+  const quotedCity = new Map<string, string | null>()
   if (quoteIds.length > 0) {
+    // The city is compared below, against the post that quotes it, and not here against the
+    // viewer's: a quote is always written in its quoted post's city (a trigger says so), so for
+    // a post the viewer may open the two agree, and for the author's own old post in the city
+    // they left the quote still shows, as it stood in that city.
     const { rows: quotedRows } = await db.query(
       `SELECT ${POST_COLUMNS}
          FROM thread_posts p JOIN members m ON m.id = p.author_id
-        WHERE p.id = ANY($2::uuid[]) AND ${VISIBLE_POST}`,
+        WHERE p.id = ANY($2::uuid[]) AND ${VISIBLE_POST_BASE}`,
       [viewerId, quoteIds],
     )
+    for (const row of quotedRows) quotedCity.set(String(row.id), row.city_id ? String(row.city_id) : null)
     for (const post of await summarise(db, quotedRows, viewerId)) quoted.set(post.id, post)
   }
 
@@ -110,7 +136,10 @@ export async function hydratePosts(db: Queryable, rows: Row[], viewerId: string)
   return summaries.map((summary, i) => {
     const row = rows[i]!
     const { quoteOfId, ...fields } = summary
-    const quotedPost = quoteOfId ? quoted.get(quoteOfId) : undefined
+    // A quoted post with no city, or in another one than the post quoting it, is a tombstone.
+    const sameCity = quoteOfId !== null && quotedCity.get(quoteOfId) != null
+      && quotedCity.get(quoteOfId) === (row.city_id ? String(row.city_id) : null)
+    const quotedPost = quoteOfId && sameCity ? quoted.get(quoteOfId) : undefined
     return {
       ...fields,
       quoted: quoteOfId ? (quotedPost ? { unavailable: false as const, post: quotedPost } : { unavailable: true as const }) : null,
@@ -162,6 +191,7 @@ export async function summarise(db: Queryable, rows: Row[], viewerId: string): P
   return rows.map((row) => ({
     id: String(row.id),
     author: toAuthor(row, 'a_', media),
+    city: row.city ?? null,
     body: String(row.body),
     replyToId: row.reply_to_id ? String(row.reply_to_id) : null,
     rootId: row.root_id ? String(row.root_id) : null,
@@ -227,14 +257,21 @@ export async function loadFeed(
   const entries = scope === 'following'
     ? `SELECT p.id AS post_id, NULL::uuid AS reposter_id, p.created_at AS activity_at
          FROM thread_posts p
+        -- The city is repeated here for the same reason as in the 'all' branch below. A reposted
+        -- post's city is judged by VISIBLE_POST after the join, since a repost row has none.
         WHERE p.reply_to_id IS NULL AND (p.author_id = $1 OR p.author_id IN (${following}))
+          AND ${inViewerCity('p.city_id', '$1')}
        UNION ALL
        SELECT r.post_id, r.member_id, r.created_at
          FROM thread_reposts r
         WHERE r.member_id IN (${following})`
     : `SELECT p.id AS post_id, NULL::uuid AS reposter_id, p.created_at AS activity_at
          FROM thread_posts p
-        WHERE p.reply_to_id IS NULL`
+        -- The city is already in VISIBLE_POST below. It is repeated here, with the same fragment,
+        -- so the planner can walk the (city_id, created_at) index in order and stop after one
+        -- page; applied only after the join it walks every post in the club's date order until it
+        -- has found a page in the viewer's city, which for a small city is most of the table.
+        WHERE p.reply_to_id IS NULL AND ${inViewerCity('p.city_id', '$1')}`
 
   const params: unknown[] = [viewerId, PAGE + 1]
   let keyset = ''
@@ -341,12 +378,15 @@ export async function loadMemberPosts(
     params.push(cursor.c, cursor.p)
     keyset = 'AND (p.created_at, p.id) < ($4::timestamptz, $5::uuid)'
   }
+  // OWN DOOR 1 of 2: a Member reading their own tabs sees what they wrote in any city, each with
+  // its label. Someone else's tabs show only that author's posts in the viewer's city.
+  const visible = authorId === viewerId ? VISIBLE_OWN_POST : VISIBLE_POST
   const { rows } = await query(
     app.pg,
     `SELECT ${POST_COLUMNS}, p.created_at AS sort_at
        FROM thread_posts p
        JOIN members m ON m.id = p.author_id
-      WHERE p.author_id = $2 AND ${filter} AND ${VISIBLE_POST} ${keyset}
+      WHERE p.author_id = $2 AND ${filter} AND ${visible} ${keyset}
       ORDER BY p.created_at DESC, p.id DESC
       LIMIT $3`,
     params,
@@ -366,19 +406,39 @@ async function paginatePosts(app: GwcApp, rows: Row[], viewerId: string, _order:
   }
 }
 
-export async function loadVisiblePostRow(db: Queryable, viewerId: string, postId: string) {
+/**
+ * Which posts a single-post read may return:
+ *   - `'city'` (the default): visible and in the viewer's city (`VISIBLE_POST`).
+ *   - `'own'`: the same, plus the viewer's own posts of any city (`VISIBLE_OWN_POST`). OWN DOOR 2 of
+ *     2: only the author's post detail asks for it.
+ *   - `{ cityId }`: visible and in that city, whoever the viewer is. Used for what hangs from a
+ *     post the viewer was let into by the own door (its parent), so the thread reads as it stood
+ *     in the city it was written in. Never reachable from a request: the id comes from a post row.
+ */
+export type PostScope = 'city' | 'own' | { cityId: string }
+
+export async function loadVisiblePostRow(db: Queryable, viewerId: string, postId: string, scope: PostScope = 'city') {
+  const params: unknown[] = [viewerId, postId]
+  let visible = VISIBLE_POST
+  if (scope === 'own') visible = VISIBLE_OWN_POST
+  else if (typeof scope === 'object') {
+    params.push(scope.cityId)
+    visible = `${VISIBLE_POST_BASE} AND p.city_id = $3`
+  }
   const { rows } = await db.query(
     `SELECT ${POST_COLUMNS}
        FROM thread_posts p
        JOIN members m ON m.id = p.author_id
-      WHERE p.id = $2 AND ${VISIBLE_POST}`,
-    [viewerId, postId],
+      WHERE p.id = $2 AND ${visible}`,
+    params,
   )
   return rows[0] ?? null
 }
 
-export async function loadVisiblePost(db: Queryable, viewerId: string, postId: string): Promise<ThreadPost | null> {
-  const row = await loadVisiblePostRow(db, viewerId, postId)
+export async function loadVisiblePost(
+  db: Queryable, viewerId: string, postId: string, scope: PostScope = 'city',
+): Promise<ThreadPost | null> {
+  const row = await loadVisiblePostRow(db, viewerId, postId, scope)
   return row ? (await hydratePosts(db, [row], viewerId))[0]! : null
 }
 
@@ -394,25 +454,33 @@ export async function loadThread(
   { viewerId, postId, cursor, signal }:
     { viewerId: string; postId: string; cursor: PostCursor | null; signal?: AbortSignal },
 ) {
-  const row = await loadVisiblePostRow(app.pg, viewerId, postId)
+  // OWN DOOR 2 of 2: the author may open their own post from any city.
+  const row = await loadVisiblePostRow(app.pg, viewerId, postId, 'own')
   if (!row) throw notFound()
+  // What hangs from it is read in the post's own city, not the viewer's: for a post in the
+  // viewer's city the two are the same, and for the author's old post in a city they left the
+  // thread still reads as it stood there. A post with no city (it pre-dates the feature) has no
+  // thread to show anybody.
+  const cityId = row.city_id ? String(row.city_id) : null
 
   // The parent may have been moderated since; the reply still stands, but
   // shows what it answered only while that is itself visible.
-  const parent = row.reply_to_id ? await loadVisiblePost(app.pg, viewerId, String(row.reply_to_id)) : null
+  const parent = row.reply_to_id && cityId
+    ? await loadVisiblePost(app.pg, viewerId, String(row.reply_to_id), { cityId })
+    : null
 
-  const params: unknown[] = [viewerId, postId, PAGE + 1]
+  const params: unknown[] = [viewerId, postId, PAGE + 1, cityId]
   let keyset = ''
   if (cursor) {
     params.push(cursor.c, cursor.p)
-    keyset = 'AND (p.created_at, p.id) > ($4::timestamptz, $5::uuid)'
+    keyset = 'AND (p.created_at, p.id) > ($5::timestamptz, $6::uuid)'
   }
   const { rows } = await query(
     app.pg,
     `SELECT ${POST_COLUMNS}
        FROM thread_posts p
        JOIN members m ON m.id = p.author_id
-      WHERE p.reply_to_id = $2 AND ${VISIBLE_POST} ${keyset}
+      WHERE p.reply_to_id = $2 AND ${VISIBLE_POST_BASE} AND p.city_id = $4 ${keyset}
       ORDER BY p.created_at ASC, p.id ASC
       LIMIT $3`,
     params,

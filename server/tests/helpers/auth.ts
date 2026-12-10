@@ -52,6 +52,15 @@ export async function resetAuthTables(pool: Pool) {
   // Feature 013's. member_id is ON DELETE RESTRICT, same reason as above —
   // gwc_cities is reference data, not per-test, so it is left alone.
   await pool.query('TRUNCATE member_profiling RESTART IDENTITY CASCADE')
+  // Feature 050's. member_cities and member_city_changes point at members with ON
+  // DELETE RESTRICT and refuse DELETE by trigger (a Member keeps their city; the
+  // ledger is append-only), so the member delete below needs them gone first.
+  // TRUNCATE fires no row trigger, which is the only way a test may empty them.
+  // `cities` is reference data and is never truncated.
+  await pool.query('TRUNCATE member_city_changes, member_cities')
+  // A merchant organisation's standing per city, and who is assigned which. Left behind by one suite they
+  // would fill the next one's staff queue; `cities` itself is reference data and is never truncated.
+  await pool.query('TRUNCATE offer_cities, organisation_user_cities, organisation_cities')
   // Feature 018's. referrals point at members, and links, reversals and rates
   // at admin_users, all ON DELETE RESTRICT — so they go before the deletes
   // below, through the one helper that knows to restore the initial rate.
@@ -84,6 +93,38 @@ export type CreateMemberOptions = {
   /** Threads authoring requires one (feature 010); null leaves it unchosen. */
   handle?: string | null
   displayName?: string
+  /**
+   * The Member's city (feature 050). Every member route answers 403 `city-required`
+   * until one exists, so a test member has one by default; pass `null` to be the
+   * Member who has not chosen yet (the gate, the picker and the first-selection
+   * tests). Never loosen the gate to keep a fixture working.
+   */
+  city?: string | null
+  /**
+   * When the city was chosen, for a test that swaps. A choice made now uses this
+   * UTC month's one change, so a test that changes city passes a date in an
+   * earlier month, and the ledger row the trigger writes carries it too.
+   */
+  cityChosenAt?: Date
+}
+
+/** The city a test member lives in unless the test says otherwise. */
+export const DEFAULT_TEST_CITY = 'dubai-ae'
+
+/**
+ * Give a member their city the way the product does, through `member_cities`, so
+ * the ledger trigger writes the first-selection entry. Idempotent per member:
+ * a second call with another city is a swap and obeys the database's rules.
+ */
+export async function giveMemberCity(
+  pool: Pick<Pool, 'query'>, memberId: string, cityId: string = DEFAULT_TEST_CITY, chosenAt?: Date,
+) {
+  await pool.query(
+    `INSERT INTO member_cities (member_id, city_id, chosen_at)
+     VALUES ($1, $2, COALESCE($3::timestamptz, now()))
+     ON CONFLICT (member_id) DO UPDATE SET city_id = EXCLUDED.city_id`,
+    [memberId, cityId, chosenAt ?? null],
+  )
 }
 
 export async function createMember(pool: Pool, {
@@ -98,6 +139,8 @@ export async function createMember(pool: Pool, {
   permissions = {},
   displayName = 'Test Member',
   handle = null,
+  city = DEFAULT_TEST_CITY,
+  cityChosenAt,
 }: CreateMemberOptions = {}) {
   const hash = passwordHash !== undefined ? passwordHash : await hashPassword(password)
   const { rows } = await pool.query(
@@ -112,6 +155,7 @@ export async function createMember(pool: Pool, {
       JSON.stringify(permissions), displayName, handle,
     ],
   )
+  if (city !== null) await giveMemberCity(pool, String(rows[0].id), city, cityChosenAt)
   return { ...rows[0], password }
 }
 

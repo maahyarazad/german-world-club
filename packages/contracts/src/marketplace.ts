@@ -10,6 +10,7 @@
  */
 
 import type { MediaItem } from './media.ts'
+import type { CityRef } from './cities.ts'
 
 // ---------------------------------------------------------------------------
 // Enumerations the server branches on
@@ -301,6 +302,12 @@ export type Listing = {
   publishedAt?: string | null
   /** Null means unlimited — a choice, not a missing value (FR-028). */
   expiresAt?: string | null
+  /**
+   * The city it was published in (feature 050): its owner's city when it went live, set by the
+   * server. `null` only for a draft that has never been published, and for a listing that
+   * pre-dates the feature, which only its owner is shown.
+   */
+  city: CityRef | null
 }
 
 export type CreateListingRequest = {
@@ -364,6 +371,8 @@ export type OwnListingSummary = OwnerFlags & {
   publishedAt?: string | null
   expiresAt?: string | null
   stateChangedAt: string
+  /** Kept for life: a listing you posted in another city still says so. `null` for a draft. */
+  city: CityRef | null
 }
 
 /**
@@ -388,6 +397,8 @@ export type StaffListingQuery = {
   ownerId?: string
   /** A case-insensitive piece of the title. */
   q?: string
+  /** Narrow to one city (feature 050). Staff are never limited to one. */
+  cityId?: string
   cursor?: string
   /** Defaults to 25 and is bounded at 50 in the handler. */
   limit?: number
@@ -408,6 +419,8 @@ export type StaffListingRow = {
   expiresAt: string | null
   stateChangedAt: string
   openReports: number
+  /** `null` for a draft and for a listing that pre-dates the feature. */
+  city: CityRef | null
 }
 
 export type StaffListingPage = {

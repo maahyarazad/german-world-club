@@ -124,6 +124,22 @@ describe('My listings', () => {
     expect(screen.getByText(t.memberMarketplace.states.hidden)).toBeInTheDocument()
   })
 
+  it('opens straight on the Member\'s own listings from `?view=mine` (the city section\'s "Manage my listings", feature 050)', async () => {
+    const { extraRoutes } = routes({ mine: [summary({ id: 'l1', title: 'Live bicycle', state: 'active' })] })
+    mockCapabilityFetch(poster(), { extraRoutes })
+    renderConsole(<ConsoleRoutes />, { route: '/konsole/mitglied?view=mine' })
+    // No click on "My listings": the page opened there.
+    expect(await screen.findByText('Live bicycle')).toBeInTheDocument()
+  })
+
+  it('opens on browse without it (the counter-assertion for the deep link)', async () => {
+    const { extraRoutes } = routes({ mine: [summary({ id: 'l1', title: 'Live bicycle', state: 'active' })] })
+    mockCapabilityFetch(poster(), { extraRoutes })
+    renderConsole(<ConsoleRoutes />, { route: '/konsole/mitglied' })
+    expect(await screen.findByRole('button', { name: t.memberMarketplace.myListings })).toBeInTheDocument()
+    expect(screen.queryByText('Live bicycle')).not.toBeInTheDocument()
+  })
+
   it('says the list could not be loaded instead of claiming it is empty', async () => {
     const { extraRoutes } = routes({ mineFails: true })
     mockCapabilityFetch(poster(), { extraRoutes })

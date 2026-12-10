@@ -57,6 +57,10 @@ export default function MyOffers() {
             {t.merchant.offers.kinds[offer.benefit.kind]} · {formatDate(offer.validFrom)} – {formatDate(offer.validUntil)}
           </ThemedText>
           <ThemedText type="small">{t.merchant.offers.states[offer.state]}</ThemedText>
+          {/* Every city, so an offer in several is not mistaken for one. Names, never ids. */}
+          {offer.cities.length > 0 ? (
+            <ThemedText type="small" themeColor="textSecondary">{offer.cities.map((c) => c.name).join(' · ')}</ThemedText>
+          ) : null}
           <View style={styles.gapTwo}>
             <Button label={t.merchant.offers.edit} variant="secondary" onPress={() => router.push({ pathname: '/my-offer/[id]' as never, params: { id: offer.id } })} />
             {(offer.state === 'draft' || offer.state === 'withdrawn') ? (

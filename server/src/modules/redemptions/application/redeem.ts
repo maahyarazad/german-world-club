@@ -4,7 +4,7 @@ import type { RedeemerKind, Redemption } from '@gwc/contracts/redemptions'
 import { withTransaction } from '../../../db/query.ts'
 import { forbidden } from '../../../authz/require-permission.ts'
 import { loadMediaItems } from '../../media/application/media-items.ts'
-import { VISIBLE_OFFER, OFFER_JOINS, LEAD_OFFER_ASSET } from '../../offers/application/offer.ts'
+import { VISIBLE_OFFER, OFFER_JOINS, LEAD_OFFER_ASSET, OFFER_CITIES, offerCityPredicate } from '../../offers/application/offer.ts'
 import type { GwcApp } from '../../../app.ts'
 
 type Queryable = { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> }
@@ -48,7 +48,8 @@ const REPLAY_SQL = `
 async function view(db: Queryable, row: { id: unknown; reference: unknown; redeemed_at: unknown; offer_id: unknown }): Promise<Redemption> {
   const { rows } = await db.query(
     `SELECT o.id, o.title, op.display_name,
-            ${LEAD_OFFER_ASSET} AS lead_asset_id
+            ${LEAD_OFFER_ASSET} AS lead_asset_id,
+            ${OFFER_CITIES}
        FROM offers o
        LEFT JOIN organisation_profiles op ON op.organisation_id = o.organisation_id
       WHERE o.id = $1`,
@@ -65,6 +66,7 @@ async function view(db: Queryable, row: { id: unknown; reference: unknown; redee
     offerTitle: String(offer?.title ?? ''),
     merchantName: offer?.display_name ?? null,
     thumbnailUrl: thumb,
+    cities: offer?.cities ?? [],
   }
 }
 
@@ -90,14 +92,18 @@ export async function redeemOffer(
       // The row lock: everything below is decided while nobody else can change
       // the offer. `VISIBLE_OFFER` is re-applied here, so an offer withdrawn, or
       // a store switched off, a moment ago is refused now.
+      // A Member can redeem only an offer in their own city (feature 050), decided here under the
+      // same lock as everything else, so an offer that left their city a moment ago is refused now.
+      const lockParams: unknown[] = [offerId]
+      const inCity = offerCityPredicate(redeemer, undefined, lockParams)
       const { rows } = await client.query(
         `SELECT o.id, o.organisation_id, o.category_id, o.remaining, o.per_person_limit,
                 o.regular_price_cents, o.member_price_cents
            FROM offers o
            ${OFFER_JOINS}
-          WHERE o.id = $1 AND ${VISIBLE_OFFER}
+          WHERE o.id = $1 AND ${VISIBLE_OFFER}${inCity ? ' AND ' + inCity : ''}
           FOR UPDATE OF o`,
-        [offerId],
+        lockParams,
       )
       // Indistinguishable from an unknown id: expired, withdrawn, not yet valid,
       // a deactivated store and a nonexistent offer all answer the same way.

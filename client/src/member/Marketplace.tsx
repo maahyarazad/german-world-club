@@ -6,7 +6,7 @@ import { SEARCH_MIN_LENGTH } from '@gwc/contracts/search'
 import type {
   CategoryDef, FieldDef, VehicleFeature, Listing, ListingPage, TermsResponse, OwnListing,
 } from '@gwc/contracts/marketplace'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import OfferPicture from '../offers/OfferPicture'
 import { leadMedia, LISTING_ROW_PICTURE } from './listing-media'
 import { smallestUrl } from './threads/MediaGrid'
@@ -23,7 +23,9 @@ import StatusPill from '../components/ui/StatusPill'
 import ListingRequest from './ListingRequest'
 import MyListings from './MyListings'
 import { useLocale, useTranslations } from '../i18n/index'
-import { formatDate } from '../lib/format'
+import { formatDate, fill } from '../lib/format'
+import CityBadge from '../components/CityBadge'
+import { useOwnCity } from './city-context'
 import { useReveal } from '../lib/useReveal'
 import { useDebouncedValue } from '../lib/useDebouncedValue'
 import SearchField from '../components/ui/SearchField'
@@ -141,6 +143,7 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
   onPosted: (result: { complete: boolean }) => void
 }) {
   const t = useTranslations()
+  const ownCity = useOwnCity()
   const [category, setCategory] = useState<string>(categories[0]?.category ?? '')
   const [mode, setMode] = useState<string>('offer')
   const [title, setTitle] = useState('')
@@ -608,6 +611,13 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
       {/* The Publish checkbox (feature 037). It starts ticked on a new listing; on an
           edit it shows the listing's own state. Display only: the server decides
           whether publishing is allowed and refuses a disabled listing. */}
+      {/* Where a published listing will appear (feature 050): the owner's current city, shown and
+          never chosen. A draft has no city until it is published, so nothing is shown for one. */}
+      {!editing && publish && ownCity && (
+        <p className="text-[12px] font-medium text-text-muted">
+          {fill(t.city.postingIn, { city: `${ownCity.name}, ${ownCity.countryName}` })}
+        </p>
+      )}
       <label className="flex items-start gap-2 text-[13px] text-text">
         <input
           type="checkbox"
@@ -651,6 +661,8 @@ function ComposeListing({ categories, vehicleFeatures, loadFailed, onPosted, edi
 
 export function Marketplace() {
   const t = useTranslations()
+  // The browse list is the Member's own city's (feature 050): an empty one names it.
+  const browseCity = useOwnCity()
   const { locale } = useLocale()
   const { snapshot } = useCapabilities()
 
@@ -677,7 +689,10 @@ export function Marketplace() {
   const [posted, setPosted] = useState(false)
   // Feature 037: the member's own listings, and which one is open for editing.
   // `editId` set means the drawer edits that listing; null means a new one.
-  const [view, setView] = useState<'browse' | 'mine'>('browse')
+  // `?view=mine` opens on the Member's own listings: the city section's "Manage my listings" lands here
+  // (feature 050), because closing the active ones is what unblocks a city change.
+  const [params] = useSearchParams()
+  const [view, setView] = useState<'browse' | 'mine'>(params.get('view') === 'mine' ? 'mine' : 'browse')
   const [editId, setEditId] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [mineKey, setMineKey] = useState(0)
@@ -858,7 +873,7 @@ export function Marketplace() {
 
 
         {listings === null ? <PageLoader size="md" className="min-h-0 py-6" /> : listings.length === 0 ? (
-          <p className="py-6 text-center text-[13px] text-text-muted">{q ? t.memberMarketplace.search.noResults : t.memberMarketplace.empty}</p>
+          <p className="py-6 text-center text-[13px] text-text-muted">{q ? t.memberMarketplace.search.noResults : browseCity ? fill(t.city.empty, { city: browseCity.name }) : t.memberMarketplace.empty}</p>
         ) : (
           <ul className="flex flex-col gap-3">
             {listings.map((listing) => (
@@ -873,6 +888,7 @@ export function Marketplace() {
                     {t.memberMarketplace.modes[listing.mode] ?? listing.mode}
                   </StatusPill>
                 </div>
+                {listing.city && <CityBadge cities={[listing.city]} className="mt-1" />}
                 {/* Between the title and the description, in the offers' 16:9 frame; a listing
                     with no photo (or one that fails to load) shows the offers' fallback picture. */}
                 <OfferPicture item={leadMedia(listing)} maxWidth={480} className={`my-3 ${LISTING_ROW_PICTURE}`} />

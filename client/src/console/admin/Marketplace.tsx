@@ -11,6 +11,9 @@ import Button from '../../components/ui/Button'
 import Callout from '../../components/ui/Callout'
 import { useLocale, useTranslations } from '../../i18n/index'
 import { formatDateTime } from '../../lib/format'
+import CityBadge from '../../components/CityBadge'
+import CityFilter from '../../components/CityFilter'
+import type { CityRef } from '@gwc/contracts/cities'
 import PageLoader from '../../components/ui/PageLoader'
 import MarketplaceListings from './MarketplaceListings'
 
@@ -42,6 +45,8 @@ type Report = {
   createdAt: string
   listingTitle: string
   listingState: string
+  /** The city the reported listing was published in (feature 050); null for a draft or an older listing. */
+  listingCity: CityRef | null
 }
 
 const REPORT_TONE = { open: 'pending', upheld: 'danger', dismissed: 'neutral' } as const
@@ -63,15 +68,17 @@ function ModerationQueue() {
   const [pending, setPending] = useState<PendingAction | null>(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  // Staff are never limited to a city and may narrow the queue to one (feature 050).
+  const [city, setCity] = useState('')
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const body = (await get('/admin/marketplace/reports', { signal })) as { items: Report[] }
+      const body = (await get(`/admin/marketplace/reports${city ? `?cityId=${encodeURIComponent(city)}` : ''}`, { signal })) as { items: Report[] }
       setReports(body.items)
     } catch (err) {
       console.error('ModerationQueue.load', err instanceof ApiError ? err.problem : err)
     }
-  }, [])
+  }, [city])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -122,6 +129,7 @@ function ModerationQueue() {
       header: t.marketplaceModeration.listingState,
       render: (r) => <StatusPill tone={LISTING_TONE[r.listingState] ?? 'neutral'}>{r.listingState}</StatusPill>,
     },
+    { key: 'city', header: t.city.filter.label, render: (r) => (r.listingCity ? <CityBadge cities={[r.listingCity]} /> : '—') },
     { key: 'reason', header: t.marketplaceModeration.reason },
     {
       key: 'state',
@@ -159,6 +167,7 @@ function ModerationQueue() {
   return (
     <div className="flex flex-col gap-6">
       <Card title={t.marketplaceModeration.queue}>
+        <CityFilter audience="staff" value={city} onChange={(next) => { setReports(null); setCity(next) }} className="mb-4 max-w-xs" />
         {reports === null
           ? <PageLoader size="md" className="min-h-0 py-6" />
           : <DataTable columns={columns} rows={reports} empty={t.marketplaceModeration.empty} />}

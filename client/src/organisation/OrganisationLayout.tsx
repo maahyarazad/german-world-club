@@ -26,6 +26,7 @@ export function OrganisationLayout({ kind }: { kind: 'merchant' | 'partner' }) {
       ? [
         { to: `${home}/shop`, label: t.merchantStore.tabLabel },
         { to: `${home}/angebote`, label: t.merchantOffers.tabLabel },
+        { to: `${home}/staedte`, label: t.merchantCities.tabLabel },
         { to: `${home}/bericht`, label: t.redemptionReport.tabLabel },
       ]
       : []),

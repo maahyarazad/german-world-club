@@ -123,6 +123,18 @@ export const SEEDED = Object.freeze([
   // they may not even be written once their parent is complete.
   'member_profiling_kids',
   'member_profiling_partner',
+
+  // --- City subscription (feature 050) ---------------------------------------
+  // `cities` is reference data inserted by migration 051, like gwc_cities: the
+  // seeder adds nothing to it, but the manifest must name every table. The four
+  // below are domain state, filled by src/seed/{members,threads,marketplace,
+  // offers,organisations}.ts under the history rule (a standing only where a
+  // seeded fact implies it). They hold no credential.
+  'cities',
+  'member_cities',
+  'organisation_cities',
+  'organisation_user_cities',
+  'offer_cities',
 ])
 
 /**
@@ -138,6 +150,10 @@ export const SEEDED = Object.freeze([
  */
 export const HISTORY = Object.freeze([
   'audit_log',
+  // Feature 050. Written by the member_cities trigger itself, never by the seeder
+  // directly: a seeded city implies exactly one first-selection entry, at the
+  // row's own `chosen_at`.
+  'member_city_changes',
   'job_runs',
   'counters',
   // Feature 011: renamed from push_campaigns / push_campaign_recipients. The

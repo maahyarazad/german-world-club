@@ -22,6 +22,8 @@ import { Spacing } from '@/constants/theme';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePaged } from '@/hooks/use-paged';
 import { useTranslations } from '@/i18n';
+import { CityBadge } from '@/components/city-badge';
+import { useOwnCity } from '@/hooks/use-own-city';
 import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
 
 /**
@@ -48,8 +50,11 @@ function useBenefit() {
 
 export function ClubOffersList({ kind, detailPath, redemptionsPath }: { kind: ClubOffersKind; detailPath: string; redemptionsPath: string }) {
   const themed = useThemedStyles(makeStyles);
-  const { t, formatDate, locale } = useTranslations();
+  const { t, format, formatDate, locale } = useTranslations();
   const benefit = useBenefit();
+  // A Member's list is their own city's (feature 050), so an empty one names it; the other account
+  // kinds are not limited to a city and keep the plain message.
+  const ownCity = useOwnCity();
   const [api] = useState(() => clubOffersApi(kind));
   const [categories, setCategories] = useState<BrowseCategory[]>([]);
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -95,7 +100,7 @@ export function ClubOffersList({ kind, detailPath, redemptionsPath }: { kind: Cl
         // The loader while the page has not heard back; the empty message only once it has.
         list.loading ? <Loading /> : (
           <ThemedText themeColor="textSecondary" style={styles.paddingFourTextCenter}>
-            {q ? t.clubOffers.search.noResults : t.clubOffers.empty}
+            {q ? t.clubOffers.search.noResults : kind === 'member' && ownCity ? format(t.city.empty, { city: ownCity.name }) : t.clubOffers.empty}
           </ThemedText>
         )
       }
@@ -106,6 +111,7 @@ export function ClubOffersList({ kind, detailPath, redemptionsPath }: { kind: Cl
             <OfferPicture item={item.thumbnail} recyclingKey={item.id} />
             <ThemedText type="smallBold">{item.title}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">{item.merchant.displayName}</ThemedText>
+            <CityBadge cities={item.cities} />
             <ThemedText>{benefit(item.benefit, item.currency)}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">{t.clubOffers.validUntil.replace('{date}', formatDate(item.validUntil))}</ThemedText>
             {item.soldOut ? <ThemedText type="smallBold" themeColor="textSecondary">{t.clubOffers.soldOut}</ThemedText> : null}
@@ -175,6 +181,7 @@ export function ClubOfferDetail({ kind, id, storePath }: { kind: ClubOffersKind;
     <FormScreen title={offer.title} subtitle={offer.merchant.displayName}>
       {/* As wide as the cards below it, 16:9, swipeable; the club's fallback when the offer has no media (feature 042). */}
       <OfferGallery media={offer.media} />
+      <CityBadge cities={offer.cities} />
       <Card>
         <ThemedText type="subtitle">{benefit(offer.benefit, offer.currency)}</ThemedText>
         {offer.regularPriceCents !== null ? <ThemedText themeColor="textSecondary">{money(offer.regularPriceCents)}</ThemedText> : null}
@@ -231,6 +238,8 @@ export function ClubRedemptions({ kind }: { kind: ClubOffersKind }) {
           <Card>
             <ThemedText type="smallBold">{item.offerTitle}</ThemedText>
             {item.merchantName ? <ThemedText type="small" themeColor="textSecondary">{item.merchantName}</ThemedText> : null}
+            {/* The offer's cities (feature 050): history is the person's own and is never filtered by city. */}
+            <CityBadge cities={item.cities} />
             <ThemedText type="small" themeColor="textSecondary">{format(t.clubOffers.redeemedOn, { date: formatDate(item.redeemedAt, true) })}</ThemedText>
             <ThemedText type="subtitle">{item.reference}</ThemedText>
           </Card>

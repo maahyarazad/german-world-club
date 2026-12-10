@@ -149,6 +149,13 @@ describe('the merchant store', () => {
   })
 })
 
+// Feature 050: an offer is always in a city, and the editor lists the organisation's authorised ones.
+const DUBAI = { id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }
+const cityRoutes = {
+  '/merchant/cities': () => json({ cities: [{ city: DUBAI, status: 'authorised', requestedAt: '2026-11-01T10:00:00.000Z', decidedAt: '2026-11-02T10:00:00.000Z', activeOfferCount: 0, assignedManagerIds: [] }] }),
+  '/merchant/city-catalogue': () => json({ cities: [{ ...DUBAI, countryCode: 'AE', region: 'middle-east', sortOrder: 146 }] }),
+}
+
 describe('the offer editor', () => {
   const merchantSnapshot = () => ({
     kind: 'merchant', id: '00000000-0000-4000-8000-000000000001', displayName: 'Meryem Menne',
@@ -164,12 +171,13 @@ describe('the offer editor', () => {
     categoryId: category.id, benefit: { kind: 'freebie', value: null }, regularPriceCents: null, memberPriceCents: null,
     currency: 'EUR', validFrom: '2026-12-01T10:00:00.000Z', validUntil: '2027-01-01T10:00:00.000Z',
     conditions: null, remaining: null, perPersonLimit: 1, sortPosition: 0, publishedAt: null, media: [],
-    version: '2026-11-23T10:00:00.000000Z',
+    cities: [DUBAI], canEdit: true, version: '2026-11-23T10:00:00.000000Z',
   }
 
   function open(route: string, write: RouteHandler) {
     mockCapabilityFetch(merchantSnapshot(), {
       extraRoutes: {
+        ...cityRoutes,
         '/merchant/categories': () => json({ items: [category] }),
         '/merchant/offers': (options) => (isWrite(options) ? write(options) : json({ items: [offer] })),
         [`/merchant/offers/${offer.id}`]: write,
@@ -202,6 +210,7 @@ describe('the offer editor', () => {
     fireEvent.change(screen.getAllByRole('combobox')[0]!, { target: { value: category.id } })
     fireEvent.change(screen.getByLabelText(t.merchantOffers.validFrom), { target: { value: '2026-12-01T10:00' } })
     fireEvent.change(screen.getByLabelText(t.merchantOffers.validUntil), { target: { value: '2027-01-01T10:00' } })
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Dubai/ }))
 
     fireEvent.click(screen.getByRole('button', { name: t.merchantOffers.save }))
     // The editor for the offer that now exists, with no "Saved." on it.
@@ -229,7 +238,7 @@ describe('a refusal in the same place (US3)', () => {
     categoryId: category.id, benefit: { kind: 'freebie', value: null }, regularPriceCents: null, memberPriceCents: null,
     currency: 'EUR', validFrom: '2026-12-01T10:00:00.000Z', validUntil: '2027-01-01T10:00:00.000Z',
     conditions: null, remaining: null, perPersonLimit: 1, sortPosition: 0, publishedAt: null, media: [],
-    version: '2026-11-23T10:00:00.000000Z',
+    cities: [DUBAI], canEdit: true, version: '2026-11-23T10:00:00.000000Z',
   }
   const store = {
     id: '00000000-0000-4000-8000-0000000000aa', displayName: 'Café Test', logo: null, description: 'Gutes Essen',
@@ -258,6 +267,7 @@ describe('a refusal in the same place (US3)', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mockCapabilityFetch(merchantSnapshot(), {
       extraRoutes: {
+        ...cityRoutes,
         '/merchant/categories': () => json({ items: [category] }),
         '/merchant/offers': () => json({ items: [offer] }),
         [`/merchant/offers/${offer.id}`]: () => problem('conflict', 409),

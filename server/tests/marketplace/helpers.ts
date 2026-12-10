@@ -69,10 +69,15 @@ export async function seedListing(pool: Pool, seed: ListingSeed): Promise<string
     await client.query('BEGIN')
     if (legacy) await client.query('SET LOCAL session_replication_role = replica')
     ;({ rows } = await client.query(
+    // Feature 050: a listing that is not a draft carries its owner's city (a draft
+    // takes it when it is published). The owner must have one, which `createMember`
+    // gives every test member unless it asks for none.
     `INSERT INTO marketplace_listings
        (owner_id, category, mode, title, body, state, terms_version,
-        published_at, expires_at, state_changed_at, hidden_from_state)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $9::boolean THEN now() END, $8, now(), $10)
+        published_at, expires_at, state_changed_at, hidden_from_state, city_id)
+     VALUES ($1, $2, $3, $4, $5, $6::marketplace_state, $7, CASE WHEN $9::boolean THEN now() END, $8, now(), $10,
+             CASE WHEN $6::text = 'draft' THEN NULL
+                  ELSE (SELECT city_id FROM member_cities WHERE member_id = $1) END)
      RETURNING id`,
     [ownerId, category, mode, title,
      'A body comfortably longer than the ten-character minimum.', state, TERMS, expiresAt,

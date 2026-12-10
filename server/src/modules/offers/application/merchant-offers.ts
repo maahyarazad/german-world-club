@@ -6,10 +6,15 @@ import { forbidden } from '../../../authz/require-permission.ts'
 import { auditInTransaction } from '../../../ops/audit.ts'
 import { loadMediaItems } from '../../media/application/media-items.ts'
 import { requireStoreId } from '../../stores/application/store.ts'
+import {
+  checkOfferCities, offerCityIds, replaceOfferCities, assertMayChange, editableOffers,
+} from '../../merchant-cities/application/authoring.ts'
+import { OFFER_CITIES } from './offer.ts'
 import type { GwcApp } from '../../../app.ts'
 
 type Queryable = { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> }
-type Actor = { id: string; kind: 'merchant'; requestId: string }
+// `role` is the account's role in its organisation, which decides which cities it may author for (feature 050).
+type Actor = { id: string; kind: 'merchant'; requestId: string; role: string }
 
 /**
  * A merchant's own offers (feature 035).
@@ -30,6 +35,7 @@ const OFFER_COLUMNS = `
   o.id, o.state, o.title, o.description, o.category_id, o.benefit_kind, o.benefit_value,
   o.regular_price_cents, o.member_price_cents, o.currency, o.valid_from, o.valid_until,
   o.conditions, o.remaining, o.per_person_limit, o.sort_position, o.published_at,
+  ${OFFER_CITIES},
   ${versionSql('o')} AS version`
 
 const iso = (value: unknown) => (value === null || value === undefined ? null : new Date(value as string).toISOString())
@@ -53,7 +59,7 @@ async function mediaFor(db: Queryable, offerIds: readonly string[]) {
   return byOffer
 }
 
-function toOffer(row: Record<string, any>, media: unknown[]): MerchantOffer {
+function toOffer(row: Record<string, any>, media: unknown[], canEdit: boolean): MerchantOffer {
   return {
     id: String(row.id),
     state: row.state,
@@ -76,28 +82,36 @@ function toOffer(row: Record<string, any>, media: unknown[]): MerchantOffer {
     sortPosition: Number(row.sort_position),
     publishedAt: iso(row.published_at),
     media: media as MerchantOffer['media'],
+    cities: row.cities ?? [],
+    canEdit,
     version: String(row.version),
   }
 }
 
-export async function listOwnOffers(app: GwcApp, { organisationId }: { organisationId: string }) {
+export async function listOwnOffers(app: GwcApp, { organisationId, actor }: { organisationId: string; actor: Pick<Actor, 'id' | 'role'> }) {
   const { rows } = await app.pg.query(
     `SELECT ${OFFER_COLUMNS} FROM offers o WHERE o.organisation_id = $1
       ORDER BY o.sort_position, o.created_at, o.id`,
     [organisationId],
   )
-  const media = await mediaFor(app.pg, rows.map((r) => String(r.id)))
-  return { items: rows.map((r) => toOffer(r, media.get(String(r.id)) ?? [])) }
+  const ids = rows.map((r) => String(r.id))
+  const media = await mediaFor(app.pg, ids)
+  const editable = await editableOffers(app.pg, organisationId, actor, ids)
+  return { items: rows.map((r) => toOffer(r, media.get(String(r.id)) ?? [], editable.has(String(r.id)))) }
 }
 
 /** One of the organisation's own offers, or null. Another organisation's is null too. */
-export async function loadOwnOffer(db: Queryable, { organisationId, offerId }: { organisationId: string; offerId: string }) {
+export async function loadOwnOffer(
+  db: Queryable,
+  { organisationId, offerId, actor }: { organisationId: string; offerId: string; actor: Pick<Actor, 'id' | 'role'> },
+) {
   const { rows } = await db.query(
     `SELECT ${OFFER_COLUMNS} FROM offers o WHERE o.id = $1 AND o.organisation_id = $2`, [offerId, organisationId],
   )
   if (rows.length === 0) return null
   const media = await mediaFor(db, [offerId])
-  return toOffer(rows[0], media.get(offerId) ?? [])
+  const editable = await editableOffers(db, organisationId, actor, [offerId])
+  return toOffer(rows[0], media.get(offerId) ?? [], editable.has(offerId))
 }
 
 const invalid = (detail: string) => forbidden(PROBLEMS.VALIDATION_FAILED, detail)
@@ -164,6 +178,8 @@ export async function createOffer(
       perPersonLimit: body.perPersonLimit === undefined ? 1 : body.perPersonLimit,
     }
     checkCandidate(candidate)
+    // The cities are checked with the other refusals, before the first write.
+    await checkOfferCities(client, organisationId, body.cityIds, actor)
 
     let offerId: string
     try {
@@ -179,6 +195,7 @@ export async function createOffer(
           candidate.remaining, candidate.perPersonLimit],
       )
       offerId = String(rows[0].id)
+      await replaceOfferCities(client, offerId, organisationId, body.cityIds)
     } catch (error) {
       refuse(error)
     }
@@ -187,7 +204,7 @@ export async function createOffer(
       actorId: actor.id, actorKind: actor.kind, targetType: 'offer', targetId: offerId,
       detail: { offerChange: { after: { state: 'draft' } } },
     })
-    return (await loadOwnOffer(client, { organisationId, offerId }))!
+    return (await loadOwnOffer(client, { organisationId, offerId, actor }))!
   })
 }
 
@@ -229,6 +246,12 @@ export async function updateOffer(
     // Only a CHANGED category must be one merchants may still choose: an offer
     // under a category staff have since hidden stays editable.
     if (candidate.categoryId !== String(current.category_id)) await requireChoosableCategory(client, candidate.categoryId)
+    // A new set replaces the old one, and is checked like a new offer's. An edit that leaves the
+    // cities alone is not re-judged for authorisation (a city removed since is the removal's business,
+    // and publish looks again), but a Manager or Staff account still has to be allowed to touch the
+    // offer where it already is.
+    if (body.cityIds !== undefined) await checkOfferCities(client, organisationId, body.cityIds, actor)
+    await assertMayChange(client, organisationId, offerId, actor)
 
     try {
       await client.query(
@@ -242,6 +265,7 @@ export async function updateOffer(
           candidate.validFrom, candidate.validUntil, candidate.conditions, candidate.remaining,
           candidate.perPersonLimit],
       )
+      if (body.cityIds !== undefined) await replaceOfferCities(client, offerId, organisationId, body.cityIds)
     } catch (error) {
       refuse(error)
     }
@@ -250,7 +274,7 @@ export async function updateOffer(
       actorId: actor.id, actorKind: actor.kind, targetType: 'offer', targetId: offerId,
       detail: { offerChange: { changed: Object.keys(body).filter((k) => k !== 'version') } },
     })
-    return (await loadOwnOffer(client, { organisationId, offerId }))!
+    return (await loadOwnOffer(client, { organisationId, offerId, actor }))!
   })
 }
 
@@ -277,7 +301,7 @@ export async function publishOffer(
     )
     if (rows.length === 0) throw forbidden(PROBLEMS.NOT_FOUND, 'No such offer.')
     const { state, valid_until: validUntil } = rows[0]
-    if (state === 'published') return (await loadOwnOffer(client, { organisationId, offerId }))!
+    if (state === 'published') return (await loadOwnOffer(client, { organisationId, offerId, actor }))!
     if (state !== 'draft' && state !== 'withdrawn') {
       throw forbidden(PROBLEMS.CONFLICT, 'Only a draft or a withdrawn offer can be published.')
     }
@@ -292,6 +316,10 @@ export async function publishOffer(
       throw forbidden(PROBLEMS.PROFILE_INCOMPLETE, 'Set the public name of your business before publishing an offer.')
     }
     if (new Date(validUntil) <= new Date()) throw invalid('The offer has already ended.')
+    // Never without a city, and only in cities the organisation is still authorised for: one may
+    // have been removed since the draft was saved. The database refuses it at commit as well.
+    await assertMayChange(client, organisationId, offerId, actor)
+    await checkOfferCities(client, organisationId, await offerCityIds(client, offerId), actor)
 
     await client.query(
       `UPDATE offers SET state = 'published', published_at = COALESCE(published_at, now()) WHERE id = $1`, [offerId],
@@ -301,7 +329,7 @@ export async function publishOffer(
       actorId: actor.id, actorKind: actor.kind, targetType: 'offer', targetId: offerId,
       detail: { offerChange: { before: { state }, after: { state: 'published' } } },
     })
-    return (await loadOwnOffer(client, { organisationId, offerId }))!
+    return (await loadOwnOffer(client, { organisationId, offerId, actor }))!
   })
 }
 
@@ -316,7 +344,8 @@ export async function withdrawOffer(
     )
     if (rows.length === 0) throw forbidden(PROBLEMS.NOT_FOUND, 'No such offer.')
     const state = rows[0].state
-    if (state === 'withdrawn') return (await loadOwnOffer(client, { organisationId, offerId }))!
+    await assertMayChange(client, organisationId, offerId, actor)
+    if (state === 'withdrawn') return (await loadOwnOffer(client, { organisationId, offerId, actor }))!
     if (state !== 'published') throw forbidden(PROBLEMS.CONFLICT, 'Only a published offer can be withdrawn.')
 
     await client.query(`UPDATE offers SET state = 'withdrawn' WHERE id = $1`, [offerId])
@@ -325,14 +354,20 @@ export async function withdrawOffer(
       actorId: actor.id, actorKind: actor.kind, targetType: 'offer', targetId: offerId,
       detail: { offerChange: { before: { state }, after: { state: 'withdrawn' } } },
     })
-    return (await loadOwnOffer(client, { organisationId, offerId }))!
+    return (await loadOwnOffer(client, { organisationId, offerId, actor }))!
   })
 }
 
 /** The merchant's own display order. Every id must be theirs, or none is touched. */
+/**
+ * The order an organisation lists its offers in. A presentation order across the whole catalogue, not a change
+ * to any offer's content or cities, so it is not limited to an account's assigned cities (feature 050): a
+ * Manager's reorder moves positions, nothing they could not already see. `canEdit` on the answer still says
+ * which of them that account may change.
+ */
 export async function setOfferOrder(
   app: GwcApp,
-  { organisationId, ids }: { organisationId: string; ids: readonly string[] },
+  { organisationId, ids, actor }: { organisationId: string; ids: readonly string[]; actor: Pick<Actor, 'id' | 'role'> },
 ) {
   return withTransaction(app.pg, async (client) => {
     const { rows } = await client.query(
@@ -348,7 +383,9 @@ export async function setOfferOrder(
       `SELECT ${OFFER_COLUMNS} FROM offers o WHERE o.organisation_id = $1 ORDER BY o.sort_position, o.created_at, o.id`,
       [organisationId],
     )
-    const media = await mediaFor(client, fresh.map((r) => String(r.id)))
-    return { items: fresh.map((r) => toOffer(r, media.get(String(r.id)) ?? [])) }
+    const freshIds = fresh.map((r) => String(r.id))
+    const media = await mediaFor(client, freshIds)
+    const editable = await editableOffers(client, organisationId, actor, freshIds)
+    return { items: fresh.map((r) => toOffer(r, media.get(String(r.id)) ?? [], editable.has(String(r.id)))) }
   })
 }

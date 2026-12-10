@@ -10,6 +10,7 @@ import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import { clubOffersApi, OFFERS_LIST_SEGMENT } from './api'
 import type { OffersKind } from './api'
+import CityBadge from '../components/CityBadge'
 
 /**
  * What this account has redeemed (feature 035, FR-020): the offer, the merchant
@@ -58,6 +59,8 @@ export function Redemptions({ kind }: { kind: OffersKind }) {
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <h2 className="text-[16px] font-semibold text-text">{r.offerTitle}</h2>
                     {r.merchantName && <p className="text-[13px] text-text-muted">{r.merchantName}</p>}
+                    {/* The offer's cities (feature 050): history is the person's own and is never filtered by city. */}
+                    <CityBadge cities={r.cities} className="mt-1" />
                     <p className="text-[12px] text-text-muted">{t.clubOffers.redeemedOn.replace('{date}', formatDateTime(r.redeemedAt, locale))}</p>
                   </div>
                   <p className="text-[18px] font-semibold tracking-wide text-navy">{r.reference}</p>

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
-import { buildAuthApp, resetAuthTables } from '../helpers/auth.ts'
+import { buildAuthApp, resetAuthTables, createMember, bearerFor } from '../helpers/auth.ts'
 import { hasDatabase } from '../helpers/db.ts'
 import { patchListing, poster, seedListing, resetMarketplace } from './helpers.ts'
 import type { GwcApp } from '../../src/app.ts'
@@ -207,6 +207,59 @@ describe.skipIf(!hasDatabase)('a member manages their own listings', () => {
     it('never includes another member\'s listings', async () => {
       const mine = await app.inject({ method: 'GET', url: '/marketplace/mine', headers: stranger.headers })
       expect(mine.json().items.map((l: { id: string }) => l.id)).not.toContain(listingId)
+    })
+  })
+
+  // Feature 050 (US2). A city is a second reason a listing can be out of reach, and it must not
+  // become a way to tell whether an id is real: a listing of another city answers like an absent
+  // id, and the owner is unaffected by where they live now.
+  describe('across cities', () => {
+    // Created in Berlin, not moved there: a move in the month a Member chose their city is refused.
+    const otherCity = async () => {
+      const row = await createMember(app.pg, { city: 'berlin-de' })
+      const headers = await bearerFor(app, { accountId: row.id, accountKind: 'member' })
+      return { id: String(row.id), headers }
+    }
+
+    it('answers a stranger in another city about edit and state exactly like an absent id', async () => {
+      const far = await otherCity()
+      const editForeign = await patch(listingId, far.headers, { title: 'A valid new title' })
+      const editAbsent = await patch(absentId, far.headers, { title: 'A valid new title' })
+      expect(editForeign.statusCode).toBe(404)
+      expect(canonical(editForeign)).toEqual(canonical(editAbsent))
+      const stateForeign = await setState(listingId, far.headers, 'withdrawn')
+      const stateAbsent = await setState(absentId, far.headers, 'withdrawn')
+      expect(canonical(stateForeign)).toEqual(canonical(stateAbsent))
+      // And the listing is untouched, so the 404 was a refusal and not a silent success.
+      expect((await get(listingId, owner.headers)).json().state).toBe('active')
+    })
+
+    it('answers a stranger in another city about reading it exactly like an absent id', async () => {
+      const far = await otherCity()
+      const foreign = await get(listingId, far.headers)
+      const absent = await get(absentId, far.headers)
+      expect(foreign.statusCode).toBe(404)
+      expect(canonical(foreign)).toEqual(canonical(absent))
+      // Counter-assertion: a stranger in the listing's own city can still read it.
+      expect((await get(listingId, stranger.headers)).statusCode).toBe(200)
+    })
+
+    it('leaves an owner who has moved able to read and edit their own old listing, with its old label', async () => {
+      // A listing that is still active blocks a move (the database says so), so the owner closes it
+      // first, as a real Member must; the closed listing is what they are left holding.
+      const movedOwner = await createMember(app.pg, { city: 'dubai-ae', cityChosenAt: new Date(Date.now() - 62 * 86_400_000) })
+      const headers = await bearerFor(app, { accountId: movedOwner.id, accountKind: 'member' })
+      await app.pg.query('INSERT INTO marketplace_terms_acceptances (member_id, version) VALUES ($1, $2)', [movedOwner.id, 'v1'])
+      const old = await seedListing(app.pg, { ownerId: String(movedOwner.id), state: 'withdrawn' })
+      await app.pg.query(`UPDATE member_cities SET city_id = 'berlin-de' WHERE member_id = $1`, [movedOwner.id])
+
+      const mine = await app.inject({ method: 'GET', url: `/marketplace/mine/${old}`, headers })
+      expect(mine.statusCode).toBe(200)
+      expect(mine.json().city).toMatchObject({ id: 'dubai-ae' })
+      // A withdrawn listing is not editable (409), and that is the state rule, not the city: the same
+      // answer a Member who never moved would get.
+      const edit = await patch(old, headers, { title: 'Still mine' })
+      expect(edit.statusCode).toBe(409)
     })
   })
 })

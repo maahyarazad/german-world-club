@@ -17,6 +17,8 @@ import { Spacing } from '@/constants/theme';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePaged } from '@/hooks/use-paged';
 import { useTranslations } from '@/i18n';
+import { CityBadge } from '@/components/city-badge';
+import { useOwnCity } from '@/hooks/use-own-city';
 import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
 
 /**
@@ -26,7 +28,8 @@ import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
  */
 export default function Marketplace() {
   const themed = useThemedStyles(makeStyles);
-  const { t, formatDate } = useTranslations();
+  const { t, format, formatDate } = useTranslations();
+  const ownCity = useOwnCity();
   const [category, setCategory] = useState<MarketplaceCategory | ''>('');
   const [mode, setMode] = useState<MarketplaceMode | ''>('');
 
@@ -124,6 +127,7 @@ export default function Marketplace() {
                 <ThemedText type="smallBold" style={styles.flex1} numberOfLines={1}>{item.title}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">{t.marketplace.modes[item.mode]}</ThemedText>
               </View>
+              {item.city ? <CityBadge cities={[item.city]} /> : null}
               <ThemedText type="small" numberOfLines={2}>{item.body}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {[t.marketplace.categories[item.category], formatDate(item.createdAt), item.owner?.displayName]
@@ -139,7 +143,7 @@ export default function Marketplace() {
           refreshControl={<RefreshControl refreshing={listings.refreshing} onRefresh={() => listings.reload(true)} />}
           ListEmptyComponent={
             <ThemedText themeColor="textSecondary" style={styles.paddingFourTextCenter}>
-              {q ? t.marketplace.search.noResults : t.marketplace.empty}
+              {q ? t.marketplace.search.noResults : ownCity ? format(t.city.empty, { city: ownCity.name }) : t.marketplace.empty}
             </ThemedText>
           }
         />

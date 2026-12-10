@@ -1,6 +1,7 @@
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 import { MARKETPLACE_CATEGORIES, MARKETPLACE_MODES, MARKETPLACE_STATES } from '@gwc/contracts/marketplace'
+import { cityRefSchema, citySlugSchema } from '@gwc/contracts/cities'
 import { createMarketplaceStaffController } from './staff-controller.ts'
 import type { GwcApp } from '../../app.ts'
 
@@ -57,6 +58,8 @@ export default fp(
       expiresAt: z.union([z.string(), z.date(), z.null()]),
       stateChangedAt: z.union([z.string(), z.date()]),
       openReports: z.number(),
+      // Feature 050: the city it was published in; null for a draft and for a listing that pre-dates it.
+      city: cityRefSchema.nullable(),
     })
 
     const stateChangeResponseSchema = z.object({
@@ -74,7 +77,11 @@ export default fp(
         },
         onRequest: app.guard,
         schema: {
-          querystring: z.object({ state: z.enum(['open', 'upheld', 'dismissed']).optional() }),
+          querystring: z.object({
+            state: z.enum(['open', 'upheld', 'dismissed']).optional(),
+            // Feature 050: staff are never limited to a city, and may narrow to one.
+            cityId: citySlugSchema.optional(),
+          }),
           response: {
             200: z.object({
               items: z.array(z.object({
@@ -88,6 +95,7 @@ export default fp(
                 resolvedBy: z.union([z.string(), z.null()]),
                 listingTitle: z.string(),
                 listingState: z.string(),
+                listingCity: cityRefSchema.nullable(),
               })),
             }),
           },
@@ -114,6 +122,7 @@ export default fp(
             state: z.enum(MARKETPLACE_STATES).optional(),
             category: z.enum(MARKETPLACE_CATEGORIES).optional(),
             ownerId: z.string().uuid().optional(),
+            cityId: citySlugSchema.optional(),
             q: z.string().max(100).optional(),
             cursor: z.string().optional(),
             limit: z.unknown().optional(),

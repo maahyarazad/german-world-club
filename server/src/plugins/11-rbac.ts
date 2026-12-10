@@ -89,6 +89,12 @@ export function validateAuthConfig(auth) {
     // answering it, which only means anything for a member route.
     problems.push('profiling must be true and is only meaningful on a member route')
   }
+  if (auth.city !== undefined && (auth.audience !== 'member' || auth.city !== true)) {
+    // Same rule as onboarding and profiling: the city posture (feature 050) lifts the
+    // city-selected gate for a Member who is choosing one, which only means anything
+    // on a member route, and `false` is an omission spelled out.
+    problems.push('city must be true and is only meaningful on a member route')
+  }
   if (auth.audience !== 'staff' && auth.anyStaff !== undefined) {
     // A public route reachable by "any staff" is a contradiction; a member
     // route carrying it would read as staff-gated to anyone skimming.

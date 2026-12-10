@@ -23,16 +23,16 @@ const category = (n: number, slug: string, count: number) => ({ id: `00000000-00
 const item = (soldOut = false) => ({
   id: ID, title: 'Zwei Kaffee', benefit: { kind: 'percentage', value: 20 }, currency: 'EUR',
   validUntil: '2026-12-31T00:00:00.000Z', categoryId: category(1, 'restaurants', 1).id, soldOut, thumbnail: null,
-  merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
+  cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
 })
 const offer = {
   id: ID, title: 'Zwei Kaffee', description: 'Zwei zum Preis von einem', benefit: { kind: 'percentage', value: 20 },
   regularPriceCents: 1000, memberPriceCents: 800, currency: 'EUR', validFrom: '2026-11-01T00:00:00.000Z',
   validUntil: '2026-12-31T00:00:00.000Z', conditions: 'Nur montags', perPersonLimit: 1,
   category: { id: category(1, 'restaurants', 1).id, slug: 'restaurants', nameDe: 'Küche & Restaurants', nameEn: 'Cuisine' },
-  media: [], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
+  media: [], cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
 }
-const redemption = { id: '00000000-0000-4000-8000-0000000000b1', reference: 'GWC-ABCDE-FGHJK', redeemedAt: '2026-11-23T10:00:00.000Z', offerId: ID, offerTitle: 'Zwei Kaffee', merchantName: 'Café Test', thumbnailUrl: null }
+const redemption = { id: '00000000-0000-4000-8000-0000000000b1', reference: 'GWC-ABCDE-FGHJK', redeemedAt: '2026-11-23T10:00:00.000Z', offerId: ID, offerTitle: 'Zwei Kaffee', merchantName: 'Café Test', thumbnailUrl: null, cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }] }
 
 const base = {
   '/member/offers/categories': json({ items: [category(1, 'restaurants', 1), category(2, 'health', 0)] }),

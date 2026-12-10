@@ -39,6 +39,8 @@ const NOT_REVEALED: Record<string, string> = {
 const REVEALING_PAGES = [
   'member/profile/EditProfile.tsx',
   'member/Marketplace.tsx',
+  'member/profile/CitySection.tsx',
+  'organisation/Cities.tsx',
   'organisation/Profile.tsx',
   'organisation/Store.tsx',
   'organisation/OfferEditor.tsx',

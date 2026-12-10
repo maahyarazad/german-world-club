@@ -112,6 +112,20 @@ export async function seedThreads(pool: Pool, faker: Faker, _options: SeedOption
   }
 
   const active = members.filter((m) => m.status === 'active')
+
+  // ---- Cities (feature 050) ---------------------------------------------------
+  // A post carries its author's city, and a reply or a quote must share its parent's, so the
+  // demo conversations are written inside one city each. A Member with no city (the demo
+  // account left without one on purpose) cannot post, exactly as in the product; likes,
+  // reposts and mentions stay inside the post's city too, because nobody else could see it.
+  const { rows: cityRows } = await pool.query(
+    'SELECT member_id, city_id FROM member_cities WHERE member_id = ANY($1::uuid[])',
+    [active.map((m) => m.id)],
+  )
+  const cityOf = new Map(cityRows.map((r) => [String(r.member_id), String(r.city_id)]))
+  const posters = active.filter((m) => cityOf.has(String(m.id)))
+  const inCityOf = (memberId: unknown) =>
+    posters.filter((m) => cityOf.get(String(m.id)) === cityOf.get(String(memberId)))
   if (active.length < 3) return counts
 
   // ---- Organisation public profiles (US3/US4) ------------------------------
@@ -229,8 +243,9 @@ export async function seedThreads(pool: Pool, faker: Faker, _options: SeedOption
     try {
       await client.query('BEGIN')
       const { rows } = await client.query(
-        `INSERT INTO thread_posts (author_id, body, reply_to_id, root_id, quote_of_id, created_at, state_changed_at)
-         VALUES ($1, $2, $3, (SELECT coalesce(root_id, id) FROM thread_posts WHERE id = $3), $4, $5, $5)
+        `INSERT INTO thread_posts (author_id, body, reply_to_id, root_id, quote_of_id, created_at, state_changed_at, city_id)
+         VALUES ($1, $2, $3, (SELECT coalesce(root_id, id) FROM thread_posts WHERE id = $3), $4, $5, $5,
+                 (SELECT city_id FROM member_cities WHERE member_id = $1))
          RETURNING id`,
         [author.id, text, replyTo?.id ?? null, quoteOf?.id ?? null, at],
       )
@@ -260,8 +275,9 @@ export async function seedThreads(pool: Pool, faker: Faker, _options: SeedOption
   // ---- Posts, replies, quotes ------------------------------------------------
   const roots: Seeded[] = []
   for (const [i, body] of POSTS.entries()) {
-    const author = active[i % active.length]!
-    const mentioned = i % 4 === 1 ? active[(i + 3) % active.length] : undefined
+    const author = posters[i % posters.length]!
+    const neighbours = inCityOf(author.id)
+    const mentioned = i % 4 === 1 ? neighbours[(i + 3) % neighbours.length] : undefined
     roots.push(await createPost(author, {
       body,
       at: after(joined(author)),
@@ -272,10 +288,12 @@ export async function seedThreads(pool: Pool, faker: Faker, _options: SeedOption
   const replies: Seeded[] = []
   for (const [i, root] of roots.entries()) {
     for (let r = 0; r < 1 + (i % 3); r += 1) {
-      const author = active[(i + r + 1) % active.length]!
       // The third reply answers the one before it, so it must be dated after
       // THAT reply, not merely after the root.
       const parent = r === 2 && replies.length > 0 ? replies[replies.length - 1]! : root
+      // Written by someone in the parent's city (the parent's own author when nobody else lives there).
+      const neighbours = inCityOf(parent.authorId)
+      const author = neighbours[(i + r + 1) % neighbours.length]!
       replies.push(await createPost(author, {
         body: REPLIES[(i + r) % REPLIES.length]!,
         at: after(parent.at, joined(author)),
@@ -285,13 +303,15 @@ export async function seedThreads(pool: Pool, faker: Faker, _options: SeedOption
   }
   for (const [i, body] of QUOTES.entries()) {
     const quoted = roots[(i * 3) % roots.length]!
-    const author = active[(i + 5) % active.length]!
+    const neighbours = inCityOf(quoted.authorId)
+    const author = neighbours[(i + 5) % neighbours.length]!
     await createPost(author, { body, at: after(quoted.at, joined(author)), quoteOf: quoted })
   }
 
   // ---- Likes and reposts, after the post and the member ----------------------
   for (const post of [...roots, ...replies]) {
-    for (const m of faker.helpers.arrayElements(active, { min: 0, max: Math.min(6, active.length) })) {
+    const readers = inCityOf(post.authorId)
+    for (const m of faker.helpers.arrayElements(readers, { min: 0, max: Math.min(6, readers.length) })) {
       if (m.id === post.authorId) continue
       const { rowCount } = await pool.query(
         'INSERT INTO thread_likes (post_id, member_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
@@ -302,7 +322,8 @@ export async function seedThreads(pool: Pool, faker: Faker, _options: SeedOption
   }
   for (const [i, post] of roots.entries()) {
     if (i % 3 !== 0) continue
-    const m = active[(i + 2) % active.length]!
+    const readers = inCityOf(post.authorId)
+    const m = readers[(i + 2) % readers.length]!
     if (m.id === post.authorId) continue
     const { rowCount } = await pool.query(
       'INSERT INTO thread_reposts (post_id, member_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',

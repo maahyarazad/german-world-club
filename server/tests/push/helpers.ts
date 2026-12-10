@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createMember, createAdmin, grant, bearerFor } from '../helpers/auth.ts'
+import { authoriseCity, DEFAULT_TEST_CITY } from '../helpers/cities.ts'
 import { dispatchDue } from '../../src/modules/push/application/dispatch.ts'
 import type { Pool } from 'pg'
 import type { GwcApp } from '../../src/app.ts'
@@ -58,13 +59,17 @@ export async function memberWithDevice(
   app: GwcApp,
   {
     status = 'active', provider = 'expo', locale = 'de', enabled = true, disabledReason = null,
-    handle = null,
+    handle = null, city, cityChosenAt,
   }: {
     status?: string; provider?: 'expo' | 'fcm'; locale?: 'de' | 'en'; enabled?: boolean
     disabledReason?: string | null; handle?: string | null
+    /** The Member's city (feature 050); the default test city when left out. */
+    city?: string
+    /** When it was chosen: an earlier month lets a test move the Member afterwards. */
+    cityChosenAt?: Date
   } = {},
 ) {
-  const member = await createMember(app.pg, { status, passwordHash: null, handle })
+  const member = await createMember(app.pg, { status, passwordHash: null, handle, ...(city ? { city } : {}), ...(cityChosenAt ? { cityChosenAt } : {}) })
   const token = provider === 'expo'
     ? `ExponentPushToken[test-${++tokenCounter}-${randomUUID().slice(0, 8)}]`
     : `fcm-test-${++tokenCounter}-${randomUUID()}`
@@ -181,15 +186,24 @@ export async function merchantOffer(
      RETURNING id`,
     [organisationId, storeActive],
   )
+  // Feature 050: an offer is in a city, and the database refuses one that is
+  // published in none. The city is authorised first and the offer and its city are
+  // one statement, so a published offer exists only together with its city.
+  await authoriseCity(pool, organisationId)
   const { rows } = await pool.query(
-    `INSERT INTO offers (organisation_id, store_id, category_id, title, description, regular_price_cents,
-                         member_price_cents, benefit_kind, benefit_value, valid_from, valid_until, conditions,
-                         state, published_at)
-     VALUES ($1, $2, (SELECT id FROM offer_categories WHERE slug = 'other'), $3, 'Beschreibung', 1000, 800,
-             'percentage', 20, $4, $5, 'Nur für Mitglieder',
-             $6::offer_state, CASE WHEN $6 = 'published' THEN now() END)
-     RETURNING id`,
-    [organisationId, String(store[0].id), title, validFrom, validUntil, state],
+    `WITH o AS (
+       INSERT INTO offers (organisation_id, store_id, category_id, title, description, regular_price_cents,
+                           member_price_cents, benefit_kind, benefit_value, valid_from, valid_until, conditions,
+                           state, published_at)
+       VALUES ($1, $2, (SELECT id FROM offer_categories WHERE slug = 'other'), $3, 'Beschreibung', 1000, 800,
+               'percentage', 20, $4, $5, 'Nur für Mitglieder',
+               $6::offer_state, CASE WHEN $6 = 'published' THEN now() END)
+       RETURNING id, organisation_id),
+     oc AS (
+       INSERT INTO offer_cities (offer_id, city_id, organisation_id)
+       SELECT o.id, $7, o.organisation_id FROM o)
+     SELECT id FROM o`,
+    [organisationId, String(store[0].id), title, validFrom, validUntil, state, DEFAULT_TEST_CITY],
   )
   return { id: String(rows[0].id), organisationId, storeId: String(store[0].id), slug }
 }

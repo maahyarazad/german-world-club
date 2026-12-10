@@ -30,14 +30,14 @@ const photo = (n: number): MediaItem => ({
 const card = (thumbnail: MediaItem | null) => ({
   id: ID, title: 'Zwei Kaffee', benefit: { kind: 'percentage', value: 20 }, currency: 'EUR',
   validUntil: '2026-12-31T00:00:00.000Z', categoryId: CATEGORY, soldOut: false, thumbnail,
-  merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
+  cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
 })
 const offer = (media: MediaItem[]) => ({
   id: ID, title: 'Zwei Kaffee', description: 'Zwei zum Preis von einem', benefit: { kind: 'percentage', value: 20 },
   regularPriceCents: 1000, memberPriceCents: 800, currency: 'EUR', validFrom: '2026-11-01T00:00:00.000Z',
   validUntil: '2026-12-31T00:00:00.000Z', conditions: null, perPersonLimit: null,
   category: { id: CATEGORY, slug: 'restaurants', nameDe: 'Küche', nameEn: 'Cuisine' },
-  media, merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
+  media, cities: [{ id: 'dubai-ae', name: 'Dubai', countryName: 'United Arab Emirates' }], merchant: { displayName: 'Café Test', slug: 'cafe-test', logo: null },
 })
 
 const open = (routes: Record<string, RouteHandler>, route: string) => {

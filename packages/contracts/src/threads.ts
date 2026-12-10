@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { mediaItemSchema } from './media.ts'
+import { cityRefSchema } from './cities.ts'
 
 /**
  * Threads — the member post feed that replaces the forum (§7, features 009
@@ -49,6 +50,12 @@ export const threadAuthorSchema = z.object({
 const threadPostFields = {
   id: z.string().uuid(),
   author: threadAuthorSchema,
+  /**
+   * The city the post was written in (feature 050): its author's city at that moment, set by the
+   * server and never by the client. `null` only for a post that pre-dates the feature, which its
+   * author still reaches through their own profile; no other Member is shown one.
+   */
+  city: cityRefSchema.nullable(),
   body: z.string(),
   replyToId: z.string().uuid().nullable(),
   rootId: z.string().uuid().nullable(),
@@ -132,7 +139,9 @@ export const createPostRequestSchema = z.object({
   replyToId: z.string().uuid().optional(),
   quoteOfId: z.string().uuid().optional(),
   media: z.array(z.object({ assetId: z.string().uuid() })).max(THREAD_MEDIA_MAX).optional().default([]),
-}).superRefine((value, ctx) => {
+// Strict, so a request that names a city is a 400 and not a field silently ignored: the label is
+// the author's current city, read by the server in the creating transaction (feature 050).
+}).strict().superRefine((value, ctx) => {
   if (value.body.length === 0 && value.media.length === 0) {
     ctx.addIssue({ code: 'custom', path: ['body'], message: 'A post needs text or at least one photo or video.' })
   }

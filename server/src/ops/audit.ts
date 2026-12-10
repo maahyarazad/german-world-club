@@ -27,6 +27,10 @@ const SAFE_DETAIL_KEYS = new Set([
   // logging arbitrary before/after objects. They hold ids, flags, names and
   // states — never a reason typed by staff beyond what the entry itself records.
   'storeChange', 'categoryChange', 'offerChange',
+  // Feature 050: city slugs and counts. A city is a place name from the catalogue,
+  // an organisation id is a uuid, and `assignmentsEnded` is a count: none of them
+  // identifies a person beyond the actor and target the entry already names.
+  'cityFrom', 'cityTo', 'cityId', 'cityIds', 'organisationId', 'assignmentsEnded',
 ])
 
 export function sanitizeDetail(detail) {

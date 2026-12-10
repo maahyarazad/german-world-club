@@ -31,7 +31,8 @@
     "./dial-codes": "./src/dial-codes.ts",
     "./referrals": "./src/referrals.ts",
     "./stores": "./src/stores.ts",
-    "./redemptions": "./src/redemptions.ts"
+    "./redemptions": "./src/redemptions.ts",
+    "./cities": "./src/cities.ts"
   },
   "dependencies": {
     "libphonenumber-js": "^1.13.16",

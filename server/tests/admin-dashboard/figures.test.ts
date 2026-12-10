@@ -69,7 +69,7 @@ describe.skipIf(!hasDatabase)('GET /admin/dashboard/figures', () => {
       `INSERT INTO marketplace_reports (listing_id, reporter_id, reason, state) VALUES ($1, $2, 'spam', 'open'), ($1, $3, 'spam', 'dismissed')`,
       [listings[0], reporterA.id, reporterB.id],
     )
-    const { rows: post } = await app.pg.query(`INSERT INTO thread_posts (author_id, body) VALUES ($1, 'hello') RETURNING id`, [owner.id])
+    const { rows: post } = await app.pg.query(`INSERT INTO thread_posts (author_id, body, city_id) VALUES ($1, 'hello', (SELECT city_id FROM member_cities WHERE member_id = $1)) RETURNING id`, [owner.id])
     await app.pg.query(
       `INSERT INTO thread_reports (post_id, reporter_id, reason, state, resolved_at) VALUES
          ($1, $2, 'abuse', 'open', NULL), ($1, $3, 'abuse', 'dismissed', now())`,

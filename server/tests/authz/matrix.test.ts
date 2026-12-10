@@ -184,6 +184,8 @@ const ROUTE_CLASSES = [
   // Influencer designation, on the existing members module.
   { name: 'member by handle (staff)', url: '/admin/members/by-handle/:handle', probe: '/admin/members/by-handle/someone', method: 'GET', audience: 'staff', module: 'members', flag: 'read' },
   { name: 'designation history', url: '/admin/members/:id/designations', probe: `/admin/members/${randomUUID()}/designations`, method: 'GET', audience: 'staff', module: 'members', flag: 'read' },
+  // Feature 050: support's lookup of where a Member was on a date; the ledger and nothing else of the Member.
+  { name: 'member city history', url: '/admin/members/:id/city-changes', probe: `/admin/members/${randomUUID()}/city-changes`, method: 'GET', audience: 'staff', module: 'members', flag: 'read' },
   { name: 'grant influencer', url: '/admin/members/:id/designations/influencer', probe: `/admin/members/${randomUUID()}/designations/influencer`, method: 'POST', audience: 'staff', module: 'members', flag: 'write' },
   { name: 'revoke influencer', url: '/admin/members/:id/designations/influencer', probe: `/admin/members/${randomUUID()}/designations/influencer`, method: 'DELETE', audience: 'staff', module: 'members', flag: 'write' },
 
@@ -194,6 +196,24 @@ const ROUTE_CLASSES = [
   { name: 'admin dashboard figures', url: '/admin/dashboard/figures', method: 'GET', audience: 'staff', module: 'admins', flag: 'read' },
   { name: 'own devices', url: '/member/devices', method: 'GET', audience: 'member' },
   { name: 'end own device', url: '/member/devices/:id', probe: `/member/devices/${randomUUID()}`, method: 'DELETE', audience: 'member' },
+  // Feature 050: the city catalogue is reference data behind each audience's own door, and
+  // a Member's own city is read and chosen on `city: true` routes (the only member routes a
+  // Member with no city may reach). The `city` posture is pinned in its own test below.
+  { name: 'member city catalogue', url: '/member/city-catalogue', method: 'GET', audience: 'member' },
+  { name: 'member city', url: '/member/city', method: 'GET', audience: 'member' },
+  { name: 'choose or change city', url: '/member/city', method: 'PUT', audience: 'member' },
+  { name: 'merchant city catalogue', url: '/merchant/city-catalogue', method: 'GET', audience: 'merchant' },
+  // Feature 050, US5: an organisation's standing per city, and the Super Admin who decides it. The staff doors
+  // declare `merchant_offers` and the handler narrows both to a super admin (`request-decide.test.ts` proves it).
+  { name: 'merchant cities', url: '/merchant/cities', method: 'GET', audience: 'merchant' },
+  { name: 'merchant city request', url: '/merchant/cities', method: 'POST', audience: 'merchant' },
+  { name: 'merchant city removal', url: '/merchant/cities/:cityId', probe: '/merchant/cities/sydney-au', method: 'DELETE', audience: 'merchant' },
+  { name: 'merchant team', url: '/merchant/team', method: 'GET', audience: 'merchant' },
+  { name: 'merchant team city assignment', url: '/merchant/team/:userId/cities', probe: `/merchant/team/${randomUUID()}/cities`, method: 'PUT', audience: 'merchant' },
+  { name: 'merchant city requests (staff queue)', url: '/admin/merchant-cities', method: 'GET', audience: 'staff', module: 'merchant_offers', flag: 'read' },
+  { name: 'merchant city removal (staff)', url: '/admin/merchant-cities/:organisationId/:cityId', probe: `/admin/merchant-cities/${randomUUID()}/sydney-au`, method: 'DELETE', audience: 'staff', module: 'merchant_offers', flag: 'edit' },
+  { name: 'merchant city decision', url: '/admin/merchant-cities/:organisationId/:cityId/decision', probe: `/admin/merchant-cities/${randomUUID()}/sydney-au/decision`, method: 'PUT', audience: 'staff', module: 'merchant_offers', flag: 'edit' },
+  { name: 'staff city catalogue', url: '/admin/city-catalogue', method: 'GET', audience: 'staff', anyStaff: true },
   { name: 'member events', url: '/member/events', method: 'GET', audience: 'member' },
   { name: 'member event', url: '/member/events/:id', probe: `/member/events/${randomUUID()}`, method: 'GET', audience: 'member' },
   { name: 'event register', url: '/member/events/:id/registration', probe: `/member/events/${randomUUID()}/registration`, method: 'POST', audience: 'member' },
@@ -438,6 +458,24 @@ describe('the declared matrix', () => {
     expect(uncovered).toEqual([])
   })
 
+  /**
+   * `city: true` lifts the city gate, so it is the narrowest exemption the platform has and
+   * it is written out in full: choosing a city needs it and nothing else does. A route that
+   * quietly gained it would be reachable by a Member the club has not yet placed.
+   */
+  it('lifts the city gate on exactly the three routes that choose a city, and only on member routes', () => {
+    const lifted = app
+      .routePostures()
+      .filter((r) => r.auth.city === true)
+      .flatMap((r) => [].concat(r.method).map((m) => `${m} ${r.url}`))
+      .filter((k) => !k.startsWith('HEAD '))
+      .sort()
+    expect(lifted).toEqual(['GET /member/city', 'GET /member/city-catalogue', 'PUT /member/city'])
+    for (const route of app.routePostures().filter((r) => r.auth.city !== undefined)) {
+      expect(route.auth.audience, `${route.url}`).toBe('member')
+    }
+  })
+
   it('declares only known modules and flags on staff routes', () => {
     for (const route of app.routePostures()) {
       if (route.auth.audience !== 'staff') continue
@@ -491,6 +529,9 @@ describe('the declared matrix', () => {
       .sort()
 
     expect(exempt).toEqual([
+      // Feature 050: reference data with nothing about anyone in it, like the club offers
+      // staff browse. It is for list filters on several modules, so no one module is right.
+      'GET /admin/city-catalogue',
       'GET /admin/club-offers',
       'GET /admin/club-offers/:id',
       'GET /admin/club-offers/categories',

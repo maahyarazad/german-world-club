@@ -7,10 +7,20 @@ import { auditInTransaction } from '../../../ops/audit.ts'
 import { loadOwnedAssets } from '../../media/application/owned-assets.ts'
 import { loadMediaItems } from '../../media/application/media-items.ts'
 import { loadOwnOffer } from './merchant-offers.ts'
+import { assertMayChange } from '../../merchant-cities/application/authoring.ts'
 import type { GwcApp } from '../../../app.ts'
 
 /** `admin` is how a staff account is recorded (`account_kind`, `request.principal.kind`); `staff` is only an audience name. */
-type Actor = { id: string; kind: 'merchant' | 'admin'; requestId: string }
+type Actor =
+  // A merchant account's `role` decides which offers it may change (feature 050): see `assertMayChange`.
+  | { id: string; kind: 'merchant'; requestId: string; role: string }
+  | { id: string; kind: 'admin'; requestId: string }
+
+/** setOfferMedia is only ever the merchant door's; this narrows the union for the one read it makes of the actor. */
+function merchantActor(actor: Actor): { id: string; role: string } {
+  if (actor.kind !== 'merchant') throw new Error('setOfferMedia is a merchant operation')
+  return actor
+}
 
 /**
  * Replace an offer's images and videos as a whole (feature 035, research R5).
@@ -38,6 +48,7 @@ export async function setOfferMedia(
       'SELECT id FROM offers WHERE id = $1 AND organisation_id = $2 FOR UPDATE', [offerId, organisationId],
     )
     if (rows.length === 0) throw forbidden(PROBLEMS.NOT_FOUND, 'No such offer.')
+    if (actor.kind === 'merchant') await assertMayChange(client, organisationId, offerId, actor)
 
     await loadOwnedAssets(client, { organisationId, assetIds })
     await client.query('DELETE FROM offer_media WHERE offer_id = $1', [offerId])
@@ -51,7 +62,7 @@ export async function setOfferMedia(
       actorId: actor.id, actorKind: actor.kind, targetType: 'offer', targetId: offerId,
       detail: { offerChange: { changed: ['media'], count: assetIds.length } },
     })
-    return (await loadOwnOffer(client, { organisationId, offerId }))!
+    return (await loadOwnOffer(client, { organisationId, offerId, actor: merchantActor(actor) }))!
   })
 }
 
@@ -82,6 +93,8 @@ export async function setMainMedia(
       ? await client.query('SELECT id FROM offers WHERE id = $1 AND organisation_id = $2 FOR UPDATE', [offerId, scope.organisationId])
       : await client.query('SELECT id FROM offers WHERE id = $1 FOR UPDATE', [offerId])
     if (rows.length === 0) throw forbidden(PROBLEMS.NOT_FOUND, 'No such offer.')
+    // Only the merchant door is held to the account's cities; the staff door is a super admin's and edits no city.
+    if ('organisationId' in scope && actor.kind === 'merchant') await assertMayChange(client, scope.organisationId, offerId, actor)
 
     const { rows: links } = await client.query(
       'SELECT asset_id FROM offer_media WHERE offer_id = $1 ORDER BY position', [offerId],

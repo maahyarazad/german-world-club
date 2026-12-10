@@ -34,12 +34,14 @@ import MerchantReport from '../organisation/Report'
 import AdminStores from './admin/Stores'
 import AdminOfferCategories from './admin/OfferCategories'
 import AdminRedemptionReport from './admin/RedemptionReport'
+import MerchantCityRequests from './admin/MerchantCities'
 import ClubOffers from '../offers/Offers'
 import ClubOfferDetail from '../offers/OfferDetail'
 import ClubRedemptions from '../offers/Redemptions'
 import type { OffersKind } from '../offers/api'
 import OffersPage from '../organisation/Offers'
 import OfferEditor from '../organisation/OfferEditor'
+import Cities from '../organisation/Cities'
 import Inbox from '../member/messages/Inbox'
 import Conversation from '../member/messages/Conversation'
 import Referrals from '../member/Referrals'
@@ -48,6 +50,7 @@ import NotBuilt from './NotBuilt'
 import Register from '../onboarding/Register'
 import VerifyMobile from '../onboarding/VerifyMobile'
 import Application from '../onboarding/Application'
+import CitySelection from '../onboarding/CitySelection'
 import EmptyState from './EmptyState'
 import Button from '../components/ui/Button'
 import PageLoader from '../components/ui/PageLoader'
@@ -118,11 +121,15 @@ function Elsewhere() {
     return <Navigate to={homeFor(snapshot.kind)} replace />
   }
   if (status === STATUS.APPLICANT) return <Navigate to={APPLICATION_PATH} replace />
+  if (status === STATUS.CITY_REQUIRED) return <Navigate to={CITY_PATH} replace />
   return <Navigate to="/konsole/anmelden" replace />
 }
 
 /** Where an applicant with a session belongs until staff decide (feature 009). */
 const APPLICATION_PATH = '/konsole/bewerbung'
+
+/** Where an approved, profiled Member with no city belongs until they have chosen one (feature 050). */
+const CITY_PATH = '/konsole/stadt'
 
 /**
  * The application screen's own gate: only for somebody who IS an applicant.
@@ -134,7 +141,24 @@ function ApplicantOnly({ children }: { children?: ReactNode }) {
   const { status, snapshot } = useCapabilities()
   if (status === STATUS.LOADING) return <PageLoader className="min-h-svh bg-ground" />
   if (status === STATUS.APPLICANT) return children
+  if (status === STATUS.CITY_REQUIRED) return <Navigate to={CITY_PATH} replace />
   if (status === STATUS.READY && snapshot) return <Navigate to={homeFor(snapshot.kind)} replace />
+  return <Navigate to="/konsole/anmelden" replace />
+}
+
+/**
+ * The city step's own gate: only for a Member who has no city yet.
+ *
+ * Someone who already has one goes home (a bookmarked address must not strand them on a
+ * screen with nothing to ask), an applicant goes back to the application, and an anonymous
+ * visitor to sign-in. Like the application screen, it waits for the snapshot rather than guess.
+ */
+function CityOnly({ children }: { children?: ReactNode }) {
+  const { status, snapshot } = useCapabilities()
+  if (status === STATUS.LOADING) return <PageLoader className="min-h-svh bg-ground" />
+  if (status === STATUS.CITY_REQUIRED) return children
+  if (status === STATUS.READY && snapshot) return <Navigate to={homeFor(snapshot.kind)} replace />
+  if (status === STATUS.APPLICANT) return <Navigate to={APPLICATION_PATH} replace />
   return <Navigate to="/konsole/anmelden" replace />
 }
 
@@ -158,6 +182,10 @@ function Authenticated({ children }: { children?: ReactNode }) {
   // Signed in, application not yet approved: never the console, and never the
   // "could not load permissions" error either — nothing is broken.
   if (status === STATUS.APPLICANT) return <Navigate to={APPLICATION_PATH} replace />
+
+  // Approved and profiled but no city yet (feature 050): the city step, before any member
+  // page renders. A typed URL into the member area ends up here, not on a page of refusals.
+  if (status === STATUS.CITY_REQUIRED) return <Navigate to={CITY_PATH} replace />
 
   if (status === STATUS.FAILED) {
     // Never a hard-coded fallback navigation. A failed capability fetch is an
@@ -196,6 +224,17 @@ export function ConsoleRoutes() {
         }
       />
 
+      {/* Feature 050: the third step after approval and profiling. Sign-out is the only way
+          out besides choosing; every other member address redirects here until then. */}
+      <Route
+        path={CITY_PATH}
+        element={
+          <CityOnly>
+            <CitySelection />
+          </CityOnly>
+        }
+      />
+
       <Route
         path="/konsole/admin"
         element={
@@ -231,6 +270,8 @@ export function ConsoleRoutes() {
         <Route path="shops" element={<AdminStores />} />
         <Route path="angebotskategorien" element={<AdminOfferCategories />} />
         <Route path="einloesungs-bericht" element={<AdminRedemptionReport />} />
+        {/* Feature 050: merchant city requests. Super Admin only (the page sends anyone else home). */}
+        <Route path="stadtanfragen" element={<MerchantCityRequests />} />
         {/* Keeps an admin area with no page yet inside the shell. Without this
             it fell through to the `*` below and redirected to sign-in, which
             reads as a logout on a session that is still perfectly valid. */}
@@ -309,6 +350,7 @@ export function ConsoleRoutes() {
               <Route path="shop" element={<StorePage />} />
               <Route path="bericht" element={<MerchantReport />} />
               <Route path="angebote" element={<OffersPage />} />
+              <Route path="staedte" element={<Cities />} />
               <Route path="angebote/neu" element={<OfferEditor />} />
               <Route path="angebote/:id" element={<OfferEditor />} />
             </>

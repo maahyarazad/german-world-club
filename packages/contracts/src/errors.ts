@@ -189,6 +189,28 @@ export const PROBLEMS = {
   // Deleting a file a store, offer or logo still uses.
   MEDIA_IN_USE: { type: `${BASE}/media-in-use`, title: 'This file is still in use', status: 409 },
 
+  // --- City subscription (feature 050) ---------------------------------------
+  // The Member has no city yet. Every member route except the city step itself, the
+  // catalogue and the onboarding/profiling routes answers this, and the clients
+  // answer it by showing the city picker. No extension members: it must not say
+  // anything an unauthenticated probe could use.
+  CITY_REQUIRED: { type: `${BASE}/city-required`, title: 'Choose your city first', status: 403 },
+  CITY_UNKNOWN: { type: `${BASE}/city-unknown`, title: 'That city is not in the catalogue', status: 422 },
+  CITY_UNCHANGED: { type: `${BASE}/city-unchanged`, title: 'That is already your city', status: 422 },
+  // 409 on the four below: the request is well formed and retrying changes nothing
+  // until the state does (the dialog's facts moved, a listing is closed, the month turns).
+  CITY_CONFIRMATION_STALE: { type: `${BASE}/city-confirmation-stale`, title: 'The confirmation is out of date', status: 409 },
+  CITY_OPEN_RECORDS: { type: `${BASE}/city-open-records`, title: 'Close your active listings before changing city', status: 409 },
+  CITY_CHANGE_NOT_AVAILABLE: { type: `${BASE}/city-change-not-available`, title: 'You have already changed city this month', status: 409 },
+  CITY_ALREADY_REQUESTED: { type: `${BASE}/city-already-requested`, title: 'This city is already requested or authorised', status: 409 },
+  CITY_REQUEST_DECIDED: { type: `${BASE}/city-request-decided`, title: 'This request has already been decided', status: 409 },
+  CITY_HAS_ACTIVE_OFFERS: { type: `${BASE}/city-has-active-offers`, title: 'Active offers still run in this city', status: 409 },
+  CITY_NOT_ASSIGNABLE: { type: `${BASE}/city-not-assignable`, title: 'This city cannot be assigned to that account', status: 422 },
+  CITY_NOT_AUTHORISED: { type: `${BASE}/city-not-authorised`, title: 'The organisation is not authorised for that city', status: 422 },
+  // 403, not 404: the Manager can see the offer, what they lack is the city.
+  CITY_NOT_ASSIGNED: { type: `${BASE}/city-not-assigned`, title: 'That city is not assigned to you', status: 403 },
+  OFFER_CITY_REQUIRED: { type: `${BASE}/offer-city-required`, title: 'An offer needs at least one city', status: 422 },
+
   // --- Media ----------------------------------------------------------------
   UNSUPPORTED_MEDIA_TYPE: { type: `${BASE}/unsupported-media-type`, title: 'Unsupported media type', status: 400 },
   MEDIA_DIMENSIONS_EXCEEDED: { type: `${BASE}/media-dimensions-exceeded`, title: 'Media dimensions exceeded', status: 400 },

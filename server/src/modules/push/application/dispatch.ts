@@ -307,10 +307,10 @@ async function materialise(app: GwcApp, n: Claimed) {
       `INSERT INTO push_deliveries (notification_id, device_id, member_id, provider, platform, locale)
        SELECT n.id, d.id, d.member_id, d.provider, d.platform, d.locale
          FROM push_devices d
-        CROSS JOIN (SELECT $1::uuid AS id, $2::text AS audience) n
+        CROSS JOIN (SELECT $1::uuid AS id, $2::text AS audience, $3::uuid AS offer_id) n
         WHERE ${ELIGIBLE_DEVICE}
        ON CONFLICT (notification_id, device_id) DO NOTHING`,
-      [n.id, n.audience],
+      [n.id, n.audience, n.offer_id],
     )
     await client.query(
       `UPDATE push_notifications SET status = 'sending' WHERE id = $1 AND status = 'queued'`,
@@ -354,7 +354,7 @@ async function claimBatch(app: GwcApp, n: Claimed, size: number, exclude: readon
                      COALESCE(d.id IS NOT NULL AND ${ELIGIBLE_DEVICE}, false) AS eligible
                 FROM push_deliveries dl2
                 LEFT JOIN push_devices d ON d.id = dl2.device_id
-               CROSS JOIN (SELECT $3::text AS audience) n
+               CROSS JOIN (SELECT $3::text AS audience, $5::uuid AS offer_id) n
                WHERE dl2.notification_id = $1
                  AND dl2.status = 'pending'
                  AND dl2.next_attempt_at <= now()
@@ -365,7 +365,7 @@ async function claimBatch(app: GwcApp, n: Claimed, size: number, exclude: readon
             ) e
       WHERE dl.id = e.id
       RETURNING dl.id, dl.status, e.token, e.provider, COALESCE(e.locale, dl.locale, 'de') AS locale`,
-    [n.id, size, n.audience, exclude],
+    [n.id, size, n.audience, exclude, n.offer_id],
   )
   return rows as BatchRow[]
 }

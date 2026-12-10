@@ -1,6 +1,7 @@
 import { CATEGORY_DEFS } from '@gwc/contracts/marketplace'
 import { query } from '../../../db/query.ts'
 import { searchPredicates } from '../../../db/text-search.ts'
+import { inViewerCity, viewerCity, cityRefColumn } from '../../cities/application/scope.ts'
 import type { GwcApp } from '../../../app.ts'
 import type { MarketplaceCategory } from '@gwc/contracts/marketplace'
 
@@ -23,7 +24,8 @@ import type { MarketplaceCategory } from '@gwc/contracts/marketplace'
 /** Columns the index reads. Named, never `*`. */
 const LISTING_COLUMNS = `
   l.id, l.category, l.mode, l.title, l.body, l.state, l.contact_method,
-  l.created_at, l.published_at, l.expires_at,
+  l.created_at, l.published_at, l.expires_at, l.city_id,
+  ${cityRefColumn('l.city_id')},
   m.id AS owner_id, m.display_name AS owner_display_name
 `
 
@@ -35,6 +37,11 @@ const DETAIL_TABLE: Readonly<Record<MarketplaceCategory, string>> = Object.freez
 })
 
 export type BrowseFilters = {
+  /**
+   * The Member browsing (feature 050). Only listings in their current city come back: the city is
+   * read from the database in the same statement, never from the request or the token.
+   */
+  viewerId: string
   category?: MarketplaceCategory
   mode?: string
   /** Already coerced and bounded by the controller — see FR-010 and R8. */
@@ -105,7 +112,7 @@ function detailPredicates(
 }
 
 export async function browseListings(app: GwcApp, filters: BrowseFilters) {
-  const { category, mode, limit, cursor, detail = {}, q, signal } = filters
+  const { viewerId, category, mode, limit, cursor, detail = {}, q, signal } = filters
 
   if (!category && Object.keys(detail).length > 0) {
     // A category-specific filter with no category names no table to apply it
@@ -113,8 +120,10 @@ export async function browseListings(app: GwcApp, filters: BrowseFilters) {
     throw new UnknownFilterError(Object.keys(detail)[0]!)
   }
 
-  const params: unknown[] = []
-  const where: string[] = [`l.state = 'active'`, `m.status = 'active'`]
+  // The viewer is $1 and the city rule comes first among the predicates, before any filter or the
+  // search: a filter can only narrow what the city already allows, never bring another city back.
+  const params: unknown[] = [viewerId]
+  const where: string[] = [`l.state = 'active'`, `m.status = 'active'`, inViewerCity('l.city_id', '$1')]
 
   if (category) { params.push(category); where.push(`l.category = $${params.length}::marketplace_category`) }
   if (mode) { params.push(mode); where.push(`l.mode = $${params.length}::marketplace_mode`) }
@@ -168,19 +177,30 @@ type VisibleListing = { row: Record<string, unknown> | null; state: string | nul
 export async function findVisibleListing(
   app: GwcApp,
   id: string,
-  { signal }: { signal?: AbortSignal } = {},
+  { viewerId, signal }: { viewerId: string; signal?: AbortSignal },
 ): Promise<VisibleListing> {
   const { rows } = await query(
     app.pg,
-    `SELECT ${LISTING_COLUMNS}, l.owner_id AS raw_owner_id
+    `SELECT ${LISTING_COLUMNS}, l.owner_id AS raw_owner_id, ${viewerCity('$2::uuid')} AS viewer_city
        FROM marketplace_listings l
        JOIN members m ON m.id = l.owner_id
       WHERE l.id = $1::uuid`,
-    [id],
+    [id, viewerId],
     { signal },
   )
   const row = rows[0]
   if (!row) return { row: null, state: null }
+
+  // A listing of another city answers exactly like an id that does not exist (not `gone`: that
+  // would say it is real), whatever state it is in. The owner is the exception, from any city.
+  const owner = String(row.raw_owner_id) === viewerId
+  if (row.city_id != null) {
+    if (row.city_id !== row.viewer_city && !owner) return { row: null, state: null }
+  } else if (row.state === 'active' && !owner) {
+    // A live listing with no city pre-dates the feature and is shown to no Member (a draft is the
+    // other kind of listing with none, and carries no city to compare: it answers as it always has).
+    return { row: null, state: null }
+  }
 
   const visible = row.state === 'active' && row.status !== 'inactive'
   if (!visible) return { row: null, state: String(row.state) }

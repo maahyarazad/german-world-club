@@ -2,7 +2,8 @@ import type { OfferListItem, BrowseCategory } from '@gwc/contracts/offers'
 import { query } from '../../../db/query.ts'
 import { searchPredicates } from '../../../db/text-search.ts'
 import { loadMediaItems } from '../../media/application/media-items.ts'
-import { VISIBLE_OFFER, OFFER_JOINS, LEAD_OFFER_ASSET } from './offer.ts'
+import { VISIBLE_OFFER, OFFER_JOINS, LEAD_OFFER_ASSET, OFFER_CITIES, offerCityPredicate } from './offer.ts'
+import type { OfferViewer } from './offer.ts'
 import type { GwcApp } from '../../../app.ts'
 
 /**
@@ -38,22 +39,27 @@ const decode = (raw: string | undefined): Cursor | null => {
 
 export async function listVisibleOffers(
   app: GwcApp,
-  { categoryId, cursor, q, signal }: { categoryId?: string; cursor?: string; q?: string; signal?: AbortSignal },
+  { viewer, categoryId, cityId, cursor, q, signal }:
+    { viewer?: OfferViewer; categoryId?: string; cityId?: string; cursor?: string; q?: string; signal?: AbortSignal },
 ) {
   const after = decode(cursor)
   const params: unknown[] = [categoryId ?? null, after?.at ?? null, after?.id ?? null]
   const search = searchPredicates(q, ['o.title', 'o.description'], params).map((p) => `AND ${p}`).join('\n        ')
+  // The city rule (feature 050), after visibility and before nothing: it only ever narrows.
+  const inCity = offerCityPredicate(viewer, cityId, params)
   const { rows } = await query(
     app.pg,
     `SELECT o.id, o.title, o.benefit_kind, o.benefit_value, o.currency, o.valid_until, o.category_id,
             o.remaining, o.published_at, op.display_name, org.slug, op.logo_asset_id,
-            ${LEAD_OFFER_ASSET} AS lead_asset_id
+            ${LEAD_OFFER_ASSET} AS lead_asset_id,
+            ${OFFER_CITIES}
        FROM offers o
        ${OFFER_JOINS}
       WHERE ${VISIBLE_OFFER}
         AND ($1::uuid IS NULL OR o.category_id = $1)
         AND ($2::timestamptz IS NULL OR (o.published_at, o.id) < ($2::timestamptz, $3::uuid))
         ${search}
+        ${inCity ? 'AND ' + inCity : ''}
       ORDER BY o.published_at DESC, o.id DESC
       LIMIT ${PAGE + 1}`,
     params,
@@ -74,6 +80,7 @@ export async function listVisibleOffers(
     // Shown, not hidden: a sold-out offer is still on the list, as sold out.
     soldOut: r.remaining !== null && r.remaining <= 0,
     thumbnail: r.lead_asset_id ? items.get(String(r.lead_asset_id)) ?? null : null,
+    cities: r.cities ?? [],
     merchant: {
       displayName: String(r.display_name),
       slug: String(r.slug),
@@ -96,7 +103,14 @@ export async function listVisibleOffers(
  * disappears once it has none. A visible category with no offers is still
  * listed, with a count of zero.
  */
-export async function listBrowseCategories(app: GwcApp, { signal }: { signal?: AbortSignal } = {}) {
+export async function listBrowseCategories(
+  app: GwcApp,
+  { viewer, cityId, signal }: { viewer?: OfferViewer; cityId?: string; signal?: AbortSignal } = {},
+) {
+  // Counted over the same set the list returns, city rule included, so a count never promises an
+  // offer the list would not show (feature 050).
+  const params: unknown[] = []
+  const inCity = offerCityPredicate(viewer, cityId, params)
   const { rows } = await query(
     app.pg,
     `SELECT c.id, c.slug, c.name_de, c.name_en, c.position, c.visible, count(v.id)::int AS offer_count
@@ -105,12 +119,12 @@ export async function listBrowseCategories(app: GwcApp, { signal }: { signal?: A
          SELECT o.id, o.category_id
            FROM offers o
            ${OFFER_JOINS}
-          WHERE ${VISIBLE_OFFER}
+          WHERE ${VISIBLE_OFFER}${inCity ? ' AND ' + inCity : ''}
        ) v ON v.category_id = c.id
       GROUP BY c.id, c.slug, c.name_de, c.name_en, c.position, c.visible
      HAVING c.visible OR count(v.id) > 0
       ORDER BY c.position, c.slug`,
-    [],
+    params,
     { signal },
   )
   const items: BrowseCategory[] = rows.map((r) => ({

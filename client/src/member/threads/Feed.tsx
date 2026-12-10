@@ -3,6 +3,8 @@ import type { FeedItem, FeedScope, ThreadPost } from '@gwc/contracts/threads'
 import PageHeader from '../../components/ui/PageHeader'
 import Button from '../../components/ui/Button'
 import { useTranslations } from '../../i18n/index'
+import { fill } from '../../lib/format'
+import { useOwnCity } from '../city-context'
 import { usePaged } from './usePaged'
 import PostList from './PostList'
 import Composer from './Composer'
@@ -19,6 +21,11 @@ export function Feed() {
   const [scope, setScope] = useState<FeedScope>('all')
   const [composing, setComposing] = useState(false)
   const feed = usePaged<FeedItem>(`/threads/feed?scope=${scope}`)
+  // The feed is the Member's own city's (feature 050), so an empty one says whose city is empty. The
+  // name comes from the Member's city; until it has loaded the plain message is used, and it never
+  // names a city the Member is not in.
+  const ownCity = useOwnCity()
+  const emptyAll = ownCity ? fill(t.city.empty, { city: ownCity.name }) : t.memberThreads.empty
 
   const update = (post: ThreadPost) =>
     feed.setItems((items) => items.map((i) => (i.post.id === post.id ? { ...i, post } : i)))
@@ -50,7 +57,7 @@ export function Feed() {
         hasMore={feed.hasMore}
         onMore={feed.more}
         onRetry={feed.reload}
-        empty={scope === 'following' ? t.memberThreads.emptyFollowing : t.memberThreads.empty}
+        empty={scope === 'following' ? t.memberThreads.emptyFollowing : emptyAll}
         onUpdate={update}
         onRemove={(id) => feed.setItems((items) => items.filter((i) => i.post.id !== id))}
         onHideAuthor={(authorId) => feed.setItems((items) => items.filter((i) => i.post.author.id !== authorId))}
