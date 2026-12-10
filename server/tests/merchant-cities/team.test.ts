@@ -165,7 +165,7 @@ describe.skipIf(!hasDatabase)('assigning cities to a Manager or a Staff account'
     const absent = await assign(t.owner.headers, randomUUID(), [SYDNEY])
     expect(theirs.statusCode).toBe(404)
     expect(absent.statusCode).toBe(404)
-    const shape = (r: typeof theirs) => { const { instance: _i, requestId: _r, ...rest } = r.json(); return rest }
+    const shape = (r: typeof theirs) => { const body = { ...r.json() }; delete body.instance; delete body.requestId; return body }
     expect(shape(theirs)).toEqual(shape(absent))
     expect(await storedIds(foreign.id)).toEqual([])
     expect(await audits()).toHaveLength(0)

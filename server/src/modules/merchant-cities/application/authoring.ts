@@ -1,7 +1,6 @@
 import { PROBLEMS } from '@gwc/contracts/errors'
 import { cityProblem } from '../../cities/problems.ts'
-
-type Queryable = { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> }
+import type { Queryable } from '../../cities/application/scope.ts'
 
 /**
  * Who is authoring. `role` is the one the database has for this account on this request, never the

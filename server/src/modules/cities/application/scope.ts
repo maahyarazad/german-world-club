@@ -1,3 +1,8 @@
+import type { QueryResultRow } from 'pg'
+
+/** Anything with a pool's or a transaction client's `query`: a read that works inside either. */
+export type Queryable = { query: (text: string, values?: unknown[]) => Promise<{ rows: QueryResultRow[] }> }
+
 /**
  * The city rule's SQL fragments (feature 050), in one place so no module writes its own copy.
  *
@@ -35,7 +40,7 @@ export const cityRefColumn = (column: string, alias = 'city') =>
 
 /** The same label for one id, for a write path that already holds the id (a freshly created row). */
 export async function loadCityRef(
-  db: { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> },
+  db: Queryable,
   cityId: string | null,
 ): Promise<{ id: string; name: string; countryName: string } | null> {
   if (!cityId) return null
@@ -51,7 +56,7 @@ export async function loadCityRef(
  * item is never stamped with a city its owner has just left (research R7). Null when they have none.
  */
 export async function lockMemberCity(
-  db: { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> },
+  db: Queryable,
   memberId: string,
 ): Promise<string | null> {
   const { rows } = await db.query('SELECT city_id FROM member_cities WHERE member_id = $1 FOR SHARE', [memberId])

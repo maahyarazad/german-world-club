@@ -74,8 +74,8 @@ const list = (headers: Headers) => app.inject({ method: 'GET', url: '/merchant/o
 // There is no GET /merchant/offers/:id (the editor works from the list), so a "read" is the list entry for one id.
 const read = async (headers: Headers, id: string) => {
   const response = await list(headers)
-  const offer = (response.json().items as Array<{ id: string }>).find((o) => o.id === id)
-  return { statusCode: offer ? 200 : 404, json: () => offer as any }
+  const offer = response.json().items.find((o: { id: string }) => o.id === id)
+  return { statusCode: offer ? 200 : 404, json: () => offer }
 }
 const storedCities = async (offerId: string) =>
   (await app.pg.query('SELECT city_id FROM offer_cities WHERE offer_id = $1 ORDER BY city_id', [offerId])).rows.map((r) => String(r.city_id))

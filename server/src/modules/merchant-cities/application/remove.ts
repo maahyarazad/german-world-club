@@ -5,13 +5,13 @@ import { auditInTransaction } from '../../../ops/audit.ts'
 import { forbidden } from '../../../authz/require-permission.ts'
 import { cityProblem } from '../../cities/problems.ts'
 import { ACTIVE_OFFER } from './request.ts'
+import type { Queryable } from '../../cities/application/scope.ts'
 import type { PoolClient } from 'pg'
 import type { GwcApp } from '../../../app.ts'
 
 /** The most offers a refusal names (contracts/merchant-cities-api.md); the rest are counted by being there. */
 const MAX_NAMED = 20
 
-type Db = { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> }
 
 /**
  * Who is removing. The Owner acts on their own organisation (read from the principal, never the request);
@@ -22,7 +22,7 @@ export type RemovalActor =
   | { kind: 'admin'; adminId: string; requestId?: string }
 
 /** The offers that hold a city now: published and not yet ended, a scheduled one included (research R16). */
-async function activeOffers(db: Db, organisationId: string, cityId: string): Promise<BlockingOffer[]> {
+async function activeOffers(db: Queryable, organisationId: string, cityId: string): Promise<BlockingOffer[]> {
   const { rows } = await db.query(
     `SELECT o.id, o.title
        FROM offers o JOIN offer_cities x ON x.offer_id = o.id

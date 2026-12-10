@@ -10,7 +10,7 @@ import Field, { FormMessage } from '../../components/ui/Field'
 import Modal from './Modal'
 import QuoteEmbed from './QuoteEmbed'
 import HandleDialog from '../profile/HandleDialog'
-import { useOwnCity } from '../city-context'
+import { useOwnCity } from '../own-city'
 import { MEDIA_TYPES } from '../MediaPicker'
 import { useTranslations } from '../../i18n/index'
 

@@ -4,8 +4,9 @@ import { withTransaction, query } from '../../../db/query.ts'
 import { auditInTransaction } from '../../../ops/audit.ts'
 import { forbidden } from '../../../authz/require-permission.ts'
 import { cityRefColumn } from '../../cities/application/scope.ts'
+import type { Queryable } from '../../cities/application/scope.ts'
 import { cityProblem } from '../../cities/problems.ts'
-import type { PoolClient } from 'pg'
+import type { PoolClient, QueryResultRow } from 'pg'
 import type { GwcApp } from '../../../app.ts'
 
 /** The organisation roles an account can have, as `organisation_users.role` stores them. */
@@ -13,7 +14,6 @@ export type OrganisationRole = 'owner' | 'manager' | 'staff'
 
 export type MerchantActor = { userId: string; role: OrganisationRole; requestId?: string }
 
-type Db = { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> }
 
 /**
  * An organisation's standing with its cities (feature 050, contracts/merchant-cities-api.md).
@@ -44,7 +44,7 @@ const STANDING_COLUMNS = (owner: boolean) => `
                   WHERE a.organisation_id = oc.organisation_id AND a.city_id = oc.city_id), '[]'::json)`
     : `'[]'::json`} AS assigned`
 
-const toStanding = (row: Record<string, any>): OrganisationCity => ({
+const toStanding = (row: QueryResultRow): OrganisationCity => ({
   city: row.city,
   status: row.status,
   requestedAt: (row.requested_at as Date).toISOString(),
@@ -75,14 +75,15 @@ export async function listStanding(
 }
 
 /** One city's standing, read inside the transaction that just wrote it. */
-async function loadOne(db: Db, organisationId: string, cityId: string): Promise<OrganisationCity> {
+async function loadOne(db: Queryable, organisationId: string, cityId: string): Promise<OrganisationCity> {
   const { rows } = await db.query(
     `SELECT ${STANDING_COLUMNS(true)}
        FROM organisation_cities oc JOIN cities c ON c.id = oc.city_id
       WHERE oc.organisation_id = $1 AND oc.city_id = $2`,
     [organisationId, cityId],
   )
-  return toStanding(rows[0])
+  // The row was written a moment ago in this transaction, so it is there.
+  return toStanding(rows[0]!)
 }
 
 /**

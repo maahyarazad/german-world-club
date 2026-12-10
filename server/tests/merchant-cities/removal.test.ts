@@ -43,7 +43,6 @@ async function team(cities: string[] = [SYDNEY, LONDON, BERLIN]) {
     staff: { ...staff, headers: staff.headers as unknown as Headers },
   }
 }
-type Team = Awaited<ReturnType<typeof team>>
 
 const remove = (headers: Headers, cityId: string) => app.inject({ method: 'DELETE', url: `/merchant/cities/${cityId}`, headers })
 const removeAsStaff = (headers: Headers, organisationId: string, cityId: string) =>
@@ -215,7 +214,7 @@ describe.skipIf(!hasDatabase)('the Owner removes a city', () => {
     const never = await remove(other.headers, 'atlantis-xx')
     expect(theirs.statusCode).toBe(404)
     expect(never.statusCode).toBe(404)
-    const shape = (r: typeof theirs) => { const { instance: _i, requestId: _r, ...rest } = r.json(); return rest }
+    const shape = (r: typeof theirs) => { const body = { ...r.json() }; delete body.instance; delete body.requestId; return body }
     expect(shape(theirs)).toEqual(shape(never))
     expect(await standing(t.organisationId, SYDNEY)).toBe('authorised')
     expect(await audits()).toHaveLength(0)

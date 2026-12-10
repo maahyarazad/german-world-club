@@ -4,7 +4,7 @@ import { withTransaction, query } from '../../../db/query.ts'
 import { auditInTransaction } from '../../../ops/audit.ts'
 import { cityRefColumn } from '../../cities/application/scope.ts'
 import { cityProblem } from '../../cities/problems.ts'
-import type { PoolClient } from 'pg'
+import type { PoolClient, QueryResultRow } from 'pg'
 import type { GwcApp } from '../../../app.ts'
 
 type Status = 'pending' | 'authorised' | 'declined'
@@ -22,7 +22,7 @@ const ROW_JOINS = `
   JOIN organisations o ON o.id = oc.organisation_id
   LEFT JOIN organisation_profiles op ON op.organisation_id = oc.organisation_id`
 
-const toRow = (row: Record<string, any>): CityRequestRow => ({
+const toRow = (row: QueryResultRow): CityRequestRow => ({
   organisationId: String(row.organisation_id),
   organisationName: String(row.organisation_name),
   city: row.city,
