@@ -1,5 +1,6 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import { useState } from 'react'
+import { NavLink } from 'react-router'
 import { post, ApiError } from '../lib/api'
 import Button from '../components/ui/Button'
 import Field, { FormMessage } from '../components/ui/Field'
@@ -88,9 +89,9 @@ function RequestReset() {
       title={t.passwordReset.requestTitle}
       subtitle={done ? null : t.passwordReset.requestSubtitle}
       footer={
-        <a href="/konsole/anmelden" className="text-navy underline underline-offset-2">
+        <NavLink to="/konsole/anmelden" className="text-navy underline underline-offset-2">
           {t.passwordReset.backToSignIn}
-        </a>
+        </NavLink>
       }
     >
       {done ? (
@@ -182,9 +183,9 @@ function ConfirmReset({ token, onRequestNewLink }: ConfirmResetProps) {
       title={t.passwordReset.confirmTitle}
       subtitle={done ? null : t.passwordReset.confirmSubtitle}
       footer={
-        <a href="/konsole/anmelden" className="text-navy underline underline-offset-2">
+        <NavLink to="/konsole/anmelden" className="text-navy underline underline-offset-2">
           {t.passwordReset.backToSignIn}
-        </a>
+        </NavLink>
       }
     >
       {done ? (

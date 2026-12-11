@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { NavLink, useNavigate, useSearchParams } from 'react-router'
 
 import { PRIMARY_LANGUAGES, RESIDENCE_SHORTCUTS, registerRequestSchema } from '@gwc/contracts/onboarding'
 import type { Gender, PrimaryLanguage, RegisterRequest, RegisterResponse } from '@gwc/contracts/onboarding'
@@ -173,7 +173,7 @@ export function Register() {
   }, [locale])
 
   const footer = (
-    <a href="/konsole/anmelden" className="text-navy underline underline-offset-2">{copy.haveAccount}</a>
+    <NavLink to="/konsole/anmelden" className="text-navy underline underline-offset-2">{copy.haveAccount}</NavLink>
   )
 
   if (step === 1) {

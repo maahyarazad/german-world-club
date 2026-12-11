@@ -1,6 +1,7 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import type { Snapshot } from '../lib/capabilities'
 import { useState } from 'react'
+import { NavLink } from 'react-router'
 import { post, ApiError } from '../lib/api'
 import { useCapabilities } from '../lib/capabilities'
 import Button from '../components/ui/Button'
@@ -112,12 +113,12 @@ export function SignIn({ onSignedIn, onResetPassword }: SignInProps) {
       subtitle={t.signIn.subtitle}
       footer={
         <div className="flex flex-wrap justify-between gap-2">
-          <a href="/konsole/passwort" className="text-navy underline underline-offset-2">
+          <NavLink to="/konsole/passwort" className="text-navy underline underline-offset-2">
             {t.signIn.forgotPassword}
-          </a>
-          <a href="/konsole/registrieren" className="font-semibold text-navy underline underline-offset-2">
+          </NavLink>
+          <NavLink to="/konsole/registrieren" className="font-semibold text-navy underline underline-offset-2">
             {t.signIn.becomeMember}
-          </a>
+          </NavLink>
         </div>
       }
     >
