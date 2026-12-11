@@ -207,6 +207,8 @@ const ROUTE_CLASSES = [
   // declare `merchant_offers` and the handler narrows both to a super admin (`request-decide.test.ts` proves it).
   { name: 'merchant cities', url: '/merchant/cities', method: 'GET', audience: 'merchant' },
   { name: 'merchant city request', url: '/merchant/cities', method: 'POST', audience: 'merchant' },
+  // The same standing, asked for several cities at once (`request-many.test.ts`): one more merchant door, so one more row.
+  { name: 'merchant city request (several)', url: '/merchant/cities/requests', method: 'POST', audience: 'merchant' },
   { name: 'merchant city removal', url: '/merchant/cities/:cityId', probe: '/merchant/cities/sydney-au', method: 'DELETE', audience: 'merchant' },
   { name: 'merchant team', url: '/merchant/team', method: 'GET', audience: 'merchant' },
   { name: 'merchant team city assignment', url: '/merchant/team/:userId/cities', probe: `/merchant/team/${randomUUID()}/cities`, method: 'PUT', audience: 'merchant' },

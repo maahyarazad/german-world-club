@@ -1,4 +1,4 @@
-import { requestCity, listStanding } from './application/request.ts'
+import { requestCity, requestCities, listStanding } from './application/request.ts'
 import type { MerchantActor } from './application/request.ts'
 import { assignCities, listTeam } from './application/assign.ts'
 import { removeCity } from './application/remove.ts'
@@ -28,6 +28,14 @@ export function createMerchantCitiesController(app: GwcApp) {
       const { cityId } = request.body as { cityId: string }
       const { created, city } = await requestCity(app, { organisationId: organisationId(request), actor: actor(request), cityId })
       return reply.code(created ? 201 : 200).send(city)
+    },
+
+    // Several cities at once. 201 when anything was requested, 200 when every city was already on its way
+    // (nothing was created), the same convention as the single route's 201 and 200.
+    requestMany: async (request: GwcRequest, reply: GwcReply) => {
+      const { cityIds } = request.body as { cityIds: string[] }
+      const result = await requestCities(app, { organisationId: organisationId(request), actor: actor(request), cityIds })
+      return reply.code(result.requested.length > 0 ? 201 : 200).send(result)
     },
 
     remove: async (request: GwcRequest, reply: GwcReply) => {

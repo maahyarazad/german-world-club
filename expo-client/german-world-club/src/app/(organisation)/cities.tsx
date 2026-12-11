@@ -26,9 +26,9 @@ type Load = { phase: 'loading' } | { phase: 'failed' } | { phase: 'ready'; citie
 /**
  * A merchant organisation's cities (feature 050, US5). Mirrors the web console's `Cities.tsx`.
  *
- * The Owner asks for a city and sees the answer here; a Manager or Staff account sees only the cities
+ * The Owner asks for one or more cities at once and sees the answers here; a Manager or Staff account sees only the cities
  * assigned to them and has no way to ask. What is allowed is the server's to say: this screen shows the rows
- * it is sent, offers "Request again" only on a declined one, and sends only a city id (the organisation
+ * it is sent, offers "Request again" only on a declined one, and sends only city ids (the organisation
  * comes from the session). The role decides what to SHOW, never what is permitted.
  *
  * A failure is logged. What survives in state changes behaviour: `failed` keeps the picker open for another
@@ -42,7 +42,8 @@ export default function CitiesScreen() {
 
   const [load, setLoad] = useState<Load>({ phase: 'loading' });
   const [asking, setAsking] = useState(false);
-  const [chosen, setChosen] = useState<City | null>(null);
+  // The ids ticked in the request list (a multi-select), in the order they were ticked.
+  const [chosen, setChosen] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // Removing (US7). `confirming` is the authorised city whose question is open; `blocked` and `removeFailed` are the
@@ -64,6 +65,9 @@ export default function CitiesScreen() {
   }, []);
   useEffect(() => { read(); }, [read]);
 
+  // One city: "Request again" on a declined row. The list's selection goes through `sendMany` below. They stay apart
+  // on purpose: this route answers 409 for a city already on its way, which for one row is worth hearing about, while
+  // a selection of several must not fail wholesale because one of them went stale.
   const [send, sending] = useAction(
     'CitiesScreen.request',
     async (city: { id: string; name: string; countryName: string }) => {
@@ -72,8 +76,6 @@ export default function CitiesScreen() {
       setLoad((current) => (current.phase === 'ready'
         ? { phase: 'ready', cities: [...current.cities.filter((c) => c.city.id !== made.city.id), made] }
         : current));
-      setAsking(false);
-      setChosen(null);
       setNotice(format(copy.requested, { city: label(city) }));
     },
     {
@@ -81,8 +83,6 @@ export default function CitiesScreen() {
         console.error('CitiesScreen.request', error instanceof ApiError ? error.problem : error);
         // Another device (or a co-owner) already asked: the list is stale, so read it again.
         if (error instanceof ApiError && error.type === PROBLEMS.CITY_ALREADY_REQUESTED.type) {
-          setAsking(false);
-          setChosen(null);
           read();
           return;
         }
@@ -90,6 +90,46 @@ export default function CitiesScreen() {
       },
     },
   );
+
+  // Several cities in one action. A city already pending or authorised is not an error: the server leaves it and
+  // says so in `skipped`, so a double tap or a second device changes nothing and fails nothing.
+  const [sendMany, sendingMany] = useAction(
+    'CitiesScreen.requestMany',
+    async (cityIds: string[]) => {
+      setFailed(false);
+      const result = await merchantApi.requestCities(cityIds);
+      setLoad((current) => (current.phase === 'ready'
+        ? {
+          phase: 'ready',
+          cities: [...current.cities.filter((c) => !result.requested.some((r) => r.city.id === c.city.id)), ...result.requested],
+        }
+        : current));
+      // A skipped city is not in the answer, so its standing is read rather than guessed.
+      if (result.skipped.length > 0) read();
+      setAsking(false);
+      setChosen([]);
+      const parts: string[] = [];
+      if (result.requested.length === 1) parts.push(format(copy.requested, { city: label(result.requested[0]!.city) }));
+      else if (result.requested.length > 1) {
+        // "; " between them: each city is already "Name, Country", and commas would read as one long place.
+        parts.push(format(copy.requestedMany, { count: result.requested.length, cities: result.requested.map((r) => label(r.city)).join('; ') }));
+      }
+      if (result.skipped.length > 0) parts.push(format(copy.requestSkipped, { count: result.skipped.length }));
+      setNotice(parts.join(' '));
+    },
+    {
+      // The selection and the list stay as they were, so the person can try again without ticking it all over.
+      onError: (error) => {
+        console.error('CitiesScreen.requestMany', error instanceof ApiError ? error.problem : error);
+        setFailed(true);
+      },
+    },
+  );
+
+  const toggle = useCallback((city: City) => {
+    setFailed(false);
+    setChosen((current) => (current.includes(city.id) ? current.filter((id) => id !== city.id) : [...current, city.id]));
+  }, []);
 
   const [remove, removing] = useAction('CitiesScreen.remove', async (row: OrganisationCity) => {
     setBlocked(null);
@@ -121,14 +161,14 @@ export default function CitiesScreen() {
   useEffect(() => {
     if (!asking) return undefined;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (sending) return true;
+      if (sendingMany) return true;
       setAsking(false);
-      setChosen(null);
+      setChosen([]);
       setFailed(false);
       return true;
     });
     return () => subscription.remove();
-  }, [asking, sending]);
+  }, [asking, sendingMany]);
 
   if (load.phase === 'loading') return <Loading />;
   if (load.phase === 'failed') {
@@ -147,14 +187,19 @@ export default function CitiesScreen() {
     return (
       <View style={styles.list}>
         <ThemedText type="subtitle">{copy.requestChoose}</ThemedText>
-        <PickList taken={taken} selected={chosen?.id ?? null} onChoose={(city) => { setFailed(false); setChosen(city); }} />
+        <PickList taken={taken} selectedIds={chosen} onToggle={toggle} />
+        {chosen.length > 0 ? (
+          <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite">
+            {format(copy.requestSelected, { count: chosen.length })}
+          </ThemedText>
+        ) : null}
         {failed ? <Message text={copy.requestFailed} /> : null}
-        <Button label={copy.requestSend} disabled={!chosen} loading={sending} onPress={() => { if (chosen) void send(chosen); }} />
+        <Button label={copy.requestSend} disabled={chosen.length === 0} loading={sendingMany} onPress={() => { if (chosen.length > 0) void sendMany(chosen); }} />
         <Button
           label={copy.requestCancel}
           variant="secondary"
-          disabled={sending}
-          onPress={() => { setAsking(false); setChosen(null); setFailed(false); }}
+          disabled={sendingMany}
+          onPress={() => { setAsking(false); setChosen([]); setFailed(false); }}
         />
       </View>
     );
@@ -354,7 +399,7 @@ function TeamSection({ authorised, onStale }: { authorised: { id: string; name: 
 }
 
 /** The catalogue is fetched only when the Owner asks to request: most visits to this screen never do. */
-function PickList({ taken, selected, onChoose }: { taken: ReadonlySet<string>; selected: string | null; onChoose: (city: City) => void }) {
+function PickList({ taken, selectedIds, onToggle }: { taken: ReadonlySet<string>; selectedIds: readonly string[]; onToggle: (city: City) => void }) {
   const { t } = useTranslations();
   const catalogue = useCityCatalogue('merchant');
 
@@ -367,7 +412,8 @@ function PickList({ taken, selected, onChoose }: { taken: ReadonlySet<string>; s
     );
   }
   if (catalogue.loading) return <Loading />;
-  return <CityPicker cities={catalogue.cities} selected={selected} disabledIds={taken} onSelect={onChoose} />;
+  // The same multi-select idea as the web page; a searchable list, because the catalogue is 250 cities.
+  return <CityPicker mode="multi" cities={catalogue.cities} selectedIds={selectedIds} disabledIds={taken} onToggle={onToggle} />;
 }
 
 const styles = StyleSheet.create({

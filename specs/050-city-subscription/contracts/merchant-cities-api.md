@@ -44,6 +44,7 @@ Role rules are enforced by the handler against the loaded `organisation_users` r
 | `GET /merchant/city-catalogue` | any merchant user | The 250 cities, for the request picker. Same body as the Member's. | 200 `{ cities: City[] }` |
 | `GET /merchant/cities` | any merchant user | The organisation's standing per city. | 200 `{ cities: OrganisationCity[] }` ordered by status then name. An Owner sees every status. A Manager or Staff user sees only the `authorised` cities assigned to them, with no `assignedManagerIds`. |
 | `POST /merchant/cities` | Owner | Request a city. Body `{ cityId }`. Creates a `pending` row, or moves a `declined` one back to `pending`. | 201 `OrganisationCity` (200 when it moved a declined row) |
+| `POST /merchant/cities/requests` | Owner | Request several cities at once (follow-up, FR-026). Body `{ cityIds }`: at least 1 and at most 250, no repeats. Each city gets a `pending` row, or a `declined` one is moved back to `pending`; a city that is already `pending` or `authorised` is skipped and reported. | 201 `RequestCitiesResult` when at least one row was created or moved, 200 when every city was skipped |
 | `DELETE /merchant/cities/:cityId` | Owner | Remove a city: cancels a pending request, clears a declined one, or removes an authorised one **if no active offer holds it**. | 204 |
 | `GET /merchant/team` | Owner | The organisation's users and their assigned cities. | 200 `{ team: TeamMember[] }` |
 | `PUT /merchant/team/:userId/cities` | Owner | Replace a Manager's or Staff account's assigned cities. Body `{ cityIds: CityId[] }` (at most 250, no repeats). Idempotent. | 200 `TeamMember` |
@@ -62,6 +63,28 @@ Role rules are enforced by the handler against the loaded `organisation_users` r
 | Caller is not an Owner | 403 | `insufficient-permission` |
 
 A pending or authorised duplicate cannot exist, by primary key. A race between two requests surfaces as the unique violation and answers the same 409.
+
+### `POST /merchant/cities/requests` (several cities at once)
+
+The existing single `POST /merchant/cities` is unchanged: app builds already in the field use it, and the web page keeps it for
+the per-row "Request again" on a declined city. The web portal and the new app build use this one for the Owner's selection.
+
+```ts
+type RequestCitiesBody = { cityIds: CityId[] }                    // strict; 1..250; a repeated id is a 400
+type RequestCitiesResult = {
+  requested: OrganisationCity[]                                  // rows this call created or moved back to pending
+  skipped: { cityId: CityId; currentStatus: 'pending' | 'authorised' }[]   // already on their way: nothing written
+}
+```
+
+Rules, decided once and tested in `server/tests/merchant-cities/request-many.test.ts`:
+
+- **Validation is all-or-nothing, state is not.** An id that is not in the catalogue refuses the whole request, `422 city-unknown` with extension `cityIds` listing the unknown ones, and nothing is written. A city that is already `pending` or `authorised` is *not* an error: it is returned in `skipped` and the other cities are still requested, so a repeated or half-stale selection is harmless (a double click, a lost response, a second tab).
+- **One transaction, rows written in sorted city-id order**, so two overlapping requests from the same organisation (for example `[A, B, C]` and `[C, B, A]`) cannot deadlock; the loser's overlapping cities simply come back in `skipped`.
+- **Audit:** one `merchant-city_requested` entry per city created or moved back to `pending`, in the same transaction, with `organisationId` and `cityId` as for the single route, and none for a skipped city. A seeded or later history therefore still has exactly one request entry per standing.
+- **Who:** Owner only, from the role the database holds on this request (`403 insufficient-permission` otherwise, nothing written). The organisation comes from the principal, never the body.
+- **Decisions stay per city.** The Super Admin queue lists each requested city as its own row and decides it alone (FR-027). There is no bulk decision in this follow-up.
+- Same posture as the single route (`merchant` audience, write bucket), and the response is `private, no-store` like every `/merchant/cities*` path.
 
 ### `DELETE /merchant/cities/:cityId` refusals
 

@@ -10,7 +10,7 @@ import type {
   UpdateOrganisationProfileRequest, UpdateProfileRequest,
 } from '@gwc/contracts/profile';
 import type { MemberDevicesResponse } from '@gwc/contracts/devices';
-import type { ChangeCityRequest, CityCatalogue, MemberCity, OrganisationCity, TeamMember } from '@gwc/contracts/cities';
+import type { ChangeCityRequest, CityCatalogue, MemberCity, OrganisationCity, RequestCitiesResult, TeamMember } from '@gwc/contracts/cities';
 import type {
   EventDetail, EventList, EventRegistration, RegisterForEventRequest,
 } from '@gwc/contracts/events';
@@ -165,6 +165,12 @@ export const merchantApi = {
   cities: () => api<{ cities: OrganisationCity[] }>('/merchant/cities'),
   /** Owner only. A first request answers 201, a declined one asked again 200; the body is the same. */
   requestCity: (cityId: string) => api<OrganisationCity>('/merchant/cities', { method: 'POST', body: { cityId } }),
+  /**
+   * Owner only: several cities in one action. 201 when anything was requested, 200 when every city was already on its
+   * way. A city already pending or authorised is reported in `skipped` and left alone, so it never fails the others.
+   */
+  requestCities: (cityIds: string[]) =>
+    api<RequestCitiesResult>('/merchant/cities/requests', { method: 'POST', body: { cityIds } }),
   /**
    * Owner only: cancels a pending request, clears a declined one, or removes an authorised city. 409
    * `city-has-active-offers` names the offers that still run there.

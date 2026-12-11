@@ -198,6 +198,40 @@ export const teamListSchema = z.object({ team: z.array(teamMemberSchema) })
 
 export const requestCityBodySchema = z.object({ cityId: citySlugSchema }).strict()
 
+/**
+ * An Owner asks for several cities in one action (feature 050 follow-up, FR-026).
+ *
+ * At least one: unlike `assignCitiesBodySchema`, where an empty list means "none", asking for nothing is a
+ * mistake worth naming. A repeated id is refused rather than ignored, so a client that doubles one is seen.
+ * It is the single request's body with a list, kept as its own route: app builds already in the field send
+ * `requestCityBodySchema` and must keep working.
+ */
+export const requestCitiesBodySchema = z
+  .object({
+    cityIds: z
+      .array(citySlugSchema)
+      .min(1)
+      .max(250)
+      .refine((ids) => new Set(ids).size === ids.length, { message: 'cityIds must not repeat' }),
+  })
+  .strict()
+export type RequestCitiesBody = z.infer<typeof requestCitiesBodySchema>
+
+/**
+ * What a several-city request did: the rows it created or moved back to `pending` (`requested`), and the
+ * cities it left alone because they were already on their way (`skipped`). A `declined` city is never
+ * skipped; asking again is what moves it back to `pending`.
+ *
+ * `currentStatus`, not `status`: this is the word the single route's 409 carries as a problem extension,
+ * where `status` would be dropped because it is the problem's own HTTP status member (CLAUDE.md), and
+ * the two answers say the same thing in the same word.
+ */
+export const requestCitiesResultSchema = z.object({
+  requested: z.array(organisationCitySchema),
+  skipped: z.array(z.object({ cityId: citySlugSchema, currentStatus: z.enum(['pending', 'authorised']) })),
+})
+export type RequestCitiesResult = z.infer<typeof requestCitiesResultSchema>
+
 /** `cityIds` replaces the set; at most one per city, so a repeated id is refused rather than ignored. */
 export const assignCitiesBodySchema = z
   .object({

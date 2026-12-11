@@ -71,14 +71,30 @@ const record = (calls: Call[], path: string, handler: RouteHandler): RouteHandle
 // The Cities page
 // ---------------------------------------------------------------------------------------------
 
-function citiesServer({ role = 'owner', rows, post }: {
-  role?: 'owner' | 'manager' | 'staff'; rows: OrganisationCity[]; post?: RouteHandler
+function citiesServer({ role = 'owner', rows, post, many }: {
+  role?: 'owner' | 'manager' | 'staff'; rows: OrganisationCity[]; post?: RouteHandler; many?: RouteHandler
 }) {
   const calls: Call[] = []
   let current = rows
+  // A fake that behaves like the real route: a city already pending or authorised is skipped, the rest are requested.
+  const echoMany: RouteHandler = (options) => {
+    const { cityIds } = JSON.parse(String(options.body)) as { cityIds: string[] }
+    const onItsWay = (id: string) => current.find((r) => r.city.id === id && r.status !== 'declined')
+    const requested = cityIds.filter((id) => !onItsWay(id)).map((id) => standing(CATALOGUE.find((c) => c.id === id)!, 'pending'))
+    const skipped = cityIds.flatMap((id) => { const r = onItsWay(id); return r ? [{ cityId: id, currentStatus: r.status }] : [] })
+    return json({ requested, skipped }, requested.length > 0 ? 201 : 200)
+  }
   mockCapabilityFetch(merchant(role), {
     extraRoutes: {
       '/merchant/city-catalogue': record(calls, '/merchant/city-catalogue', () => json({ cities: CATALOGUE })),
+      '/merchant/cities/requests': record(calls, '/merchant/cities/requests', async (options) => {
+        const result = await (many ?? echoMany)(options)
+        if ((result.status ?? 200) < 300) {
+          const made = (JSON.parse(String(result.body)) as { requested: OrganisationCity[] }).requested
+          current = [...current.filter((r) => !made.some((m) => m.city.id === r.city.id)), ...made]
+        }
+        return result
+      }),
       '/merchant/cities': record(calls, '/merchant/cities', async (options) => {
         if (options.method !== 'POST') return json({ cities: current })
         const result = await (post ?? (() => json(standing(SYDNEY, 'pending'), 201)))(options)
@@ -90,7 +106,14 @@ function citiesServer({ role = 'owner', rows, post }: {
       }),
     },
   })
-  return { calls, posts: () => calls.filter((c) => c.method === 'POST'), gets: () => calls.filter((c) => c.path === '/merchant/cities' && c.method === 'GET') }
+  return {
+    calls,
+    /** The single-city request (the per-row "Request again"). */
+    posts: () => calls.filter((c) => c.method === 'POST' && c.path === '/merchant/cities'),
+    /** The several-city request (the Owner's multi-select). */
+    manyPosts: () => calls.filter((c) => c.method === 'POST' && c.path === '/merchant/cities/requests'),
+    gets: () => calls.filter((c) => c.path === '/merchant/cities' && c.method === 'GET'),
+  }
 }
 const showCities = () => renderConsole(<ConsoleRoutes />, { route: '/konsole/merchant/staedte' })
 // By the row's heading: a success notice that starts with the same city name would match a plain text query too.
@@ -125,55 +148,145 @@ describe('the Cities page (owner)', () => {
     expect(await screen.findByText(t.merchantCities.empty)).toBeInTheDocument()
   })
 
-  it('requests a city: sends only its id, shows it waiting, and brings the notice into view', async () => {
-    const server = citiesServer({ rows: [standing(DUBAI, 'authorised')], post: () => json(standing(SYDNEY, 'pending'), 201) })
+  const openRequest = async () => {
+    fireEvent.click(screen.getByRole('button', { name: t.merchantCities.request }))
+    return screen.findByRole('group', { name: t.city.picker })
+  }
+  const tick = (group: HTMLElement, name: RegExp) => fireEvent.click(within(group).getByRole('checkbox', { name }))
+  const sendRequest = () => fireEvent.click(screen.getByRole('button', { name: t.merchantCities.requestSend }))
+
+  it('offers a multi-select: Send waits for a choice, and a city that already has a standing cannot be ticked', async () => {
+    const server = citiesServer({ rows: [standing(DUBAI, 'authorised'), standing(SYDNEY, 'pending'), standing(BERLIN, 'declined')] })
     showCities()
     await screen.findByText(/^Dubai,/)
-    fireEvent.click(screen.getByRole('button', { name: t.merchantCities.request }))
+    const group = await openRequest()
 
-    // A city that already has a standing is shown but cannot be chosen again.
-    const dubai = await screen.findByRole('radio', { name: /Dubai/ })
-    expect(dubai).toBeDisabled()
-    fireEvent.click(screen.getByRole('radio', { name: /Sydney/ }))
-    fireEvent.click(screen.getByRole('button', { name: t.merchantCities.requestSend }))
+    // Checkboxes, not radios: the same control the Team section uses to give a Manager cities.
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(4)
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    // Every city the organisation already has a standing with is shown in its place and cannot be chosen.
+    for (const name of [/Dubai/, /Sydney/, /Berlin/]) expect(within(group).getByRole('checkbox', { name })).toBeDisabled()
+    expect(within(group).getByRole('checkbox', { name: /London/ })).toBeEnabled()
 
-    expect(await screen.findByText(fill(t.merchantCities.requested, { city: 'Sydney, Australia' }))).toBeInTheDocument()
-    expect(server.posts()).toEqual([{ path: '/merchant/cities', method: 'POST', body: { cityId: 'sydney-au' } }])
-    expect(within(rowFor('Sydney')).getByText(t.merchantCities.status.pending)).toBeInTheDocument()
+    const send = screen.getByRole('button', { name: t.merchantCities.requestSend })
+    expect(send).toBeDisabled()
+    fireEvent.click(send)
+    expect(server.manyPosts()).toEqual([])
+    // The counter-assertion: choosing a city is what enables it.
+    tick(group, /London/)
+    expect(screen.getByRole('button', { name: t.merchantCities.requestSend })).toBeEnabled()
+  })
+
+  it('requests several cities in ONE call, shows them waiting, and brings the notice into view', async () => {
+    const server = citiesServer({ rows: [standing(DUBAI, 'authorised')] })
+    showCities()
+    await screen.findByText(/^Dubai,/)
+    const group = await openRequest()
+    tick(group, /Sydney/)
+    tick(group, /London/)
+    expect(screen.getByText(fill(t.merchantCities.requestSelected, { count: 2 }))).toBeInTheDocument()
+    sendRequest()
+
+    await waitFor(() => expect(within(rowFor('Sydney')).getByText(t.merchantCities.status.pending)).toBeInTheDocument())
+    expect(within(rowFor('London')).getByText(t.merchantCities.status.pending)).toBeInTheDocument()
+    expect(server.manyPosts()).toHaveLength(1)
+    expect(new Set((server.manyPosts()[0]!.body as { cityIds: string[] }).cityIds)).toEqual(new Set(['sydney-au', 'london-gb']))
+    // The single request is for "Request again" only.
+    expect(server.posts()).toEqual([])
+    // The panel closed, and the notice names both cities and how many.
+    expect(screen.queryByRole('group', { name: t.city.picker })).not.toBeInTheDocument()
+    // In the order the server answered (here, the order they were ticked), "; " between them because a city
+    // is already "Name, Country" and a comma between cities would read as one long place.
+    expect(await screen.findByText(fill(t.merchantCities.requestedMany, { count: 2, cities: 'Sydney, Australia; London, United Kingdom' }))).toBeInTheDocument()
+    // Nothing was skipped, so the notice does not say so (the counter-assertion).
+    expect(screen.queryByText((text) => text.includes(fill(t.merchantCities.requestSkipped, { count: 1 })))).not.toBeInTheDocument()
     await waitFor(() => expect(scroll.revealed().length).toBeGreaterThan(0))
   })
 
-  it('"Request again" sends that city and the row becomes pending', async () => {
+  it('a city the server skipped is reported and the list is read again instead of guessed', async () => {
+    // The page was loaded before another tab asked for Dubai, so its list does not know it is pending.
+    const server = citiesServer({
+      rows: [],
+      many: () => json({ requested: [standing(SYDNEY, 'pending')], skipped: [{ cityId: 'dubai-ae', currentStatus: 'pending' }] }, 201),
+    })
+    showCities()
+    await screen.findByText(t.merchantCities.empty)
+    const group = await openRequest()
+    tick(group, /Dubai/)
+    tick(group, /Sydney/)
+    sendRequest()
+
+    expect(await screen.findByText((text) => text.includes(fill(t.merchantCities.requestSkipped, { count: 1 })))).toBeInTheDocument()
+    expect(within(rowFor('Sydney')).getByText(t.merchantCities.status.pending)).toBeInTheDocument()
+    await waitFor(() => expect(server.gets().length).toBeGreaterThanOrEqual(2))
+  })
+
+  it('when every city was already on its way, says so and does not claim a request was made', async () => {
+    citiesServer({ rows: [], many: () => json({ requested: [], skipped: [{ cityId: 'dubai-ae', currentStatus: 'authorised' }] }, 200) })
+    showCities()
+    await screen.findByText(t.merchantCities.empty)
+    tick(await openRequest(), /Dubai/)
+    sendRequest()
+    expect(await screen.findByText(fill(t.merchantCities.requestSkipped, { count: 1 }))).toBeInTheDocument()
+    // The counter-assertion: no "was requested" notice for something that was not.
+    expect(screen.queryByText(fill(t.merchantCities.requested, { city: 'Dubai, United Arab Emirates' }))).not.toBeInTheDocument()
+  })
+
+  it('"Request again" still sends the single request, for that city, and never the several-city one', async () => {
     const server = citiesServer({ rows: [standing(BERLIN, 'declined')], post: () => json(standing(BERLIN, 'pending'), 200) })
     showCities()
     await screen.findByText(/^Berlin,/)
     fireEvent.click(within(rowFor('Berlin')).getByRole('button', { name: t.merchantCities.requestAgain }))
     await waitFor(() => expect(within(rowFor('Berlin')).getByText(t.merchantCities.status.pending)).toBeInTheDocument())
     expect(server.posts()[0]?.body).toEqual({ cityId: 'berlin-de' })
+    expect(server.manyPosts()).toEqual([])
     expect(within(rowFor('Berlin')).queryByRole('button', { name: t.merchantCities.requestAgain })).not.toBeInTheDocument()
   })
 
-  it('a request that fails stays open for another try, and says so', async () => {
-    citiesServer({ rows: [], post: () => json({ type: 'https://german-world-club.com/problems/internal', title: 'x', status: 500 }, 500) })
-    showCities()
-    await screen.findByText(t.merchantCities.empty)
-    fireEvent.click(screen.getByRole('button', { name: t.merchantCities.request }))
-    fireEvent.click(await screen.findByRole('radio', { name: /Sydney/ }))
-    fireEvent.click(screen.getByRole('button', { name: t.merchantCities.requestSend }))
-    expect(await screen.findByText(t.merchantCities.requestFailed)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: t.merchantCities.requestSend })).toBeEnabled()
-  })
-
-  it('a request refused as already requested re-reads the list instead of guessing', async () => {
+  it('a request that fails keeps the choice and the panel open, says so, and a second press sends again', async () => {
     const server = citiesServer({
       rows: [],
-      post: () => refusal(PROBLEMS.CITY_ALREADY_REQUESTED, { currentStatus: 'pending' }),
+      many: () => json({ type: 'https://german-world-club.com/problems/internal', title: 'x', status: 500 }, 500),
     })
     showCities()
     await screen.findByText(t.merchantCities.empty)
-    fireEvent.click(screen.getByRole('button', { name: t.merchantCities.request }))
-    fireEvent.click(await screen.findByRole('radio', { name: /Sydney/ }))
-    fireEvent.click(screen.getByRole('button', { name: t.merchantCities.requestSend }))
+    const group = await openRequest()
+    tick(group, /Sydney/)
+    tick(group, /London/)
+    sendRequest()
+    expect(await screen.findByText(t.merchantCities.requestFailed)).toBeInTheDocument()
+    // Nothing was lost: both are still ticked and Send is available for another try.
+    expect(within(screen.getByRole('group', { name: t.city.picker })).getByRole('checkbox', { name: /Sydney/ })).toBeChecked()
+    expect(within(screen.getByRole('group', { name: t.city.picker })).getByRole('checkbox', { name: /London/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: t.merchantCities.requestSend })).toBeEnabled()
+    sendRequest()
+    await waitFor(() => expect(server.manyPosts()).toHaveLength(2))
+  })
+
+  it('searching does not lose what was ticked', async () => {
+    const server = citiesServer({ rows: [] })
+    showCities()
+    await screen.findByText(t.merchantCities.empty)
+    const group = await openRequest()
+    tick(group, /Sydney/)
+    fireEvent.change(screen.getByRole('searchbox', { name: t.city.search }), { target: { value: 'Lon' } })
+    expect(within(group).queryByRole('checkbox', { name: /Sydney/ })).not.toBeInTheDocument()
+    tick(group, /London/)
+    fireEvent.change(screen.getByRole('searchbox', { name: t.city.search }), { target: { value: '' } })
+    expect(within(group).getByRole('checkbox', { name: /Sydney/ })).toBeChecked()
+    sendRequest()
+    await waitFor(() => expect(server.manyPosts()).toHaveLength(1))
+    expect(new Set((server.manyPosts()[0]!.body as { cityIds: string[] }).cityIds)).toEqual(new Set(['sydney-au', 'london-gb']))
+  })
+
+  it('"Request again" refused as already requested re-reads the list instead of guessing', async () => {
+    const server = citiesServer({
+      rows: [standing(BERLIN, 'declined')],
+      post: () => refusal(PROBLEMS.CITY_ALREADY_REQUESTED, { currentStatus: 'pending' }),
+    })
+    showCities()
+    await screen.findByText(/^Berlin,/)
+    fireEvent.click(within(rowFor('Berlin')).getByRole('button', { name: t.merchantCities.requestAgain }))
     await waitFor(() => expect(server.gets().length).toBeGreaterThanOrEqual(2))
   })
 

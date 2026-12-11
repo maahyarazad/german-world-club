@@ -542,15 +542,21 @@ export const en = {
   merchantCities: {
     tabLabel: 'Cities',
     title: 'Your cities',
-    intro: 'Your offers can run only in cities a club administrator has authorised for your organisation. Ask for a city here and the answer appears on this page.',
+    intro: 'Your offers can run only in cities a club administrator has authorised for your organisation. Ask for one or more cities here and the answers appear on this page.',
     introAssigned: 'These are the cities assigned to you. Your offers can run in them.',
     noneAssigned: 'No city is assigned to you yet. Ask the owner of your organisation.',
     empty: 'You have not requested a city yet.',
-    request: 'Request a city',
-    requestChoose: 'Choose a city',
+    request: 'Request cities',
+    requestChoose: 'Choose one or more cities',
+    // Shown next to Send while cities are ticked, so a long list never leaves the person unsure how many are going.
+    requestSelected: '{count} selected',
     requestSend: 'Send request',
     requestCancel: 'Cancel',
     requested: '{city} was requested. A club administrator will decide on it.',
+    // Two or more; a single city uses `requested`. The cities are joined with "; " because each is already "Name, Country".
+    requestedMany: '{count} cities were requested: {cities}. A club administrator will decide on each one.',
+    // Cities that were already requested or authorised are left as they were, never an error and never a duplicate.
+    requestSkipped: 'Already requested or authorised, so left as they were: {count}.',
     requestFailed: 'The request could not be sent. Please try again.',
     requestAgain: 'Request again',
     remove: 'Remove',

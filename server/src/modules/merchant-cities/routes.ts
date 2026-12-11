@@ -2,7 +2,7 @@ import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
   citySlugSchema, organisationCitySchema, organisationCityListSchema, requestCityBodySchema,
-  assignCitiesBodySchema, teamListSchema, teamMemberSchema,
+  requestCitiesBodySchema, requestCitiesResultSchema, assignCitiesBodySchema, teamListSchema, teamMemberSchema,
 } from '@gwc/contracts/cities'
 import { createMerchantCitiesController } from './controller.ts'
 import type { FastifyReply } from 'fastify'
@@ -14,6 +14,8 @@ import type { GwcApp } from '../../app.ts'
  *   GET  /merchant/cities    the organisation's standing per city (an Owner sees every status; a Manager
  *                            or Staff account only the authorised cities assigned to them)
  *   POST /merchant/cities    the Owner asks for a city
+ *   POST /merchant/cities/requests          the Owner asks for several cities in one action (cities already on their
+ *                                           way are reported, not refused); the single route stays for older app builds
  *   DELETE /merchant/cities/:cityId         the Owner cancels, clears or removes a city (409 while an offer is active there)
  *   GET  /merchant/team                     the Owner's view of the organisation's accounts and their cities
  *   PUT  /merchant/team/:userId/cities      the Owner replaces a Manager's or Staff account's assigned cities
@@ -43,6 +45,12 @@ export default fp(
       config: write, onRequest: app.guard,
       schema: { body: requestCityBodySchema, response: { 200: organisationCitySchema, 201: organisationCitySchema } },
     }, controller.request)
+
+    // Static, and a POST: it cannot meet `DELETE /merchant/cities/:cityId`, which is a different method.
+    app.post('/merchant/cities/requests', {
+      config: write, onRequest: app.guard,
+      schema: { body: requestCitiesBodySchema, response: { 200: requestCitiesResultSchema, 201: requestCitiesResultSchema } },
+    }, controller.requestMany)
 
     app.delete('/merchant/cities/:cityId', {
       config: write, onRequest: app.guard,

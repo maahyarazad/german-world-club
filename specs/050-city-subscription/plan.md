@@ -172,6 +172,8 @@ The spec flagged four defaults: UTC calendar months (confirmed 2026-12-10); thre
 
 Three, all additive and flagged in the spec itself: FR-014 also covers a Member's own Marketplace items (without it a Member could not reach their own sold or draft items from an earlier city); the Drafts edge case also covers re-publishing an expired item; and two assumptions were added (Owner and Manager accounts are not created by this feature; no step deletes data). No requirement was removed or weakened.
 
+**Follow-up 2026-12-10, several cities in one request** (`/speckit-tasks`, T119 to T133). FR-026 and User Story 5's first scenario now say an Owner can request one or several cities in one action, which the first build did one city at a time. The change is **additive**: a new `POST /merchant/cities/requests` (contract: `contracts/merchant-cities-api.md`), the Owner's request panel on web and in the app becomes the same searchable multi-select the Team section uses, and **no migration, table, decision route or staff queue change**. The single `POST /merchant/cities` stays, because app builds already in the field use it and "Request again" on a declined row is one city and wants its 409. The batch route validates the whole request against the catalogue but not against the organisation's standing: a city already pending or authorised is reported in `skipped` instead of failing the rest. The Super Admin still decides each city on its own.
+
 ## Complexity Tracking
 
 > Filled only because the design carries tensions worth recording. None breaks a constitutional principle.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { PROBLEMS } from '@gwc/contracts/errors'
-import type { BlockingOffer, City, OrganisationCity, TeamMember } from '@gwc/contracts/cities'
+import type { BlockingOffer, OrganisationCity, TeamMember } from '@gwc/contracts/cities'
 import { ApiError } from '../lib/api'
 import { useCityCatalogue } from '../lib/cities'
 import { useAction } from '../lib/useAction'
@@ -28,11 +28,11 @@ type Load = { phase: 'loading' } | { phase: 'failed' } | { phase: 'ready'; citie
 
 /**
  * A merchant organisation's cities (feature 050, US5): where its offers may run, and the standing of each
- * request. The Owner asks for a city and sees the answer here; a Manager or Staff account sees only the
+ * request. The Owner asks for one or more cities at once and sees the answers here; a Manager or Staff account sees only the
  * cities assigned to them and has no way to ask.
  *
  * What is allowed is the server's to say. The page shows the rows it is sent, offers "Request again"
- * only on a declined row, and sends only a city id: the organisation comes from the session. A failure
+ * only on a declined row, and sends only city ids: the organisation comes from the session. A failure
  * is logged like everywhere else; what stays in state is only what changes behaviour (`failed` keeps
  * the request panel open for another try, `Load` decides between the loader, the list and Try again).
  */
@@ -47,7 +47,8 @@ export function Cities() {
 
   const [load, setLoad] = useState<Load>({ phase: 'loading' })
   const [asking, setAsking] = useState(false)
-  const [chosen, setChosen] = useState<City | null>(null)
+  // The ids ticked in the request panel (a multi-select, like the Team section's), in the order they were ticked.
+  const [chosen, setChosen] = useState<string[]>([])
   const [failed, setFailed] = useState(false)
   const [notice, setNotice] = useState<{ text: string } | null>(null)
   // Removing (US7). `confirming` is the authorised city whose "are you sure" is open; `blocked` and
@@ -71,6 +72,9 @@ export function Cities() {
   }, [])
   useEffect(() => { read() }, [read])
 
+  // One city: "Request again" on a declined row. The panel's selection goes through `sendMany` below, and
+  // the two stay apart on purpose: this route answers 409 for a city already on its way, which for one row is
+  // the right thing to hear about; a selection of several must not fail wholesale for one stale city.
   const [send, sending] = useAction(
     'Cities.request',
     async (city: { id: string; name: string; countryName: string }) => {
@@ -79,8 +83,6 @@ export function Cities() {
       setLoad((current) => current.phase === 'ready'
         ? { phase: 'ready', cities: [...current.cities.filter((c) => c.city.id !== made.city.id), made] }
         : current)
-      setAsking(false)
-      setChosen(null)
       setNotice({ text: fill(copy.requested, { city: label(city) }) })
     },
     {
@@ -88,11 +90,45 @@ export function Cities() {
         console.error('Cities.request', error instanceof ApiError ? error.problem : error)
         // Someone (another tab, a co-owner) already asked: the list is stale, so read it again.
         if (error instanceof ApiError && error.problem?.type === PROBLEMS.CITY_ALREADY_REQUESTED.type) {
-          setAsking(false)
-          setChosen(null)
           read()
           return
         }
+        setFailed(true)
+      },
+    },
+  )
+
+  // Several cities in one action (the panel's multi-select). A city already pending or authorised is not an
+  // error: the server leaves it and says so in `skipped`, so a double click or a second tab changes nothing.
+  const [sendMany, sendingMany] = useAction(
+    'Cities.requestMany',
+    async (cityIds: string[]) => {
+      setFailed(false)
+      const result = await merchantApi.requestCities(cityIds)
+      setLoad((current) => current.phase === 'ready'
+        ? {
+            phase: 'ready',
+            cities: [...current.cities.filter((c) => !result.requested.some((r) => r.city.id === c.city.id)), ...result.requested],
+          }
+        : current)
+      // A skipped city is not in the answer, so its standing is read rather than guessed.
+      if (result.skipped.length > 0) read()
+      setAsking(false)
+      setChosen([])
+      const parts: string[] = []
+      if (result.requested.length === 1) parts.push(fill(copy.requested, { city: label(result.requested[0]!.city) }))
+      else if (result.requested.length > 1) {
+        // "; " between them: each city is already "Name, Country", and commas would read as one long place.
+        parts.push(fill(copy.requestedMany, { count: result.requested.length, cities: result.requested.map((r) => label(r.city)).join('; ') }))
+      }
+      if (result.skipped.length > 0) parts.push(fill(copy.requestSkipped, { count: result.skipped.length }))
+      // A new object every time: `useReveal` keys on the value, so a second identical outcome is still brought into view.
+      setNotice({ text: parts.join(' ') })
+    },
+    {
+      // The selection and the panel stay as they were, so the person can try again without ticking it all over.
+      onError: (error) => {
+        console.error('Cities.requestMany', error instanceof ApiError ? error.problem : error)
         setFailed(true)
       },
     },
@@ -157,10 +193,10 @@ export function Cities() {
             taken={taken}
             chosen={chosen}
             failed={failed}
-            sending={sending}
-            onChoose={(city) => { setFailed(false); setChosen(city) }}
-            onSend={() => { if (chosen) void send(chosen) }}
-            onCancel={() => { setAsking(false); setChosen(null); setFailed(false) }}
+            sending={sendingMany}
+            onChoose={(ids) => { setFailed(false); setChosen(ids) }}
+            onSend={() => { if (chosen.length > 0) void sendMany(chosen) }}
+            onCancel={() => { setAsking(false); setChosen([]); setFailed(false) }}
           />
         </Card>
       )}
@@ -397,10 +433,10 @@ function AssignPanel({ authorisedIds, ticked, onChange }: { authorisedIds: Reado
 /** The catalogue is fetched only when the Owner asks to request: most visits to this page never do. */
 function RequestPanel({ taken, chosen, failed, sending, onChoose, onSend, onCancel }: {
   taken: ReadonlySet<string>
-  chosen: City | null
+  chosen: readonly string[]
   failed: boolean
   sending: boolean
-  onChoose: (city: City) => void
+  onChoose: (ids: string[]) => void
   onSend: () => void
   onCancel: () => void
 }) {
@@ -417,12 +453,16 @@ function RequestPanel({ taken, chosen, failed, sending, onChoose, onSend, onCanc
       ) : catalogue.loading ? (
         <PageLoader size="md" className="min-h-0 py-6" />
       ) : (
-        <CityPicker cities={catalogue.cities} value={chosen?.id ?? null} disabledIds={taken} onChange={onChoose} />
+        // The same multi-select the Team section uses to give a Manager cities, so both behave and look alike.
+        <CityPicker mode="multi" cities={catalogue.cities} value={chosen} disabledIds={taken} onChange={onChoose} />
       )}
       {failed && <FormMessage tone="danger">{copy.requestFailed}</FormMessage>}
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={!chosen} loading={sending} onClick={onSend}>{copy.requestSend}</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button disabled={chosen.length === 0} loading={sending} onClick={onSend}>{copy.requestSend}</Button>
         <Button variant="secondary" disabled={sending} onClick={onCancel}>{copy.requestCancel}</Button>
+        {chosen.length > 0 && (
+          <span className="text-[13px] text-text-muted" aria-live="polite">{fill(copy.requestSelected, { count: chosen.length })}</span>
+        )}
       </div>
     </div>
   )

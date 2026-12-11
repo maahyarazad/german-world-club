@@ -2,7 +2,7 @@ import type { Store, CreateStoreRequest, UpdateStoreRequest } from '@gwc/contrac
 import type {
   MerchantOffer, CreateOfferRequest, UpdateOfferRequest, OfferCategory, OfferMedia,
 } from '@gwc/contracts/offers'
-import type { OrganisationCity, TeamMember } from '@gwc/contracts/cities'
+import type { OrganisationCity, RequestCitiesResult, TeamMember } from '@gwc/contracts/cities'
 import { get, post, patch, put, del } from '../lib/api'
 
 /**
@@ -37,6 +37,12 @@ export const merchantApi = {
   cities: () => get('/merchant/cities') as Promise<{ cities: OrganisationCity[] }>,
   /** Owner only. 201 for a first request, 200 when a declined one went back to pending; the body is the same. */
   requestCity: (cityId: string) => post('/merchant/cities', { cityId }) as Promise<OrganisationCity>,
+  /**
+   * Owner only: several cities in one action (the multi-select). 201 when anything was requested, 200 when every city
+   * was already on its way; the body is the same either way. A city already pending or authorised is reported in
+   * `skipped` and left alone, so it never fails the others.
+   */
+  requestCities: (cityIds: string[]) => post('/merchant/cities/requests', { cityIds }) as Promise<RequestCitiesResult>,
   /**
    * Owner only (US7): cancels a pending request, clears a declined one, or removes an authorised city.
    * 409 `city-has-active-offers` names the offers that still run there.

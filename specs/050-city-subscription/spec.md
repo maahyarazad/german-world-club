@@ -18,6 +18,10 @@
 - Q: Should a Member be able to edit their own threads from earlier cities, even though the platform never lets anyone edit a thread today? → A: No. Members can view and delete them; editing, if wanted, is a separate later feature.
 - Q: Which clock decides when a calendar month starts for the once-a-month city change? → A: UTC for everyone.
 
+### Follow-up 2026-12-10 (owner's request after the first build)
+
+- An Owner must be able to ask for several cities in one go, in the web portal and in the app, using the same searchable, region-grouped multi-select the Owner already uses to assign cities to a Manager. Until now the page took one city per request, although User Story 5's first scenario has always said an Owner requests Dubai and Sydney together. The Super Admin still decides each city separately in the existing queue.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A Member chooses their city at first login (Priority: P1)
@@ -107,7 +111,7 @@ A Merchant organisation sells to the club's Members and may serve several cities
 
 **Acceptance Scenarios**:
 
-1. **Given** an Owner, **When** they request Dubai and Sydney, **Then** both show as pending and no offer can yet be created for either.
+1. **Given** an Owner, **When** they select Dubai and Sydney together and send one request, **Then** both show as pending and no offer can yet be created for either. If one of the two was already pending, the other is still requested and the Owner is told which was already on its way.
 2. **Given** pending requests, **When** a Super Admin approves Dubai and declines Sydney, **Then** the Owner sees Dubai as authorised and Sydney as declined, and can create offers for Dubai only.
 3. **Given** an organisation authorised for Dubai and Singapore, **When** its Owner creates one offer covering both, **Then** the offer is labelled with both cities and Members in either city see it.
 4. **Given** a pending or declined city, **When** the Owner creates or edits an offer, **Then** that city cannot be chosen, and an attempt to force it is refused.
@@ -215,7 +219,7 @@ Neither a Super Admin nor an Owner can remove an authorised city from an organis
 **Merchants**
 
 - **FR-025**: A Merchant organisation MUST have two kinds of authority, Owner and Manager; an account with the platform's existing third role, Staff, has Manager authority and is covered by every Manager rule below. The one-city and monthly-swap rules apply to Members only; Merchant accounts have no current city and are not limited to one.
-- **FR-026**: An Owner MUST be able to request cities for the organisation. Each request MUST be pending until a Super Admin authorises or declines it, and the Owner MUST be able to see the status of every request.
+- **FR-026**: An Owner MUST be able to request cities for the organisation, one or several in a single action. Each requested city MUST be pending until a Super Admin authorises or declines it, and the Owner MUST be able to see the status of every request. Asking for a city that is already pending or authorised MUST NOT create a duplicate or fail the other cities in the same action: it is reported as already requested, so sending the same selection twice is harmless.
 - **FR-027**: A Super Admin MUST be able to see pending city requests and authorise or decline each one. Every decision MUST be recorded with who decided and when.
 - **FR-028**: An offer MUST be creatable only for cities that are authorised for its organisation. Pending, declined and never-requested cities MUST NOT receive offers, and this MUST hold even if a screen is bypassed.
 - **FR-029**: An organisation MUST be able to post offers to more than one authorised city. Each offer MUST be labelled with all the cities it covers.

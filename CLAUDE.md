@@ -990,6 +990,17 @@ are not:
   deleted by the removal rule. **Staff doors are super-admin only by a handler check** (`superAdminOnly`: the route
   declares `merchant_offers.read|edit`, the handler refuses everyone else and audits the denial), the same pattern as
   the dashboard figures.
+- **An Owner may request several cities at once, and the single request stays.** `POST /merchant/cities/requests`
+  takes `cityIds` and answers `{ requested, skipped }`. It is checked **as a whole against the catalogue** (one
+  unknown id is `422 city-unknown` with `cityIds`, and nothing is written) but **not against the standing**: a city
+  already `pending` or `authorised` is `skipped` with its `currentStatus` and the others are still requested, so a
+  double tap or a second device fails nothing. It writes in **sorted city order in one transaction** so two
+  overlapping requests wait for each other instead of deadlocking, audits one `merchant-city_requested` entry per city
+  actually requested (none for a skipped one), and shares its write statement with the single route
+  (`writeRequest` in `merchant-cities/application/request.ts`). The single `POST /merchant/cities` is kept for app
+  builds already in the field and for "Request again" on a declined row, where its `409 city-already-requested` is the
+  right answer for one city. Decisions stay per city: there is no bulk decision. Both clients use the same
+  searchable multi-select as the Team section (web `CityPicker mode="multi"`, app `CityPicker mode="multi"`).
 - **Authoring is decided once, in `checkOfferCities`** (`merchant-cities/application/authoring.ts`); create, update
   and publish all call it, so they cannot drift. Order of refusals: unknown city 422, not authorised for the
   organisation 422 (pending, declined and never requested are the same answer), outside a Manager's or Staff
