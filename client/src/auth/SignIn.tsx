@@ -1,7 +1,7 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import type { Snapshot } from '../lib/capabilities'
 import { useState } from 'react'
-import { NavLink } from 'react-router'
+import { useNavigate } from 'react-router'
 import { post, ApiError } from '../lib/api'
 import { useCapabilities } from '../lib/capabilities'
 import Button from '../components/ui/Button'
@@ -55,6 +55,7 @@ export type SignInProps = {
 }
 
 export function SignIn({ onSignedIn, onResetPassword }: SignInProps) {
+  const navigate = useNavigate()
   const t = useTranslations()
   const { locale } = useLocale()
   const { refresh } = useCapabilities()
@@ -113,12 +114,12 @@ export function SignIn({ onSignedIn, onResetPassword }: SignInProps) {
       subtitle={t.signIn.subtitle}
       footer={
         <div className="flex flex-wrap justify-between gap-2">
-          <NavLink to="/konsole/passwort" className="text-navy underline underline-offset-2">
+          <button type="button" role="link" onClick={() => navigate('/konsole/passwort')} className="cursor-pointer text-navy underline underline-offset-2">
             {t.signIn.forgotPassword}
-          </NavLink>
-          <NavLink to="/konsole/registrieren" className="font-semibold text-navy underline underline-offset-2">
+          </button>
+          <button type="button" role="link" onClick={() => navigate('/konsole/registrieren')} className="cursor-pointer font-semibold text-navy underline underline-offset-2">
             {t.signIn.becomeMember}
-          </NavLink>
+          </button>
         </div>
       }
     >

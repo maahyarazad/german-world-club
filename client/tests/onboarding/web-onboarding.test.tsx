@@ -52,9 +52,12 @@ describe('the way in', () => {
   it('the sign-in screen links to registration, next to the password reset', async () => {
     mockCapabilityFetch(null)
     renderConsole(<ConsoleRoutes />, { route: '/konsole/anmelden' })
-    const link = await screen.findByRole('link', { name: de.signIn.becomeMember })
-    expect(link.getAttribute('href')).toBe('/konsole/registrieren')
+    const register = await screen.findByRole('link', { name: de.signIn.becomeMember })
     expect(screen.getByRole('link', { name: de.signIn.forgotPassword })).toBeInTheDocument()
+    fireEvent.click(register)
+    // Counter-assertion: the sign-in form is gone, so the click really navigated.
+    expect(await screen.findByRole('button', { name: t.continue })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: de.signIn.becomeMember })).toBeNull()
   })
 })
 

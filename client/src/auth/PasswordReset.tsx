@@ -1,6 +1,6 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import { useState } from 'react'
-import { NavLink } from 'react-router'
+import { useNavigate } from 'react-router'
 import { post, ApiError } from '../lib/api'
 import Button from '../components/ui/Button'
 import Field, { FormMessage } from '../components/ui/Field'
@@ -57,6 +57,7 @@ export function PasswordReset({ token = null, hasTokenParam = false, onRequestNe
 
 /** Step one: ask for a link. */
 function RequestReset() {
+  const navigate = useNavigate()
   const t = useTranslations()
   const [email, setEmail] = useState('')
   const [fieldError, setFieldError] = useState<string | null>(null)
@@ -89,9 +90,9 @@ function RequestReset() {
       title={t.passwordReset.requestTitle}
       subtitle={done ? null : t.passwordReset.requestSubtitle}
       footer={
-        <NavLink to="/konsole/anmelden" className="text-navy underline underline-offset-2">
+        <button type="button" role="link" onClick={() => navigate('/konsole/anmelden')} className="cursor-pointer text-navy underline underline-offset-2">
           {t.passwordReset.backToSignIn}
-        </NavLink>
+        </button>
       }
     >
       {done ? (
@@ -126,6 +127,7 @@ function RequestReset() {
 type ConfirmResetProps = { token: string | null; onRequestNewLink?: () => void }
 
 function ConfirmReset({ token, onRequestNewLink }: ConfirmResetProps) {
+  const navigate = useNavigate()
   const t = useTranslations()
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
@@ -183,9 +185,9 @@ function ConfirmReset({ token, onRequestNewLink }: ConfirmResetProps) {
       title={t.passwordReset.confirmTitle}
       subtitle={done ? null : t.passwordReset.confirmSubtitle}
       footer={
-        <NavLink to="/konsole/anmelden" className="text-navy underline underline-offset-2">
+        <button type="button" role="link" onClick={() => navigate('/konsole/anmelden')} className="cursor-pointer text-navy underline underline-offset-2">
           {t.passwordReset.backToSignIn}
-        </NavLink>
+        </button>
       }
     >
       {done ? (
