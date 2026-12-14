@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import type { MediaItem } from '@gwc/contracts/media'
 import { OFFER_MEDIA_ASPECT } from '@gwc/contracts/offers'
 import { LocaleProvider } from '../../src/i18n/index'
@@ -103,5 +104,121 @@ describe('OfferPicture', () => {
     const frame = container.firstElementChild as HTMLElement
     expect(OFFER_MEDIA_ASPECT).toEqual({ width: 16, height: 9 })
     expect(frame.getAttribute('data-aspect')).toBe('16/9')
+  })
+})
+
+/**
+ * Feature 051: with `playVideo` a video plays instead of showing its still. Opt-in, so every case
+ * has its counter: an image still draws an image, a video without `playVideo` still draws its still,
+ * and a video that cannot be played falls back to its still (never to a hole).
+ */
+describe('OfferPicture with playVideo', () => {
+  let play: MockInstance<() => Promise<void>>
+  beforeEach(() => {
+    play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    cleanup() // unmount while the spies are in place; see looping-video.test.tsx
+    vi.restoreAllMocks()
+  })
+
+  const clip = (over: Partial<MediaItem> = {}): MediaItem => item({
+    assetId: '00000000-0000-4000-8000-0000000000c1',
+    kind: 'video', alt: 'Ein Clip', width: 1280, height: 720, durationMs: 4000,
+    variants: [{ variant: 'video', format: 'webm', width: 1280, height: 720, url: '/media/vvv/video.webm' }],
+    posterUrl: '/media/vvv/poster.webp',
+    ...over,
+  })
+  const frameOf = (container: HTMLElement) => container.firstElementChild as HTMLElement
+
+  it('plays a video: a muted, looping <video> with no controls and its poster, and no <img> beside it', () => {
+    const { container } = renderPicture(<OfferPicture item={clip()} playVideo />)
+    const video = container.querySelector('video')!
+    expect(video).not.toBeNull()
+    expect(video.getAttribute('src')).toBe('/media/vvv/video.webm')
+    expect(video.getAttribute('poster')).toBe('/media/vvv/poster.webp')
+    expect(video.loop).toBe(true)
+    expect(video.muted).toBe(true)
+    expect(video.getAttribute('controls')).toBeNull()
+    expect(video.getAttribute('aria-label')).toBe('Ein Clip')
+    expect(video.getAttribute('width')).toBe('1280')
+    expect(video.getAttribute('height')).toBe('720')
+    expect(container.querySelector('img')).toBeNull()
+    expect(frameOf(container).getAttribute('data-aspect')).toBe('16/9')
+    expect(play).toHaveBeenCalled()
+  })
+
+  it('keeps a video as its still unless asked to play it (counter: the default has not changed)', () => {
+    const { container } = renderPicture(<OfferPicture item={clip()} />)
+    expect(container.querySelector('video')).toBeNull()
+    expect(screen.getByRole('img').getAttribute('src')).toBe('/media/vvv/poster.webp')
+    expect(frameOf(container).getAttribute('data-aspect')).toBe('16/9')
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('still draws an image as an image', () => {
+    const { container } = renderPicture(<OfferPicture item={item()} playVideo />)
+    expect(container.querySelector('video')).toBeNull()
+    expect(screen.getByRole('img').getAttribute('src')).toBe('/media/aaa/medium.webp')
+    expect(frameOf(container).getAttribute('data-aspect')).toBe('16/9')
+  })
+
+  it('draws the still of a video that has no playable file', () => {
+    const { container } = renderPicture(<OfferPicture item={clip({ variants: [] })} playVideo />)
+    expect(container.querySelector('video')).toBeNull()
+    expect(screen.getByRole('img').getAttribute('src')).toBe('/media/vvv/poster.webp')
+    expect(frameOf(container).getAttribute('data-aspect')).toBe('16/9')
+  })
+
+  it('draws the club fallback for a video with no still and no playable file', () => {
+    const { container } = renderPicture(<OfferPicture item={clip({ variants: [], posterUrl: null })} playVideo />)
+    expect(container.querySelector('video')).toBeNull()
+    expect(screen.getByRole('img').getAttribute('src')).toContain('offer-fallback')
+  })
+
+  it('does not play a video with nothing to go back to: a playable file but no still is not drawn as video', () => {
+    // The server always makes a poster; if one were ever missing, a failure would have nothing to show.
+    const { container } = renderPicture(<OfferPicture item={clip({ posterUrl: null })} playVideo />)
+    expect(container.querySelector('video')).toBeNull()
+    expect(screen.getByRole('img').getAttribute('src')).toContain('offer-fallback')
+  })
+
+  it('falls back to the still, not the club picture, when the browser cannot play the file', () => {
+    const { container } = renderPicture(<OfferPicture item={clip()} playVideo />)
+    fireEvent.error(container.querySelector('video')!)
+
+    expect(container.querySelector('video')).toBeNull()
+    expect(screen.getByRole('img').getAttribute('src')).toBe('/media/vvv/poster.webp')
+    expect(frameOf(container).getAttribute('data-aspect')).toBe('16/9')
+
+    // And only if the still fails too does the club's picture appear.
+    fireEvent.error(screen.getByRole('img'))
+    expect(screen.getByRole('img').getAttribute('src')).toContain('offer-fallback')
+  })
+
+  it('tries the next video again after a different asset arrives', () => {
+    const { container, rerender } = renderPicture(<OfferPicture item={clip()} playVideo />)
+    fireEvent.error(container.querySelector('video')!)
+    expect(container.querySelector('video')).toBeNull()
+
+    rerender(
+      <LocaleProvider initialLocale="de">
+        <OfferPicture item={clip({ assetId: '00000000-0000-4000-8000-0000000000c2', alt: 'Ein anderer Clip' })} playVideo />
+      </LocaleProvider>,
+    )
+    expect(container.querySelector('video')).not.toBeNull()
+    expect(container.querySelector('video')!.getAttribute('aria-label')).toBe('Ein anderer Clip')
+  })
+
+  it('passes `active` on, so a slide that is not in view does not play', () => {
+    const { container, rerender } = renderPicture(<OfferPicture item={clip()} playVideo active={false} />)
+    expect(container.querySelector('video')).not.toBeNull()
+    expect(play).not.toHaveBeenCalled()
+
+    rerender(
+      <LocaleProvider initialLocale="de"><OfferPicture item={clip()} playVideo active /></LocaleProvider>,
+    )
+    expect(play).toHaveBeenCalledTimes(1)
   })
 })

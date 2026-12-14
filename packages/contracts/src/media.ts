@@ -150,9 +150,12 @@ export const assetSchema = z.object({
  * `storage_key` or checksum to build one from. Dimensions are the SOURCE's, so
  * a client can reserve the right box before any variant loads (§10.9).
  *
- * `posterUrl` is kept apart from `variants`, the marketplace's rule (FR-040):
- * a feed renders a video by its poster, so it can neither autoplay nor wait on
- * a transcode, and a client cannot pick the poster up by accident as a video.
+ * `posterUrl` is kept apart from `variants`, the marketplace's rule (FR-040), so
+ * a client cannot pick the still up by accident as the file to play. The poster
+ * is the first paint, the picture under reduced motion and what shows when the
+ * file cannot be played, so a card never waits on a download to have something
+ * to draw. A client MAY play the `video` variant, muted and looping (feature
+ * 051); `playableVideoOf` below is the one rule for which file that is.
  */
 export const mediaItemSchema = z.object({
   assetId: z.string().uuid(),
@@ -172,6 +175,21 @@ export const mediaItemSchema = z.object({
 })
 
 export type MediaItem = z.infer<typeof mediaItemSchema>
+
+/**
+ * The file a client plays for a video: its `video` variant, or `null` when there is nothing to play
+ * (an image, or a video the server has not delivered a derivative of).
+ *
+ * The one rule for "which file is the video" (feature 051). The web gallery, the app and any later
+ * surface import this instead of each writing `variants.find(...)`: a rule held in two places is a
+ * defect (Constitution I). It deliberately never answers with `posterUrl` or an image variant. The
+ * poster is a still, kept out of `variants` so it cannot be mistaken for a playable file, and a client
+ * that finds `null` here draws that still instead.
+ */
+export function playableVideoOf(item: Pick<MediaItem, 'kind' | 'variants'>): MediaItem['variants'][number] | null {
+  if (item.kind !== 'video') return null
+  return item.variants.find((v) => v.variant === 'video') ?? null
+}
 
 /** 201 for an image (every variant present), 202 for a queued video. */
 export const uploadAcceptedSchema = assetSchema

@@ -107,8 +107,9 @@ export function ClubOffersList({ kind, detailPath, redemptionsPath }: { kind: Cl
       renderItem={({ item }) => (
         <View style={styles.viewPaddingHorizontalThree2}>
           <Card onPress={() => router.push({ pathname: detailPath as never, params: { id: item.id } })}>
-            {/* 16:9, and the club's fallback when the offer has no usable media (feature 042). */}
-            <OfferPicture item={item.thumbnail} recyclingKey={item.id} />
+            {/* 16:9, and the club's fallback when the offer has no usable media (feature 042). A video leads the
+                card playing, muted and looping, with nothing to press (feature 051). */}
+            <OfferPicture item={item.thumbnail} recyclingKey={item.id} playVideo />
             <ThemedText type="smallBold">{item.title}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">{item.merchant.displayName}</ThemedText>
             <CityBadge cities={item.cities} />

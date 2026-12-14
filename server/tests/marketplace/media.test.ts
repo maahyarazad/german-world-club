@@ -108,14 +108,28 @@ describe.skipIf(!hasDatabase)('media on a listing', () => {
     expect((await processVideoJob(app, { assetId })).outcome).toBe('ready')
     expect((await attach(assetId)).statusCode).toBe(201)
 
-    const item = (await fetchListing()).json().media[0]
-    expect(item.kind).toBe('video')
-    // The point of FR-040: a browse page paints a still, so it neither
-    // autoplays nor waits on a transcode.
-    expect(item.posterUrl).toBeTruthy()
-    // And the poster is kept OUT of `variants`, so a client building a
-    // `<source>` list cannot pick it up as a playable rendition by accident.
-    expect(item.variants.map((v: { variant: string }) => v.variant)).not.toContain('poster')
+    const detail = (await fetchListing()).json().media[0]
+    // The browse list too: the card is where a member now WATCHES the clip (feature 051), so the
+    // file it plays has to be in that payload, not only on the listing's own page.
+    const browse = await app.inject({ method: 'GET', url: '/marketplace/listings', headers: owner.headers })
+    expect(browse.statusCode).toBe(200)
+    const card = browse.json().items.find((l: { id: string }) => l.id === listingId)
+    // Found, or the assertions below would be checking nothing.
+    expect(card).toBeTruthy()
+
+    for (const item of [detail, card.media[0]]) {
+      expect(item.kind).toBe('video')
+      // The still is the first paint, the reduced-motion picture and what a browser that cannot play
+      // the file shows. (FR-040 once said "so a browse page never autoplays"; it autoplays now, and
+      // the poster is the reason it never waits on a transcode or a download to have something to show.)
+      expect(item.posterUrl).toBeTruthy()
+      // The playable file is delivered: a client plays this variant, muted and looping.
+      const playable = item.variants.find((v: { variant: string }) => v.variant === 'video')
+      expect(playable).toMatchObject({ variant: 'video', format: 'webm' })
+      // And the poster is kept OUT of `variants`, so a client building a
+      // `<source>` list cannot pick it up as a playable rendition by accident.
+      expect(item.variants.map((v: { variant: string }) => v.variant)).not.toContain('poster')
+    }
   })
 
   // ---- What is served ------------------------------------------------------

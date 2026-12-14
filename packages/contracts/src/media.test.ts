@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { ACCEPTED_MEDIA_TYPES, isAcceptedMediaType, sniffImageType } from './media.ts'
+import { ACCEPTED_MEDIA_TYPES, isAcceptedMediaType, playableVideoOf, sniffImageType } from './media.ts'
+import type { MediaItem } from './media.ts'
 
 /**
  * `sniffImageType` is how the app tells what a picked photo REALLY is before it
@@ -58,5 +59,36 @@ describe('the accepted media types', () => {
   it('treat what the sniffer calls an accepted type as accepted, and HEIC as not', () => {
     expect(isAcceptedMediaType(sniffImageType(bytes(0xff, 0xd8, 0xff, 0)))).toBe(true)
     expect(isAcceptedMediaType(sniffImageType(ftyp('heic')))).toBe(false)
+  })
+})
+
+/**
+ * `playableVideoOf` is the one rule for which file of a video is played (feature 051). Each answer has
+ * its counter-assertion: a function that always returned the first variant, or the poster, would pass
+ * the positive case alone.
+ */
+describe('playableVideoOf', () => {
+  const variant = (name: MediaItem['variants'][number]['variant'], format: MediaItem['variants'][number]['format'], url: string) =>
+    ({ variant: name, format, width: 1280, height: 720, url })
+  const item = (over: Partial<MediaItem>): MediaItem => ({
+    assetId: '00000000-0000-4000-8000-000000000001', kind: 'video', alt: 'Clip', width: 1280, height: 720,
+    durationMs: 4000, variants: [], posterUrl: '/media/abc/poster.webp', ...over,
+  })
+
+  it('gives the video variant of a video, url intact', () => {
+    const found = playableVideoOf(item({
+      variants: [variant('thumb', 'webp', '/media/abc/thumb.webp'), variant('video', 'webm', '/media/abc/video.webm')],
+    }))
+    expect(found).toEqual(variant('video', 'webm', '/media/abc/video.webm'))
+  })
+
+  it('gives nothing for an image, even one that somehow carries a variant named video', () => {
+    expect(playableVideoOf(item({ kind: 'image', variants: [variant('medium', 'webp', '/media/abc/medium.webp')], posterUrl: null }))).toBeNull()
+    expect(playableVideoOf(item({ kind: 'image', variants: [variant('video', 'webm', '/media/abc/video.webm')] }))).toBeNull()
+  })
+
+  it('gives nothing for a video that has only a still: neither the poster nor an image variant is a source', () => {
+    expect(playableVideoOf(item({ variants: [] }))).toBeNull()
+    expect(playableVideoOf(item({ variants: [variant('thumb', 'webp', '/media/abc/thumb.webp')] }))).toBeNull()
   })
 })

@@ -253,9 +253,12 @@ export const filterableFieldsFor = (category: MarketplaceCategory): readonly str
  * One media item on a listing.
  *
  * A listing may carry one photo, several photos, or a video (FR-039). `url` is
- * always a DERIVATIVE — the original is never served. For a video the index
- * uses `posterUrl`, so a browse page never autoplays and never waits on a
- * transcode (FR-040).
+ * always a DERIVATIVE — the original is never served. A video carries its
+ * `posterUrl` as well as its `video` variant (FR-040): the poster is the first
+ * paint, the picture under reduced motion and what shows when the file cannot
+ * be played, so a browse page never waits on a transcode. A client may play the
+ * `video` variant, muted and looping (feature 051, `playableVideoOf` in
+ * `@gwc/contracts/media`).
  */
 export type ListingMedia = {
   assetId: string

@@ -321,7 +321,6 @@ export const de: Catalogue = {
     mute: '{name} stummschalten',
     block: '{name} blockieren',
     blockConfirm: 'Dieses Mitglied blockieren? Sie sehen einander nicht mehr, und bestehendes Folgen endet.',
-    playVideo: 'Video abspielen',
   },
   events: {
     upcoming: 'Kommende',

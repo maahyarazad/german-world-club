@@ -26,8 +26,9 @@ import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
  * gallery depend on its native aspect ratios.
  *
  * No media shows the club's fallback in the same frame, with no dots. One item shows
- * no dots either. A video is `MediaSlide`'s: still picture until tapped, muted, one
- * player per slide, and `active` stops it when its slide is left.
+ * no dots either. A video is `MediaSlide`'s: it plays by itself, muted and looping with no
+ * controls (feature 051), one player per slide, and `active` pauses it when its slide is left
+ * and plays it again when the slide is back.
  */
 export function OfferGallery({ media }: { media: readonly MediaItem[] }) {
   const themed = useThemedStyles(makeStyles);

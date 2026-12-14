@@ -139,12 +139,17 @@ export async function staffWith(app: GwcApp, grants: Record<string, true | Recor
 /**
  * A `ready` asset owned by the given uploader, with a thumbnail variant, so a
  * store or offer can link it and delivery has something to build a URL from.
+ *
+ * `playable` (video only, feature 051) adds the `video`/`webm` derivative next to the
+ * poster, which is what the real pipeline leaves behind and what a client plays. It is
+ * opt-in so every suite written before clients played video keeps exactly the variants
+ * it has always had; only a test that pins "the payload carries the playable file" asks.
  */
 export async function seedReadyAsset(
   pool: Pool,
-  { uploaderId, uploaderKind, kind = 'image', width = 1600, height = 900, bytes = 200_000, state = 'ready' }: {
+  { uploaderId, uploaderKind, kind = 'image', width = 1600, height = 900, bytes = 200_000, state = 'ready', playable = false }: {
     uploaderId: string; uploaderKind: 'merchant' | 'partner' | 'member' | 'admin'
-    kind?: 'image' | 'video'; width?: number; height?: number; bytes?: number; state?: string
+    kind?: 'image' | 'video'; width?: number; height?: number; bytes?: number; state?: string; playable?: boolean
   },
 ): Promise<string> {
   const { rows } = await pool.query(
@@ -163,6 +168,14 @@ export async function seedReadyAsset(
        VALUES ($1, $2::asset_variant, $3, 160, 90, 1000, $4)`,
       [id, kind === 'image' ? 'thumb' : 'poster', 'webp', `test/${id}-thumb`],
     )
+    if (playable && kind === 'video') {
+      // Its own storage_key, so nothing keyed on it can confuse the file with the poster beside it.
+      await pool.query(
+        `INSERT INTO asset_variants (asset_id, variant, format, width, height, bytes, storage_key)
+         VALUES ($1, 'video'::asset_variant, 'webm', 1280, 720, 5000, $2)`,
+        [id, `test/${id}-video`],
+      )
+    }
   }
   return id
 }

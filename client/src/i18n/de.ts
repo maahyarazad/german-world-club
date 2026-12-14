@@ -658,7 +658,6 @@ export const de = {
       previous: 'Zurück',
       next: 'Weiter',
       slide: '{n} von {total}',
-      play: 'Video abspielen',
     },
     search: {
       label: 'Suche in Angeboten',

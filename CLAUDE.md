@@ -862,8 +862,8 @@ registration step-3 contact change.
   subtracts an inset from the window width.** That was the bug: `MediaCarousel` assumed
   one padding and `FormScreen` used another. `MediaCarousel` is Threads', quote embeds',
   listing detail's and the store gallery's, with each file's own ratio, and is not to be
-  changed for offers; they share only `MediaSlide` (poster until tapped, muted, one player
-  per slide).
+  changed for offers; they share only `MediaSlide` (plays by itself, muted, looping, no
+  controls, one player per slide).
 - **Choosing the main media is `PUT /merchant/offers/:id/main-media` and
   `PUT /admin/offers/:id/main-media`, one function, `setMainMedia`.** It moves one
   existing file to the front under the offer's row lock, never "replace the whole set"
@@ -884,6 +884,47 @@ registration step-3 contact change.
   two-character term matching nothing, a sequential scan, about 71 ms at 50,000 listings
   and linear (`bench:search`, research R11). The app's search box lives *outside* the
   `loading ? <Loading/> : <FlashList/>` swap, or it unmounts on every keystroke.
+
+**Videos play by themselves, silently and in a loop (feature 051,
+`specs/051-looping-video-and-marketplace-grid/`).** A video is no longer a still with a ▶
+that swaps in a `<video controls>`: it plays on its own, muted, looping, with no controls,
+no time, no fullscreen and no picture-in-picture. Seven things that look optional and are not:
+
+- **`playableVideoOf` in `@gwc/contracts/media` is the one rule for which file of a
+  `MediaItem` is played** (its `video` variant, else `null`). It never answers with
+  `posterUrl` or an image variant: the poster stays out of `variants` so it cannot be
+  mistaken for a rendition. Do not write `variants.find(...)` in a client.
+- **Each platform has one place that draws an ambient video.** Web `LoopingVideo`
+  (`components/ui`) and the app's `LoopingVideo` (`components/looping-video.tsx`). `VideoView`
+  appears only in the app's, and `client/tests/assets/expo-looping-video.test.ts` fails the
+  build for a second one or for any `nativeControls` that is not `={false}`. A control is a
+  setting, and the request was for none.
+- **`playVideo` is opt-in on `OfferPicture` (both clients), default off.** The offers list,
+  the Marketplace list and the shared gallery pass it; the merchant's editors, "My listings"
+  and the compose thumbnails do not, because those are lists of stills to manage and not
+  pictures to watch. A video with no still to go back to is never drawn as video.
+- **The web plays only what can be seen and never under reduced motion.** `active` (the
+  gallery's current slide) and an `IntersectionObserver` (a quarter on screen, read from
+  `intersectionRatio`, not just `isIntersecting`) decide it, so a page of twenty cards plays
+  the few in view. Under `prefers-reduced-motion` the still shows (WCAG 2.2.2 would
+  otherwise want a pause control; it is one condition, the first thing to delete if unwanted).
+  It plays from an effect, never the `autoPlay` attribute, which cannot be told to stop.
+- **The app sets `keepScreenOnWhilePlaying = false` and `fullscreenOptions.enable = false`.**
+  The first's default is `true`, which on an endless loop keeps a phone awake; the second
+  because the docs say native controls are "always enabled in fullscreen mode", so leaving
+  fullscreen on hands every control back. The wrapper takes no touches (`pointerEvents="none"`),
+  so a tap reaches the card and a swipe reaches the gallery. It pauses off-slide, off-screen
+  (`useScreenFocused`) and under reduced motion (`useReduceMotion`, shared with the spinner).
+- **The delivered file is VP9 WebM with its audio kept, so clients mute it, and a platform
+  that cannot decode it shows the still.** That is the design and not a bug: iOS may show only
+  stills until the media pipeline also makes an H.264 MP4, which is a separate decision.
+  Web Threads (`MediaGrid`) is still tap-to-play on purpose: it was not asked for.
+- **The Marketplace list is the offers' grid.** `OFFER_GRID` (`client/src/offers/frame.ts`)
+  is the one definition of its columns and both lists use it. A listing card is a `Card`, not
+  one big link like an offer's: it holds "Send request", a button and a modal, and a button
+  inside an anchor is invalid. So the title is a link and the picture is a second link to the
+  same page, `tabIndex={-1}` and `aria-hidden`, which leaves one link per listing for a
+  keyboard or a screen reader.
 
 **Resetting a password in the app, by a code texted to the number on record (feature 043,
 `specs/043-expo-password-reset/`).** `POST /auth/password-reset/code` asks and `…/code/confirm`

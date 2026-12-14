@@ -94,6 +94,46 @@ describe.skipIf(!hasDatabase)('choosing an offer’s main media — the merchant
     expect(thumb.posterUrl).toMatch(/poster/)
   })
 
+  // Feature 051: the clients now PLAY a leading video, and they play the `video` variant the payload
+  // already carries. That is an assumption about the server, so it is pinned here rather than trusted:
+  // a later change that dropped the variant from either payload would make every card fall back to its
+  // still without a single test going red.
+  it('delivers a leading video’s playable file on the list card and in the detail, with the poster kept apart', async () => {
+    const f = await fixture(2)
+    const video = await seedReadyAsset(app.pg, { uploaderId: f.merchant.id, uploaderKind: 'merchant', kind: 'video', playable: true })
+    await app.pg.query('INSERT INTO offer_media (offer_id, asset_id, position) VALUES ($1, $2, 2)', [f.offer, video])
+    expect((await f.viaMerchant(f.merchant.headers, video)).statusCode).toBe(200)
+
+    const member = await redeemerFor(app, 'member')
+    const thumb = (await app.inject({ method: 'GET', url: CLUB_OFFERS.member, headers: member.headers })).json().items[0].thumbnail
+    const lead = (await app.inject({ method: 'GET', url: `${CLUB_OFFERS.member}/${f.offer}`, headers: member.headers })).json().media[0]
+
+    for (const item of [thumb, lead]) {
+      expect(item.assetId).toBe(video)
+      const playable = item.variants.find((v: { variant: string }) => v.variant === 'video')
+      expect(playable).toMatchObject({ variant: 'video', format: 'webm' })
+      expect(playable.url).toBeTruthy()
+      // The still stays the first paint and the reduced-motion picture...
+      expect(item.posterUrl).toMatch(/poster/)
+      // ...and stays OUT of `variants`, so a client cannot mistake it for a rendition to play.
+      expect(item.variants.map((v: { variant: string }) => v.variant)).not.toContain('poster')
+    }
+  })
+
+  it('does not invent a playable file: a leading video with only a still has no `video` variant', async () => {
+    const f = await fixture(2)
+    const video = await seedReadyAsset(app.pg, { uploaderId: f.merchant.id, uploaderKind: 'merchant', kind: 'video' })
+    await app.pg.query('INSERT INTO offer_media (offer_id, asset_id, position) VALUES ($1, $2, 2)', [f.offer, video])
+    expect((await f.viaMerchant(f.merchant.headers, video)).statusCode).toBe(200)
+
+    const member = await redeemerFor(app, 'member')
+    const thumb = (await app.inject({ method: 'GET', url: CLUB_OFFERS.member, headers: member.headers })).json().items[0].thumbnail
+    // The counter-assertion to the test above: it would pass against a server that attached a `video`
+    // variant to everything. Here there is none to attach, and the card must be left with its poster.
+    expect(thumb.variants.map((v: { variant: string }) => v.variant)).not.toContain('video')
+    expect(thumb.posterUrl).toMatch(/poster/)
+  })
+
   it('is idempotent: choosing the file that already leads changes nothing and writes no audit entry', async () => {
     const f = await fixture()
     const before = await f.order()

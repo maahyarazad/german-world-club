@@ -16,9 +16,10 @@ import type { GwcApp } from '../../../app.ts'
  * original. This module only *links* assets to a listing.
  *
  * A listing may carry one photo, several photos, or a video. `position` is
- * explicit because the first item represents the listing in the index — and
- * for a video that means its `poster` variant, so a browse page never
- * autoplays and never waits on a transcode.
+ * explicit because the first item represents the listing in the index. For a
+ * video the index paints its `poster` variant first, so a browse page never
+ * waits on a transcode; it plays the `video` variant on top, muted and looping
+ * (feature 051), and the poster is what a client that cannot play it keeps.
  */
 
 export async function attachMedia(
@@ -178,9 +179,10 @@ export async function mediaForListings(
 
     if (row.variant) {
       const url = urlForVariant(hexOf(row.checksum), row.variant, row.format)
-      // FR-040: the index renders a video by its POSTER frame. Kept apart from
-      // `variants` so a client cannot pick it by accident, and so a browse page
-      // neither autoplays nor waits on a transcode to paint.
+      // FR-040: the POSTER frame is the first paint of a video, the reduced-motion picture and
+      // the fallback when the file cannot be played. Kept apart from `variants` so a client cannot
+      // pick it by accident as the file to play; a client may play the `video` variant, muted and
+      // looping (feature 051), and a browse page never waits on a transcode to paint.
       if (row.variant === 'poster') item.posterUrl = url
       else item.variants.push({
         variant: String(row.variant),
@@ -210,6 +212,6 @@ export type MediaItem = {
   height: number
   durationMs: number | null
   variants: { variant: string; format: string; width: number; url: string }[]
-  /** Non-null only for a video. The index renders this, never the video. */
+  /** Non-null only for a video: its still, the first paint and the fallback. The playable file is the `video` entry of `variants`. */
   posterUrl: string | null
 }

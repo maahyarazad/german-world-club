@@ -8,7 +8,8 @@ import type {
 } from '@gwc/contracts/marketplace'
 import { Link, useSearchParams } from 'react-router'
 import OfferPicture from '../offers/OfferPicture'
-import { leadMedia, LISTING_ROW_PICTURE } from './listing-media'
+import { OFFER_GRID } from '../offers/frame'
+import { leadMedia } from './listing-media'
 import { smallestUrl } from './threads/MediaGrid'
 import MediaPicker from './MediaPicker'
 import type { PendingMedia, MediaStatus } from './MediaPicker'
@@ -875,35 +876,53 @@ export function Marketplace() {
         {listings === null ? <PageLoader size="md" className="min-h-0 py-6" /> : listings.length === 0 ? (
           <p className="py-6 text-center text-[13px] text-text-muted">{q ? t.memberMarketplace.search.noResults : browseCity ? fill(t.city.empty, { city: browseCity.name }) : t.memberMarketplace.empty}</p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          // The offers' grid and card shape (feature 051): the picture first, then the text, then the way to answer.
+          <ul className={OFFER_GRID}>
             {listings.map((listing) => (
-              <li key={listing.id} className="rounded-card border border-hairline p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="text-[15px] font-semibold text-text">
-                    <Link to={`/konsole/mitglied/marktplatz/${listing.id}`} className="text-navy underline-offset-2 hover:underline">
-                      {listing.title}
-                    </Link>
-                  </p>
-                  <StatusPill tone={MODE_TONE[listing.mode] ?? 'neutral'}>
-                    {t.memberMarketplace.modes[listing.mode] ?? listing.mode}
-                  </StatusPill>
-                </div>
-                {listing.city && <CityBadge cities={[listing.city]} className="mt-1" />}
-                {/* Between the title and the description, in the offers' 16:9 frame; a listing
-                    with no photo (or one that fails to load) shows the offers' fallback picture. */}
-                <OfferPicture item={leadMedia(listing)} maxWidth={480} className={`my-3 ${LISTING_ROW_PICTURE}`} />
-                <p className="text-[13px] text-text-muted">{listing.body}</p>
-                <p className="mt-2 text-[11px] text-text-muted">
-                  {t.memberMarketplace.categories[listing.category] ?? listing.category}
-                  {' · '}
-                  {formatDate(listing.createdAt, locale)}
-                  {listing.owner?.displayName ? ` · ${listing.owner.displayName}` : ''}
-                </p>
-                {!listing.contact?.available && (
-                  <p className="mt-1 text-[11px] text-text-muted">{t.memberMarketplace.contactUnavailable}</p>
-                )}
-                {/* Feature 020: the way to answer a listing. */}
-                <ListingRequest listing={listing} memberId={snapshot?.kind === 'member' ? String(snapshot.id) : undefined} />
+              <li key={listing.id}>
+                {/* Not one big link like an offer's card: this card holds "Send request", a button and a
+                    modal, and a button inside an anchor is invalid (it would navigate on press). So the
+                    title and the picture are the links, and the request sits outside both. */}
+                <Card className="flex h-full flex-col gap-3">
+                  {/* A second link to the page the title goes to, out of the tab order and the accessibility
+                      tree, so a keyboard or screen-reader user meets one link per listing, not two.
+                      The picture is in the offers' 16:9 frame at the card's full width; a listing with no photo
+                      (or one that fails to load) shows the offers' fallback picture, and one whose first media
+                      is a video plays it, muted and looping. */}
+                  <Link to={`/konsole/mitglied/marktplatz/${listing.id}`} tabIndex={-1} aria-hidden="true" className="block">
+                    <OfferPicture item={leadMedia(listing)} maxWidth={480} playVideo />
+                  </Link>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="text-[15px] font-semibold text-text">
+                        <Link to={`/konsole/mitglied/marktplatz/${listing.id}`} className="text-navy underline-offset-2 hover:underline">
+                          {listing.title}
+                        </Link>
+                      </p>
+                      <StatusPill tone={MODE_TONE[listing.mode] ?? 'neutral'}>
+                        {t.memberMarketplace.modes[listing.mode] ?? listing.mode}
+                      </StatusPill>
+                    </div>
+                    {listing.city && <CityBadge cities={[listing.city]} className="mt-1" />}
+                    {/* Three lines at most, so one long description does not make a whole row of cards tall;
+                        the page has the rest. */}
+                    <p className="line-clamp-3 text-[13px] text-text-muted">{listing.body}</p>
+                    <p className="mt-1 text-[11px] text-text-muted">
+                      {t.memberMarketplace.categories[listing.category] ?? listing.category}
+                      {' · '}
+                      {formatDate(listing.createdAt, locale)}
+                      {listing.owner?.displayName ? ` · ${listing.owner.displayName}` : ''}
+                    </p>
+                    {!listing.contact?.available && (
+                      <p className="text-[11px] text-text-muted">{t.memberMarketplace.contactUnavailable}</p>
+                    )}
+                  </div>
+                  {/* Feature 020: the way to answer a listing, at the card's foot so the buttons line up
+                      across a row however tall the text above them is. */}
+                  <div className="mt-auto">
+                    <ListingRequest listing={listing} memberId={snapshot?.kind === 'member' ? String(snapshot.id) : undefined} />
+                  </div>
+                </Card>
               </li>
             ))}
           </ul>

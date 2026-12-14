@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -72,18 +73,6 @@ const LEFT = [45, 45, 123, 45, 45];
 const TAIL = [0, 100, 360];
 
 const deg = (values: number[]) => values.map((v) => `${v}deg`);
-
-/** True while the user has asked the OS to reduce motion; follows changes live. */
-function useReduceMotion(): boolean {
-    const [reduce, setReduce] = useState(false);
-    useEffect(() => {
-        let alive = true;
-        AccessibilityInfo.isReduceMotionEnabled().then((on) => { if (alive) setReduce(on); }).catch(() => undefined);
-        const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-        return () => { alive = false; subscription.remove(); };
-    }, []);
-    return reduce;
-}
 
 export function Spinner({ size = 'md', color }: { size?: SpinnerSize; color?: string }) {
     const theme = useTheme();

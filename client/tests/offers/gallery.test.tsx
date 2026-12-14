@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import type { MockInstance } from 'vitest'
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import type { MediaItem } from '@gwc/contracts/media'
 import { LocaleProvider } from '../../src/i18n/index'
 import { t as de } from '../../src/i18n/de'
@@ -113,23 +114,74 @@ describe('OfferGallery', () => {
     expect(container.querySelector('img')!.getAttribute('src')).toContain('offer-fallback')
   })
 
-  it('shows a video as its still picture and plays it muted only when asked, and stops it on leaving', () => {
-    const { container } = show([video(1), image(2)])
-    expect(container.querySelector('video')).toBeNull()
-    expect(container.querySelector(`img[src="/media/vid1/poster.webp"]`)).not.toBeNull()
+  // Feature 051: a video is a moving picture, not a still with a ▶. It plays by itself, muted and
+  // looping with nothing to press, and only while its slide is the current one.
+  describe('a video slide', () => {
+    let play: MockInstance<() => Promise<void>>
+    let pause: MockInstance<() => void>
+    beforeEach(() => {
+      play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+      pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    })
+    afterEach(() => {
+      cleanup() // unmount while the spies are in place; see looping-video.test.tsx
+      vi.restoreAllMocks()
+    })
 
-    fireEvent.click(screen.getByRole('button', { name: de.clubOffers.gallery.play }))
-    const playing = container.querySelector('video')!
-    expect(playing).not.toBeNull()
-    expect(playing.muted).toBe(true)
+    /** The slide whose element each call to the spy was made on, in order. */
+    const labelsOf = (spy: { mock: { contexts: unknown[] } }) =>
+      spy.mock.contexts.map((el) => (el as HTMLVideoElement).getAttribute('aria-label'))
 
-    fireEvent.click(screen.getByRole('button', { name: de.clubOffers.gallery.next }))
-    expect(container.querySelector('video')).toBeNull()
+    it('is a muted, looping <video> with its file and poster, and no controls and no play button', () => {
+      const { container } = show([video(1), image(2)])
+      const el = container.querySelector('video')!
+      expect(el).not.toBeNull()
+      expect(el.getAttribute('src')).toBe('/media/vid1/video.webm')
+      expect(el.getAttribute('poster')).toBe('/media/vid1/poster.webp')
+      expect(el.loop).toBe(true)
+      expect(el.muted).toBe(true)
+      expect(el.getAttribute('controls')).toBeNull()
 
-    // Coming back shows the still again; it does not resume by itself.
-    fireEvent.click(screen.getByRole('button', { name: de.clubOffers.gallery.previous }))
-    expect(container.querySelector('video')).toBeNull()
-    expect(screen.getByRole('button', { name: de.clubOffers.gallery.play })).toBeTruthy()
+      // Nothing to press to play it, and no ▶ anywhere. The paging buttons are still there (counter:
+      // this is "no PLAY button", not "no buttons").
+      expect(screen.queryByRole('button', { name: /play|abspielen/i })).toBeNull()
+      expect(container.textContent).not.toContain('▶')
+      expect(screen.getByRole('button', { name: de.clubOffers.gallery.next })).toBeTruthy()
+      // The still is the video's own first paint, not a second <img> beside it, and the image slide
+      // has no <video>.
+      expect(container.querySelectorAll('video')).toHaveLength(1)
+      expect(container.querySelector('img[src="/media/vid1/poster.webp"]')).toBeNull()
+    })
+
+    it('plays on the current slide, pauses when paged away, and plays again when paged back', () => {
+      show([video(1), image(2)])
+      expect(labelsOf(play)).toEqual(['Video 1'])
+      expect(pause).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: de.clubOffers.gallery.next }))
+      expect(labelsOf(pause)).toEqual(['Video 1'])
+      expect(play).toHaveBeenCalledTimes(1) // nothing started by paging to an image
+
+      // Counter to the old "does not resume by itself": it does.
+      fireEvent.click(screen.getByRole('button', { name: de.clubOffers.gallery.previous }))
+      expect(labelsOf(play)).toEqual(['Video 1', 'Video 1'])
+    })
+
+    it('plays only the current one when there are several videos', () => {
+      show([video(1), video(2)])
+      // Both are mounted so the swipe is smooth; only slide 1 is asked to play.
+      expect(labelsOf(play)).toEqual(['Video 1'])
+
+      fireEvent.click(screen.getByRole('button', { name: de.clubOffers.gallery.next }))
+      expect(labelsOf(pause)).toContain('Video 1')
+      expect(labelsOf(play)).toEqual(['Video 1', 'Video 2'])
+    })
+
+    it('is absent from an image-only gallery', () => {
+      const { container } = show([image(1), image(2)])
+      expect(container.querySelector('video')).toBeNull()
+      expect(play).not.toHaveBeenCalled()
+    })
   })
 
   it('does not animate the scrolling when the person prefers reduced motion', () => {

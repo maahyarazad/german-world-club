@@ -666,7 +666,6 @@ export const en = {
       previous: 'Previous',
       next: 'Next',
       slide: '{n} of {total}',
-      play: 'Play video',
     },
     search: {
       label: 'Search offers',

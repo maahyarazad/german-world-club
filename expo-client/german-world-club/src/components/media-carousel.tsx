@@ -1,27 +1,27 @@
 import { Image } from 'expo-image';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { FlashList } from '@shopify/flash-list';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import type { MediaItem } from '@gwc/contracts/media';
 
-import { API_URL } from '@/config';
-import { ThemedText } from '@/components/themed-text';
+import { LoopingVideo } from '@/components/looping-video';
 import { Spacing } from '@/constants/theme';
-import { useTranslations } from '@/i18n';
 import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
+import { mediaUrl } from '@/lib/media-url';
 
 /**
  * A post's photos and videos (feature 010, US1).
  *
  * The server sends derivatives only, as paths; the app prefixes its API
  * origin. Every item keeps the source's aspect ratio, so the list does not
- * jump as images decode. A video shows its poster until tapped and then plays
- * MUTED: nothing in a feed makes sound on its own (FR-004).
+ * jump as images decode. A video plays by itself, muted and looping, with no
+ * controls (feature 051): it is `LoopingVideo`, the one place the app draws
+ * one, and nothing in a feed makes sound on its own (FR-004).
  */
 
-export const mediaUrl = (path: string) => (path.startsWith('http') ? path : `${API_URL}${path}`);
+// Defined in `lib/media-url.ts` so `looping-video.tsx` can use it without importing this file back.
+export { mediaUrl };
 
 /** The smallest image variant at least `width` pixels wide, else the largest. */
 export function imageUrl(item: MediaItem, width: number) {
@@ -30,46 +30,16 @@ export function imageUrl(item: MediaItem, width: number) {
   return mediaUrl(pick?.url ?? item.posterUrl ?? '');
 }
 
-function VideoItem({ item, width, height, active = true }: { item: MediaItem; width: number; height: number; active?: boolean }) {
-  const { t } = useTranslations();
-  const sized = useMemo(() => makeSized(width, height), [width, height]);
-  const [playing, setPlaying] = useState(false);
-  // A slide that is no longer the visible one stops its video, and does not resume by itself
-  // when it is swiped back to (feature 042). Adjusted while rendering rather than in an effect.
-  const [wasActive, setWasActive] = useState(active);
-  if (wasActive !== active) {
-    setWasActive(active);
-    if (!active) setPlaying(false);
-  }
-  const source = item.variants.find((v) => v.variant === 'video');
-  const player = useVideoPlayer(playing && source ? mediaUrl(source.url) : null, (p) => {
-    p.muted = true;
-    p.play();
-  });
-  if (playing && source) {
-    return <VideoView player={player} nativeControls contentFit="cover" style={sized.box} />;
-  }
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t.threads.playVideo} onPress={() => setPlaying(true)}>
-      <Image source={item.posterUrl ? mediaUrl(item.posterUrl) : undefined} accessibilityLabel={item.alt}
-        style={sized.box} contentFit="cover" />
-      <View style={styles.play} pointerEvents="none">
-        <ThemedText style={styles.playIcon}>▶</ThemedText>
-      </View>
-    </Pressable>
-  );
-}
-
 /**
  * One photo or video at a given size. Exported for the offer gallery
- * (`offer-gallery.tsx`), so poster-until-tapped, muted playback and the recycled-cell key
+ * (`offer-gallery.tsx`), so muted looping playback and the recycled-cell key
  * have one implementation. `active` (default true) is false for a slide that is not the
- * visible one, which stops a playing video.
+ * visible one, which pauses its video; swiping back plays it again.
  */
 export function MediaSlide({ item, width, height, active = true }: { item: MediaItem; width: number; height: number; active?: boolean }) {
   const sized = useMemo(() => makeSized(width, height), [width, height]);
   // key: a recycled carousel cell must not keep the previous video playing.
-  if (item.kind === 'video') return <VideoItem key={item.assetId} item={item} width={width} height={height} active={active} />;
+  if (item.kind === 'video') return <LoopingVideo key={item.assetId} item={item} style={sized.box} active={active} />;
   return (
     <Image
       source={imageUrl(item, width * 2)}
@@ -117,8 +87,6 @@ function Strip({ media, cell }: { media: readonly MediaItem[]; cell: number }) {
 }
 
 const styles = StyleSheet.create({
-  play: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  playIcon: { fontSize: 28, color: '#fff' },
   radius12: { borderRadius: 12 },
   widthOne: { width: Spacing.one },
 });

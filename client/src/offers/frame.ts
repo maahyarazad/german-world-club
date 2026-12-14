@@ -12,6 +12,14 @@ export const OFFER_FRAME_STYLE = {
   aspectRatio: `${OFFER_MEDIA_ASPECT.width} / ${OFFER_MEDIA_ASPECT.height}`,
 } as const
 
+/**
+ * The columns of a list of cards that lead with an offer's 16:9 picture: one on a phone, two from
+ * `sm`, three from `lg` (feature 051). The Offers list and the Marketplace list both use it, so one
+ * definition changes both and they cannot drift apart: the same reason `OFFER_FRAME_STYLE` lives here.
+ * Written out in full, never assembled from parts, so Tailwind finds every class when it scans the source.
+ */
+export const OFFER_GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
+
 /** `data-aspect` value on a frame; lets a test (jsdom has no layout) and a reader see the ratio. */
 export const OFFER_FRAME_ATTR = `${OFFER_MEDIA_ASPECT.width}/${OFFER_MEDIA_ASPECT.height}`
 

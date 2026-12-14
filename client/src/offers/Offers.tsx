@@ -16,6 +16,7 @@ import Button from '../components/ui/Button'
 import StatusPill from '../components/ui/StatusPill'
 import SearchField from '../components/ui/SearchField'
 import { OfferPicture } from './OfferPicture'
+import { OFFER_GRID } from './frame'
 import { clubOffersApi } from './api'
 import type { OffersKind } from './api'
 import { benefitText } from './benefit'
@@ -135,13 +136,15 @@ export function Offers({ kind }: { kind: OffersKind }) {
       {items === null ? <PageLoader /> : items.length === 0 ? (
         <Card><p className="text-[14px] text-text-muted"><EmptyMessage kind={kind} search={Boolean(q)} plain={q ? t.clubOffers.search.noResults : t.clubOffers.empty} /></p></Card>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className={OFFER_GRID}>
           {items.map((offer) => (
             <li key={offer.id}>
               <Link to={offer.id} className="block h-full">
                 <Card className="flex h-full flex-col gap-3 hover:border-navy">
-                  {/* 16:9, and the club's fallback when the offer has no usable media (feature 042). */}
-                  <OfferPicture item={offer.thumbnail} maxWidth={400} />
+                  {/* 16:9, and the club's fallback when the offer has no usable media (feature 042).
+                      A video leads the card playing, muted and looping, only while on screen (feature 051);
+                      the whole card is the link, and a control-less video has nothing of its own to press. */}
+                  <OfferPicture item={offer.thumbnail} maxWidth={400} playVideo />
                   <div className="flex flex-col gap-1">
                     <h2 className="text-[16px] font-semibold leading-snug text-text">{offer.title}</h2>
                     <p className="text-[13px] text-text-muted">{offer.merchant.displayName}</p>

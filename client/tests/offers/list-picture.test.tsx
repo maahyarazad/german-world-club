@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
-import { screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { screen, fireEvent, cleanup } from '@testing-library/react'
 import type { MediaItem } from '@gwc/contracts/media'
 import { ConsoleRoutes } from '../../src/console/routes'
 import { t } from '../../src/i18n/de'
@@ -26,6 +26,11 @@ const photo = (n: number): MediaItem => ({
   assetId: `00000000-0000-4000-8000-0000000000${n}0`, kind: 'image', alt: `Foto ${n}`, width: 1600, height: 900, durationMs: null,
   variants: [{ variant: 'small', format: 'webp', width: 480, height: 270, url: `/media/p${n}/small.webp` }],
   posterUrl: null,
+})
+const clip = (n: number): MediaItem => ({
+  assetId: `00000000-0000-4000-8000-0000000000${n}c`, kind: 'video', alt: `Clip ${n}`, width: 1280, height: 720, durationMs: 4000,
+  variants: [{ variant: 'video', format: 'webm', width: 1280, height: 720, url: `/media/v${n}/video.webm` }],
+  posterUrl: `/media/v${n}/poster.webp`,
 })
 const card = (thumbnail: MediaItem | null) => ({
   id: ID, title: 'Zwei Kaffee', benefit: { kind: 'percentage', value: 20 }, currency: 'EUR',
@@ -91,5 +96,60 @@ describe('the offer detail page', () => {
     expect(screen.getByRole('region', { name: t.clubOffers.gallery.region })).toBeInTheDocument()
     expect(container.querySelectorAll('[role="group"][aria-roledescription="slide"]')).toHaveLength(2)
     expect(container.querySelector('img[src*="offer-fallback"]')).toBeNull()
+  })
+})
+
+/**
+ * Feature 051: a video that leads an offer plays, on the list card and on the offer's page, with no
+ * ▶ and no controls. The image cases are the counter-assertions: a card that played every
+ * thumbnail as video, or none, would pass half of this.
+ */
+describe('a video leading an offer', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    cleanup() // unmount while the spies are in place; see tests/components/looping-video.test.tsx
+    vi.restoreAllMocks()
+  })
+
+  it('plays on its list card: a muted, looping <video> with no controls and no ▶', async () => {
+    const { container } = open({ '/member/offers': json({ items: [card(clip(1))], nextCursor: null }) }, '/konsole/mitglied/angebote')
+    await screen.findByText('Zwei Kaffee')
+    const video = container.querySelector('li video')!
+    expect(video).not.toBeNull()
+    expect(video.getAttribute('src')).toBe('/media/v1/video.webm')
+    expect(video.getAttribute('poster')).toBe('/media/v1/poster.webp')
+    expect((video as HTMLVideoElement).loop).toBe(true)
+    expect((video as HTMLVideoElement).muted).toBe(true)
+    expect(video.getAttribute('controls')).toBeNull()
+    expect(container.querySelector('li')!.textContent).not.toContain('▶')
+    expect(container.querySelector('li [data-aspect="16/9"]')).not.toBeNull()
+    // The still is not drawn beside it.
+    expect(container.querySelector('li img')).toBeNull()
+  })
+
+  it('leaves an image thumbnail an image (counter-assertion)', async () => {
+    const { container } = open({ '/member/offers': json({ items: [card(photo(1))], nextCursor: null }) }, '/konsole/mitglied/angebote')
+    await screen.findByText('Zwei Kaffee')
+    expect(container.querySelector('li img')!.getAttribute('src')).toBe('/media/p1/small.webp')
+    expect(container.querySelector('li video')).toBeNull()
+  })
+
+  it('plays on the offer page too, with the same attributes', async () => {
+    const { container } = open({ [`/member/offers/${ID}`]: json(offer([clip(1), photo(2)])) }, `/konsole/mitglied/angebote/${ID}`)
+    await screen.findByText('Zwei zum Preis von einem')
+    const video = container.querySelector('video')!
+    expect(video).not.toBeNull()
+    expect(video.getAttribute('src')).toBe('/media/v1/video.webm')
+    expect((video as HTMLVideoElement).loop).toBe(true)
+    expect((video as HTMLVideoElement).muted).toBe(true)
+    expect(video.getAttribute('controls')).toBeNull()
+    expect(container.textContent).not.toContain('▶')
+    expect(screen.queryByRole('button', { name: /play|abspielen/i })).toBeNull()
+    // The photo slide beside it is still just a picture.
+    expect(container.querySelectorAll('video')).toHaveLength(1)
+    expect(container.querySelector('img[src="/media/p2/small.webp"]')).not.toBeNull()
   })
 })

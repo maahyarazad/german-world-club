@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { MediaItem } from '@gwc/contracts/media'
+import { playableVideoOf } from '@gwc/contracts/media'
 import { useTranslations } from '../i18n/index'
+import { LoopingVideo } from '../components/ui/LoopingVideo'
 import { smallestUrl } from '../member/threads/MediaGrid'
 import { OFFER_FALLBACK, OFFER_FRAME_ATTR, OFFER_FRAME_STYLE } from './frame'
 
@@ -17,21 +19,38 @@ import { OFFER_FALLBACK, OFFER_FRAME_ATTR, OFFER_FRAME_STYLE } from './frame'
  * A picture that fails to load (a purged derivative, a dropped connection) gets
  * the fallback as well, instead of an empty box. The failure is remembered per
  * asset, so the next offer in a recycled card is tried afresh.
+ *
+ * A video is its still picture by default (feature 042). With `playVideo` it plays
+ * instead (feature 051): muted, looping, no controls, through `LoopingVideo`, and only
+ * while it is `active` and on screen. That is opt-in because this component also draws
+ * thumbnails in editors and in "My listings", which are lists of stills to manage, not
+ * pictures to watch. A video with no playable file, or one the browser cannot play,
+ * is drawn as its still, which is also the reduced-motion picture. A video is drawn
+ * only when it has a still to go back to (`src` is not empty): the server always makes
+ * a poster, and a video with neither would otherwise leave nothing to show on failure.
  */
 export function OfferPicture({
-  item, maxWidth = 640, className = '', eager = false,
+  item, maxWidth = 640, className = '', eager = false, playVideo = false, active = true,
 }: {
   item: MediaItem | null | undefined
   /** The smallest variant at least this wide is used. */
   maxWidth?: number
   className?: string
   eager?: boolean
+  /** Play a video instead of showing its still. Off unless the surface is one to watch. */
+  playVideo?: boolean
+  /** False while the picture is not the one in view (a gallery slide that is paged away). */
+  active?: boolean
 }) {
   const t = useTranslations()
   const [failedAsset, setFailedAsset] = useState<string | null>(null)
+  const [failedVideo, setFailedVideo] = useState<string | null>(null)
 
   const src = item ? smallestUrl(item, maxWidth) || item.posterUrl || '' : ''
   const usable = Boolean(item && src && failedAsset !== item.assetId)
+  const video = usable && playVideo && item ? playableVideoOf(item) : null
+  // Remembered per asset, like `failedAsset`: the next video in a recycled card is tried afresh.
+  const playing = Boolean(item && video && failedVideo !== item.assetId)
 
   return (
     <div
@@ -39,7 +58,21 @@ export function OfferPicture({
       style={OFFER_FRAME_STYLE}
       className={`w-full overflow-hidden rounded-card bg-surface ${className}`.trim()}
     >
-      {usable && item ? (
+      {playing && item && video ? (
+        <LoopingVideo
+          // A fresh element per asset: nothing of the previous video (a frame, an error) carries over.
+          key={item.assetId}
+          src={video.url}
+          poster={item.posterUrl}
+          label={item.alt}
+          width={item.width}
+          height={item.height}
+          active={active}
+          eager={eager}
+          className="h-full w-full object-cover"
+          onUnplayable={() => setFailedVideo(item.assetId)}
+        />
+      ) : usable && item ? (
         <img
           src={src}
           width={item.width}

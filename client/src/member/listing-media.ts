@@ -16,9 +16,12 @@ export const mediaOf = (listing: { media?: unknown }): readonly MediaItem[] =>
 export const leadMedia = (listing: { media?: unknown }): MediaItem | null => mediaOf(listing)[0] ?? null
 
 /**
- * The picture in a listing row (browse and "My listings"): the offers' 16:9 frame
- * capped at 150 px tall. 150 px of height at 16:9 is 266.67 px of width, so the
- * frame is held to 266 px wide and its height can never pass 150 px. Defined once
- * so the two lists cannot drift apart.
+ * The picture in a "My listings" row: the offers' 16:9 frame capped at 150 px tall.
+ * 150 px of height at 16:9 is 266.67 px of width, so the frame is held to 266 px wide
+ * and its height can never pass 150 px.
+ *
+ * Only that list uses it now (feature 051). The Marketplace browse list is the offers'
+ * grid and draws the full 16:9 frame at the card's width (`OFFER_GRID`), so a picture
+ * there is NOT capped: do not put this on a browse card.
  */
 export const LISTING_ROW_PICTURE = 'max-w-[266px]'

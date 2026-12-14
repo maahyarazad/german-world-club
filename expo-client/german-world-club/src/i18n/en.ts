@@ -320,7 +320,6 @@ export const en = {
     mute: 'Mute {name}',
     block: 'Block {name}',
     blockConfirm: 'Block this member? You will no longer see each other, and any following ends.',
-    playVideo: 'Play video',
   },
   events: {
     upcoming: 'Upcoming',

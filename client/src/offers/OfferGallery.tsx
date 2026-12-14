@@ -21,8 +21,10 @@ import arrowRight from './arrow-right-1-svgrepo-com.svg'
  *
  * No media means the club's fallback in the same frame and no controls: the
  * server's `[]` is what an editor sees, this is what a member sees (research R1).
- * One item means no dots and no buttons. A video shows its still picture and plays
- * muted only when asked, and leaving its slide stops it.
+ * One item means no dots and no buttons. A video plays by itself, muted and looping
+ * with no controls (feature 051), and only on the current slide: paging away pauses
+ * it and paging back plays it again. Its still picture is the first paint, the
+ * reduced-motion picture and what shows if the file cannot be played.
  *
  * `renderAction` is a slot for the current item (the super admin's "Make main"):
  * the gallery draws it and knows nothing about roles.
@@ -43,14 +45,12 @@ export function OfferGallery({
   const frame = useRef(0)
   const currentRef = useRef(0)
   const [current, setCurrentState] = useState(0)
-  const [playing, setPlaying] = useState<string | null>(null)
 
-  /** Moving to another slide is leaving the one before: a playing video stops. */
+  /** Moving to another slide is leaving the one before: `active` goes false and its video pauses. */
   const setCurrent = useCallback((index: number) => {
     if (index === currentRef.current) return
     currentRef.current = index
     setCurrentState(index)
-    setPlaying(null)
   }, [])
 
   const total = media.length
@@ -82,7 +82,6 @@ export function OfferGallery({
     seenFirst.current = firstAsset
     currentRef.current = 0
     setCurrentState(0)
-    setPlaying(null)
     track.current?.scrollTo?.({ left: 0, behavior: 'auto' })
   }, [firstAsset])
 
@@ -114,45 +113,18 @@ export function OfferGallery({
           style={OFFER_FRAME_STYLE}
           className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-2 focus-visible:outline-navy"
         >
-          {media.map((m, i) => {
-            const source = m.kind === 'video' ? m.variants.find((v) => v.variant === 'video') : undefined
-            const isPlaying = playing === m.assetId && i === current && Boolean(source)
-            return (
-              <div
-                key={m.assetId}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={label(i + 1)}
-                className="relative w-full shrink-0 basis-full snap-center"
-              >
-                {isPlaying && source ? (
-                  <video
-                    src={source.url}
-                    poster={m.posterUrl ?? undefined}
-                    muted
-                    autoPlay
-                    controls
-                    playsInline
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <>
-                    <OfferPicture item={m} maxWidth={1200} eager={i === 0} className="rounded-none" />
-                    {source && (
-                      <button
-                        type="button"
-                        aria-label={t.clubOffers.gallery.play}
-                        onClick={() => setPlaying(m.assetId)}
-                        className="absolute inset-0 flex items-center justify-center"
-                      >
-                        <span className="rounded-full bg-ink/70 px-3 py-1 text-[18px] text-text-on-dark" aria-hidden>▶</span>
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            )
-          })}
+          {media.map((m, i) => (
+            <div
+              key={m.assetId}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={label(i + 1)}
+              className="relative w-full shrink-0 basis-full snap-center"
+            >
+              {/* Only the current slide plays: every slide is mounted, so `active` is what stops the rest. */}
+              <OfferPicture item={m} maxWidth={1200} eager={i === 0} playVideo active={i === current} className="rounded-none" />
+            </div>
+          ))}
         </div>
 
         {paged && (

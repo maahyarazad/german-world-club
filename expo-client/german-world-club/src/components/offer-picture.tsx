@@ -2,9 +2,10 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import type { MediaItem } from '@gwc/contracts/media';
+import { playableVideoOf, type MediaItem } from '@gwc/contracts/media';
 import { OFFER_MEDIA_ASPECT } from '@gwc/contracts/offers';
 
+import { LoopingVideo } from '@/components/looping-video';
 import { imageUrl } from '@/components/media-carousel';
 import { useTranslations } from '@/i18n';
 import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
@@ -21,6 +22,12 @@ import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
  *
  * The ratio is the shared contract's (`OFFER_MEDIA_ASPECT`), the same number the
  * web client uses.
+ *
+ * A video is its still by default. With `playVideo` it plays instead (feature 051): muted,
+ * looping, no controls, through `LoopingVideo`. That is opt-in because this component also
+ * draws the merchant's editor, which is a list of stills to manage and not a picture to watch;
+ * the offers list card opts in. A video the platform cannot play, or that has no playable file,
+ * is drawn as its still, as before.
  */
 
 const FALLBACK = require('../../assets/offer-fallback.webp');
@@ -37,19 +44,38 @@ function hasPicture(item: MediaItem) {
   return item.variants.some((v) => v.format !== 'webm') || Boolean(item.posterUrl);
 }
 
-export function OfferPicture({ item, width = 640, recyclingKey }: {
+export function OfferPicture({ item, width = 640, recyclingKey, playVideo = false, active = true }: {
   item: MediaItem | null | undefined;
   /** The smallest variant at least this wide (in pixels) is used. */
   width?: number;
   /** In a recycling list: a changed key blanks the cell instead of flashing the previous offer's picture. */
   recyclingKey?: string;
+  /** Play a video instead of showing its still. Off unless the surface is one to watch. */
+  playVideo?: boolean;
+  /** False while the picture is not the one in view; a card leaves it true. */
+  active?: boolean;
 }) {
   const themed = useThemedStyles(makeStyles);
   const { t } = useTranslations();
   // Remembered per asset, so a recycled card showing another offer is tried afresh.
   const [failedAsset, setFailedAsset] = useState<string | null>(null);
+  // The same per-asset memory for a video the platform could not play.
+  const [failedVideo, setFailedVideo] = useState<string | null>(null);
 
   const own = item && hasPicture(item) && failedAsset !== item.assetId ? item : null;
+
+  // Only an item that also has a still to go back to is played: `own` is null without one.
+  if (playVideo && own && playableVideoOf(own) && failedVideo !== own.assetId) {
+    return (
+      <LoopingVideo
+        key={own.assetId}
+        item={own}
+        style={themed.frame}
+        active={active}
+        onUnplayable={() => setFailedVideo(own.assetId)}
+      />
+    );
+  }
 
   return (
     <Image
