@@ -98,7 +98,8 @@ export function MediaCarousel({ media, inset = Spacing.three * 2, ownRatio = fal
       // so a tall clip is a narrow column and a short one fills the width. No full-width wrapper: the box is as wide
       // as the video is, left-aligned like the web's, and the slide carries the card colour itself.
       const own = boxWithin(shape, { width: full, height: SINGLE_MEDIA_MAX_HEIGHT });
-      return <MediaSlide item={item} width={own.width} height={own.height} fit="contain" />;
+      // Centred in the card: a tall clip's box is narrower than the card, and sits in the middle of it.
+      return <View style={styles.centered}><MediaSlide item={item} width={own.width} height={own.height} fit="contain" /></View>;
     }
     const height = Math.min(full * (shape.height / shape.width), SINGLE_MEDIA_MAX_HEIGHT);
     return <View style={themed.bgBackgroundElementRadius12}><MediaSlide item={item} width={full} height={height} /></View>;
@@ -130,6 +131,7 @@ function Strip({ media, cell, ownRatio }: { media: readonly MediaItem[]; cell: n
 
 const styles = StyleSheet.create({
   radius12: { borderRadius: 12 },
+  centered: { alignItems: 'center' },
   widthOne: { width: Spacing.one },
 });
 

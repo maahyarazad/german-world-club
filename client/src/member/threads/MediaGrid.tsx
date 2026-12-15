@@ -170,7 +170,8 @@ export function MediaGrid({ media }: { media: readonly MediaItem[] }) {
       return (
         <div
           data-aspect={`${shape.width}/${shape.height}`}
-          className="mt-2 overflow-hidden rounded-card"
+          // mx-auto: a tall clip's box is narrower than the column, and it sits in the middle of it, poster and player alike.
+          className="mx-auto mt-2 overflow-hidden rounded-card"
           style={{ aspectRatio: `${shape.width} / ${shape.height}`, maxWidth }}
         >
           <Item item={item} sizes="(min-width: 768px) 560px, 100vw" />
