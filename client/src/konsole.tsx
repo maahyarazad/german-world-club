@@ -4,12 +4,6 @@ import { BrowserRouter } from 'react-router'
 
 import './styles/theme.css'
 import './styles/spinner.css'
-// The Threads video player's stylesheets (feature 051, User Story 8, plan D28). They are imported HERE, in the
-// entry, and not by the lazily loaded `ThreadVideo`: a lazy chunk's CSS is attached at run time as a <link> with no
-// nonce, which the nonce-only `style-src` refuses, and Vite then rejects the import itself ("Unable to preload
-// CSS"), so the player would never mount. The entry's stylesheet is the nonced one the server stamps.
-import '@videojs/react/video/skin.css'
-import './styles/video-player.css'
 import './styles/auth-backdrop.css'
 import { CapabilityProvider } from './lib/capabilities'
 import { LocaleProvider } from './i18n/index'

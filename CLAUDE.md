@@ -949,25 +949,21 @@ Eleven things that look optional and are not:
   `hls.js`, for a `blob:` in the policy and for a library on the generic video). It is loaded by the
   press with a manual `import()` and a `.catch`, never `React.lazy` (the console has no error
   boundary, so a chunk that fails to load would unmount the app), and if it cannot load the same
-  progressive file plays in a native `<video controls muted>`. The player's own chunk is about 87 kB
-  gzip and its skin CSS about 12 kB gzip, so **the skin's stylesheet is imported by the entry
-  (`konsole.tsx`), not by the lazy chunk**: a lazy chunk's CSS is attached as a `<link>` with no
-  nonce, which the nonce-only `style-src` refuses, and Vite then rejects the import itself, so the
-  player would never mount (measured, plan "R-videojs result"). Three consequences of the library that
-  no setting removes: its buffering spinner renders an inline `<style>` with no nonce, which the policy
-  refuses (six console violations per player; `styles/video-player.css` carries the same animation, so
-  only the console lines are visible), **a hidden "Video.js" link to videojs.org is in the skin's
-  context menu**, and the skin has no per-control settings (fullscreen, picture-in-picture and the
-  centre ▶ come with it), its hotkeys being focus-based. Do not add a hash or `'unsafe-inline'` to the
-  policy for the spinner: that is the owner's decision. The page's CSP has **no `media-src` and no
+  progressive file plays in a native `<video controls muted>`. **It is built from Video.js's own parts, not
+  its skin** (the skin's seek bar, picture-in-picture, cast, settings and fullscreen were more than a feed
+  needs, and its stylesheet and inline spinner `<style>` fought the nonce-only policy): `VideoPlayer`,
+  `Container`, `Video`, the library's `MuteButton`, and its `PlayButton` as the replay (it restarts an
+  ended video and carries `data-ended`), placed with the console's classes. Nothing is hand-rolled. It
+  starts muted and plays once; the app has its own equivalent in `video-controls.tsx` because expo-video
+  has no such parts. No Video.js stylesheet is imported, the poster is the `<video>`'s own attribute, labels
+  follow the interface through `createI18n()` with no loader plus the registered `de` pack, and
+  `fallback={null}` keeps the library's videojs.org "not working?"
+  link out. The player chunk is about 30 kB gzip. The page's CSP has **no `media-src` and no
   `blob:`** (the file is the page's own origin, which `default-src 'self'` covers; the test asserts
   the directive absent). `build.modulePreload: false` stays: Vite's run-time `modulepreload` link
   carries no nonce and is refused, and what it costs is that the player's own dependencies load one
-  after another on the first press. Its labels follow the interface: `createI18n()` **with no
-  loader** and the German pack registered by import (the default `I18nProvider` makes the bundler
-  emit one chunk per built-in locale), `locale` read from `useLocale()` on every render. It plays
-  `playableVideoOf` (WebM, else MP4), never a playlist, and `fallback={null}` keeps the library's own
-  "not working?" link out. **The server still makes the HLS pair** (`video/m3u8`, `video/m4s`,
+  after another on the first press. It plays
+  `playableVideoOf` (WebM, else MP4), never a playlist. **The server still makes the HLS pair** (`video/m3u8`, `video/m4s`,
   remuxed from the MP4 with `-c copy`, optional behind a savepoint) **and nothing reads it**:
   `playableVideoOf` never returns it and `hlsPlaylistOf` stays in the contract; whether to stop
   making it is the owner's decision (plan D26).

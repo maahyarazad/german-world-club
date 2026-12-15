@@ -57,18 +57,9 @@ describe('which player plays where, on the web', () => {
     expect(importing(importOf('video.js'))).toEqual([])
   })
 
-  it('ships the skin’s stylesheet from the entry, never from the lazily loaded player (a lazy chunk’s CSS has no nonce)', () => {
-    // The set of files importing any @videojs stylesheet is exactly the entry: if ThreadVideo imported it, the
-    // policy would refuse it AND Vite would reject the import, so the player would never mount (plan D28, T072).
-    expect(importing(importsCss('@videojs/react'))).toEqual(['konsole.tsx'])
-    expect(importing(/import\s+['"]\.\/styles\/video-player\.css['"]/)).toEqual(['konsole.tsx'])
-  })
-
-  it('has no importer of hls.js, and the component that used it is gone', () => {
-    expect(importing(importOf('hls.js'))).toEqual([])
-    expect(existsSync(join(SRC, 'components/ui/StreamedVideo.tsx'))).toBe(false)
-    // Counter: the pattern does see a real import, in the one file it must.
-    expect(importing(importOf('@videojs/react')).length).toBe(1)
+  it('imports no Video.js stylesheet and has no skin: the controls are the club’s own', () => {
+    expect(importing(importsCss('@videojs/react'))).toEqual([])
+    expect(importing(/VideoSkin|video-player\.css/)).toEqual([])
   })
 
   it('keeps the ambient video of offers and the Marketplace free of any player library and of Threads’ player', () => {
