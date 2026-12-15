@@ -1,0 +1,25 @@
+/* ---------------------------------------------------------------------------
+   The ▶ (and the loading spinner's bubble) drawn over a Threads video's poster, before the player is loaded.
+   Edit freely: this file is yours to tune. `MediaGrid.tsx` only puts the classes on the elements.
+
+   No colour literals here (check-tokens reads the console's CSS): use the theme's variables from theme.css,
+   and `color-mix` for transparency.
+--------------------------------------------------------------------------- */
+
+/* The centred bubble over the poster: holds the ▶ or the spinner. */
+.thread-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-ink) 70%, transparent);
+  color: var(--color-text-on-dark);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+/* The same bubble while the player loads (it holds the spinner instead of the arrow). */
+.thread-play--loading {
+  padding: 0.5rem;
+}

@@ -256,6 +256,18 @@ export async function buildApp({
     exposedHeaders: ['x-request-id', 'x-client-request-id'],
   })
 
+  if(env.NODE_ENV !== 'production'){
+    app.addHook('onSend', async (req, reply, payload) => {
+    // Guard on the URL in case this plugin isn't encapsulated and the hook
+    // would otherwise apply to every route.
+    if (req.url.startsWith('/media/')) {
+      reply.header('Cross-Origin-Resource-Policy', 'cross-origin')
+    }
+    return payload
+  })
+  }
+
+
   /**
    * Checked at onRequest, before authentication: a forged request should be
    * refused before the server spends a session lookup on it, and the answer to

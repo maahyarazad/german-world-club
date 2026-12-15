@@ -21,14 +21,17 @@
 const toHost = (value) => {
   const trimmed = value?.trim();
   if (!trimmed) return undefined;
-  const host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`).hostname;
-  if (!host) throw new Error(`EXPO_PUBLIC_LINK_HOST is not a host name: ${value}`);
+  const host = new URL(
+    /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  ).hostname;
+  if (!host)
+    throw new Error(`EXPO_PUBLIC_LINK_HOST is not a host name: ${value}`);
   return host.toLowerCase();
 };
 const linkHost = toHost(process.env.EXPO_PUBLIC_LINK_HOST);
 if (!linkHost && process.env.EAS_BUILD_PROFILE === "production") {
   throw new Error(
-    "EXPO_PUBLIC_LINK_HOST must be set for a production build (the host of the server's CANONICAL_ORIGIN, e.g. german-world-club.com)",
+    "EXPO_PUBLIC_LINK_HOST must be set for a production build (the host of the server's CANONICAL_ORIGIN, e.g. german-world-club.com)"
   );
 }
 
@@ -52,7 +55,8 @@ export default {
       ...(linkHost ? { associatedDomains: [`applinks:${linkHost}`] } : {}),
     },
     android: {
-      googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
+      googleServicesFile:
+        process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
         backgroundColor: "#000000",
@@ -97,7 +101,13 @@ export default {
           microphonePermission: false,
         },
       ],
-      "expo-video",
+      [
+        "expo-video",
+        {
+          supportsBackgroundPlayback: true,
+          supportsPictureInPicture: true,
+        },
+      ],
       [
         "expo-notifications",
         {

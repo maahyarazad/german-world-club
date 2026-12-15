@@ -129,9 +129,9 @@ function VideoItem({ item, className }: { item: MediaItem; className: string }) 
       <span className="absolute inset-0 flex items-center justify-center">
         {stage === 'loading' ? (
           // A waiting box shows the loader, never nothing.
-          <span className="rounded-full bg-ink/70 p-2"><Spinner size="sm" className="text-text-on-dark" /></span>
+          <span className="thread-play thread-play--loading"><Spinner size="sm" className="text-text-on-dark" /></span>
         ) : (
-          <span className="rounded-full bg-ink/70 px-3 py-1 text-[18px] text-text-on-dark" aria-hidden>▶</span>
+          <span className="thread-play" aria-hidden>▶</span>
         )}
       </span>
     </button>
