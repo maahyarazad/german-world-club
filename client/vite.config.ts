@@ -46,12 +46,13 @@ export default defineConfig({
    */
   build: {
     /**
-     * No `<link rel="modulepreload">` for the one lazy chunk, hls.js (feature 051, US7). The server's CSP
-     * allows scripts by nonce alone, and Vite injects that link at run time with no nonce, so the browser
-     * refuses it and logs a policy violation every time a video is first streamed. Preloading buys nothing
-     * here anyway: the chunk has no CSS and no other chunk behind it, so there is nothing to fetch in
-     * parallel. The `import()` itself is unaffected: a module imported from a nonced script inherits its
-     * nonce (checked in Chrome against the same policy).
+     * No `<link rel="modulepreload">` for the one lazy chunk, the Threads video player (feature 051, User Story 8).
+     * The server's CSP allows scripts by nonce alone, and Vite injects that link at run time with no nonce, so the
+     * browser refuses it and logs a policy violation every time a video is first played. What it costs: the
+     * player's own dependencies are fetched one after another on the first press instead of in parallel, a few
+     * round trips on a press that already waits for a library. The `import()` itself is unaffected: a module
+     * imported from a nonced script inherits its nonce (checked in Chrome against the same policy). The player's
+     * stylesheet is not behind that chunk, it ships in the entry (`konsole.tsx`), for the same nonce reason.
      */
     modulePreload: false,
     rollupOptions: {

@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { spawn } from 'node:child_process'
 import ffmpegPath from 'ffmpeg-static'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { buildApp } from '../../src/app.ts'
@@ -298,6 +298,34 @@ export async function shortVideo(
           ...(audio ? ['-c:a', codec === 'vp9' ? 'libopus' : 'aac'] : []),
           output,
         ],
+        { stdio: 'ignore' },
+      )
+      child.on('error', reject)
+      child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}`))))
+    })
+    return await readFile(output)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * A clip the way a phone records a portrait one: the frame is landscape and a display-rotation flag says
+ * to turn it. `degrees` is ffmpeg's `-display_rotation` (counter-clockwise), written without re-encoding.
+ */
+export async function rotatedVideo(
+  { degrees, ...options }: { degrees: number; seconds?: number; width?: number; height?: number },
+) {
+  const source = await shortVideo({ seconds: 3, width: 640, height: 360, ...options })
+  const dir = await mkdtemp(path.join(tmpdir(), 'gwc-fixture-rotated-'))
+  try {
+    const input = path.join(dir, 'in.mp4')
+    const output = path.join(dir, 'out.mp4')
+    await writeFile(input, source)
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(
+        ffmpegPath as unknown as string,
+        ['-y', '-display_rotation:v', String(degrees), '-i', input, '-c', 'copy', output],
         { stdio: 'ignore' },
       )
       child.on('error', reject)

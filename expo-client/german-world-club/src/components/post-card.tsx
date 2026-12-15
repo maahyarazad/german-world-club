@@ -141,7 +141,8 @@ export function PostCard({
       {/* The city it was written in (feature 050); nothing for a post that pre-dates the feature. */}
       {post.city ? <CityBadge cities={[post.city]} /> : null}
       <PostBody body={post.body} mentions={post.mentions} />
-      <MediaCarousel media={post.media} />
+      {/* ownRatio: a Threads video is shown in its own shape and never cropped (feature 051, US9). */}
+      <MediaCarousel media={post.media} ownRatio />
       {post.quoted ? <QuoteEmbed quoted={post.quoted} /> : null}
       <View style={styles.actions}>
         <Action

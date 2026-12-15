@@ -76,12 +76,16 @@ describe('the served landing shells', () => {
 })
 
 /**
- * Feature 051, US7: hls.js attaches a `blob:` URL to the <video>, and `media-src` falls back to
- * `default-src 'self'`, which refuses it. The widening is exactly one directive, so each of the
- * policy's other refusals is asserted to still be there: a test that only looked for `blob:` would
- * pass against a policy that had been opened up everywhere.
+ * Feature 051, User Story 8: the policy is exactly what it was before hls.js, and it never allowed `blob:` for media.
+ *
+ * hls.js (User Story 7, removed again) needed a `media-src` with `blob:` for its Media Source URL, and this file
+ * asserted it. Video.js plays the plain file the delivery route serves, from the page's own origin, so media falls
+ * back to `default-src 'self'` and the directive is simply not there (checked in Chrome under this very policy, plan
+ * R-videojs). "Absent" is asserted, not "equal to something": a `media-src` written back in with any value is a
+ * widening somebody has to mean. Each of the policy's other refusals is asserted too, because a test that only looked
+ * for the missing directive would pass against a policy that had been opened up somewhere else.
  */
-describe('the policy lets a <video> play a blob, and nothing else is looser', () => {
+describe('the policy has no media directive, so a <video> may load only from the page’s own origin', () => {
   let app: GwcApp
   beforeAll(async () => { app = await buildApp(); await app.ready() })
   afterAll(async () => { await app.close() })
@@ -94,8 +98,12 @@ describe('the policy lets a <video> play a blob, and nothing else is looser', ()
   const directive = (csp: string, name: string) =>
     csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `))
 
-  it.each(['/', '/en', '/konsole/passwort'])('%s allows media from itself and from blob:', async (url) => {
-    expect(directive(await policyOf(url), 'media-src')).toBe("media-src 'self' blob:")
+  it.each(['/', '/en', '/konsole/passwort'])('%s has no media-src and allows no blob: anywhere', async (url) => {
+    const csp = await policyOf(url)
+    expect(directive(csp, 'media-src')).toBeUndefined()
+    expect(csp).not.toContain('blob:')
+    // Counter: the policy under test is a real one, so the absence above is not an empty header.
+    expect(directive(csp, 'default-src')).toBe("default-src 'self'")
   })
 
   it('has not loosened anything else (counter-assertion)', async () => {
@@ -105,13 +113,10 @@ describe('the policy lets a <video> play a blob, and nothing else is looser', ()
     expect(directive(csp, 'frame-ancestors')).toBe("frame-ancestors 'none'")
     // Scripts are still allowed by nonce alone: no 'self', no 'unsafe-inline', no 'unsafe-eval', no wildcard.
     expect(directive(csp, 'script-src')).toMatch(/^script-src 'nonce-[^']+'$/)
+    // Styles likewise: the Video.js skin's stylesheet travels in the entry's nonced <link> for exactly this reason.
+    expect(directive(csp, 'style-src')).toMatch(/^style-src 'nonce-[^']+'$/)
     expect(csp).not.toContain('unsafe-eval')
     expect(csp).not.toContain('unsafe-inline')
     expect(csp).not.toMatch(/(^|[\s;])\*(?=[\s;]|$)/)
-    // blob: is allowed for media only, never as a script, a connection or a frame source.
-    for (const name of ['script-src', 'connect-src', 'frame-src', 'worker-src', 'object-src']) {
-      expect(directive(csp, name) ?? '', name).not.toContain('blob:')
-    }
   })
 })
-

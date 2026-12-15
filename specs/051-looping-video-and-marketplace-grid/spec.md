@@ -162,7 +162,7 @@ the video muted and looping with nothing to press, the third shows the club's fa
 - **FR-018**: The Marketplace list card in the app MUST draw `OfferPicture` with the listing's lead media, `recyclingKey` and `playVideo`;
   the read of a listing's media off the wire MUST be one helper (`lib/listing-media.ts`), not a cast at each use.
 
-### User Story 7 — Threads videos stream with hls.js on the web (Priority: P2) — *added 2026-12-15*
+### User Story 7 — Threads videos stream with hls.js on the web (Priority: P2) — *added 2026-12-15* — **web part superseded 2026-12-15 (3) by User Story 8**
 
 **Input**: "in the web application use https://github.com/video-dev/hls.js/ to stream the videos in the Thread section".
 
@@ -181,10 +181,94 @@ video plays after ▶ with `video.m3u8` and ranged `video.m4s` requests in the n
 4. **Given** the HLS step fails for a new upload, **Then** the asset is still `ready` with its other files.
 5. **Given** a member leaves the page, **Then** the hls.js instance is destroyed.
 
-- **FR-019**: The video job MUST be able to produce an HLS rendition (a VOD playlist and one fragmented-MP4 file addressed by byte
+- **FR-019**: (*Server side: kept until the owner answers plan D26; see User Story 11.*) The video job MUST be able to produce an HLS rendition (a VOD playlist and one fragmented-MP4 file addressed by byte
   ranges) by remuxing the MP4, store them as `video/m3u8` and `video/m4s`, and never let their failure change an asset's state.
-- **FR-020**: Only `StreamedVideo` imports `hls.js`, dynamically; the server's CSP MUST allow `blob:` media sources and nothing else more.
+- **FR-020**: ~~Only `StreamedVideo` imports `hls.js`, dynamically; the server's CSP MUST allow `blob:` media sources and nothing else more.~~ (**Superseded 2026-12-15 (3) by FR-023: the web has no hls.js and the policy has no `blob:`.**)
 - **FR-021**: `playableVideoOf` and `imageVariantsOf` MUST never return an `m3u8` or `m4s` variant; `hlsPlaylistOf` is the one rule for the stream.
+
+### User Story 8 — Threads videos on the web play in Video.js v10; hls.js is removed (Priority: P1) — *added 2026-12-15 (3)*
+
+**Input**: "revert the hls for the web application and use Video.js v10 for the Thread Videos - and revert back the generic Video html for the marketplace listing and offers listing".
+
+**Supersedes** User Story 7 for the web: a Threads video no longer streams through hls.js. It is still poster, then ▶, then a player; the player is now
+Video.js v10 (`@videojs/react`), playing the progressive file `playableVideoOf` picks. The marketplace and offers keep the generic `<video>` element
+(`LoopingVideo`): they never had hls.js (the commit that added it touched `MediaGrid.tsx` and nothing of theirs), and this story pins that with a test so neither
+library can reach them.
+
+**Independent Test**: a Threads post with a video shows its poster and ▶ and downloads nothing of the video (no Video.js chunk, no media request); pressing ▶ plays it muted
+in a Video.js player with the skin's controls; `rg hls client/src client/package.json` finds nothing; the Offers and Marketplace pages still play their video in a bare `<video>` with no controls.
+
+**Acceptance Scenarios**:
+
+1. **Given** a post with a video, **Then** it shows its poster and ▶, and neither the file nor the Video.js code is requested until ▶ is pressed.
+2. **When** ▶ is pressed, **Then** a Video.js player replaces the poster in the same box, starts muted, and has the skin's controls (play, seek, volume and mute, fullscreen and
+   picture-in-picture where the browser has them); the file is the one `playableVideoOf` returns (WebM, else MP4), never a playlist.
+3. **Given** the Video.js code cannot be loaded (offline, blocked), **Then** a plain `<video controls muted>` plays the same file and the failure is logged, not shown.
+4. **Given** the file cannot be played, **Then** the poster and ▶ come back, the failure is logged, and a second press tries again.
+5. **Given** the member leaves the page or scrolls the post out of the list, **Then** nothing keeps playing.
+6. **Given** the Offers list, the offer page, the Marketplace list or the listing page, **Then** a video there is the generic muted looping `<video>` of User Stories 1–3, and no file of
+   those surfaces imports Video.js, hls.js or the Threads player.
+7. **Given** the console is served with the club's Content-Security-Policy, **Then** it is the one it had before hls.js (no `media-src` widened to `blob:`), and the player raises no policy violation **except** the library's inline `<style>` for its buffering spinner (measured, plan R-videojs and Risk 11; the club's own stylesheet carries that animation instead).
+
+- **FR-022**: The web Threads video MUST play through `@videojs/react` (Video.js v10). Only `ThreadVideo.tsx` imports it, and it is loaded by a dynamic `import()` on the first press of ▶, never at page load.
+- **FR-023**: hls.js MUST be gone from the web: no dependency, no import, no `StreamedVideo`, and no `blob:` in the policy's `media-src`.
+- **FR-024**: If the player module fails to load, a native `<video controls muted>` MUST play the same progressive file; a failure is logged with `console.error('<Component>.<function>', error)`.
+- **FR-025**: The marketplace and offers surfaces on the web MUST keep the generic `<video>` (`LoopingVideo`); a source-reading test MUST fail if Video.js, hls.js or the Threads player enters their import graph.
+
+### User Story 9 — A Threads video keeps its own aspect ratio, web and Expo (Priority: P1) — *added 2026-12-15 (3)*
+
+**Input**: "in the Threads section the video aspect ratio should be same as the video, do not enforce the 16:9 aspect ratio for both web-application and expo client".
+
+Nothing in Threads draws 16:9 today (that frame belongs to offers and listing cards); what loses the ratio is the crop: the web's single-item box is capped at 520 px high with `object-cover`, its
+multi-item cells are squares and 4:5 tiles with `object-cover`, and the app's single item is capped at 480 high with `contentFit="cover"` and its strip cells are 4:5. A second cause is data:
+a portrait clip recorded on a phone is stored with its **landscape** size (the rotation flag is ignored when the upload is probed) while its delivered files are portrait, so a box sized from
+`MediaItem.width/height` is the wrong shape before any CSS is applied. Measured 2026-12-15: probe 640×360, delivered WebM, MP4 and poster 360×640.
+
+**Independent Test**: a single 720×1280 video in a post is drawn in a 720:1280 box with the whole picture visible, on the web (box `data-aspect`) and in the app (`boxWithin` result); a 1280×720 one in a 16:9 box
+only because it is 16:9; a 1000×1000 one in a square; a portrait clip stored as 640×360 with a 360×640 file is portrait. A photo in the same post is drawn exactly as before.
+
+**Acceptance Scenarios**:
+
+1. **Given** a post with one video, **Then** its box has the video's own ratio and the video is never cropped. A tall video is limited in height (web 520 px, app 480) by becoming **narrower**, not by being cut.
+2. **Given** a post with one photo, **Then** it is drawn as before (including the 520 / 480 height cap that crops a very tall photo): photos were not asked about.
+3. **Given** a post with several media, **Then** each video is shown whole inside its cell (the cell's background shows beside it) while photos keep their crop.
+4. **Given** a phone-recorded portrait video, **Then** it is portrait in both clients, whatever `MediaItem.width` and `height` say, because the ratio is read from the delivered file.
+5. **Given** a new upload of such a clip, **Then** its stored `width` and `height` are the displayed size (360×640), not the coded one.
+
+- **FR-026**: In Threads, on the web and in the app, a video MUST NOT be cropped and MUST NOT be forced into 16:9; a single video's box MUST have the video's own ratio, limited in height by narrowing it.
+- **FR-027**: "The video's own ratio" MUST be one function, `aspectOf` in `@gwc/contracts/media`, reading the delivered `video` file's size, falling back to `MediaItem.width/height`; the largest box of a ratio within a limit is `boxWithin`, in the same place. `probeVideo` MUST report the displayed size (rotation applied) for new uploads.
+
+### User Story 10 — A portrait video in the marketplace and offers is shown whole, `object-fit: contain` (Priority: P2) — *added 2026-12-15 (3)*
+
+**Input**: "for the marketplace and offers section if a portrait video presented then it should be view like this css object-fit: contain".
+
+A card or slide there is the club's 16:9 frame and a video is cropped to fill it (`cover`). A portrait video (taller than wide) loses most of its height that way. It is now drawn whole, with the frame's background beside it.
+The web does it with `object-fit: contain`; in the app, which has no CSS, the same thing is `contentFit="contain"` (stated as an assumption below).
+
+**Independent Test**: an offer or listing whose lead video is 360×640 renders its `<video>` with `object-contain` (and its still with the same), on every surface below; a 1280×720 video, a square video and a portrait *photo* still render `object-cover`.
+
+**Surfaces**: web — Offers list card, offer page gallery, Marketplace list card, listing page gallery (all `OfferPicture`); app — offers list card and offer gallery, Marketplace list card (`OfferPicture`), listing detail and the club store gallery (`MediaCarousel`).
+
+**Acceptance Scenarios**:
+
+1. **Given** a portrait video on any surface above, **Then** the whole video is visible with the frame's background at its sides, and it still plays muted and looping (or shows its still, whole, under reduced motion).
+2. **Given** a landscape video, **Then** it fills the frame as before. **Given** a square video or any photo, **Then** it is drawn as before (square is not portrait; see Assumptions).
+3. **Given** a portrait clip stored with a landscape size (the phone case), **Then** it is still treated as portrait, because `videoFitOf` reads the delivered file's size.
+4. **Given** the editors' thumbnails and "My listings" (stills to manage), **Then** a portrait video's still is also whole there, so one video does not change shape between where it is managed and where it is watched.
+
+- **FR-028**: In the marketplace and offers, on the web and in the app, a video whose delivered file is taller than it is wide MUST be drawn with `object-fit: contain` (app: `contentFit="contain"`), its still the same. Every other video, and every photo, MUST keep `cover`. The rule is `videoFitOf` in `@gwc/contracts/media`; no client writes its own comparison.
+
+### User Story 11 — The server stops making HLS files (Priority: P3) — *added 2026-12-15 (3), gated on the owner's answer (plan D26)*
+
+**Input**: none; a consequence of "revert the hls for the web application".
+
+Once the web no longer plays HLS, nothing reads the `video/m3u8` and `video/m4s` files the worker makes for every new upload: they cost roughly one more copy of each video in the member's stored-bytes quota
+and in storage. The request was worded for the web application, so the server is **not** changed unless the owner says so. If they do: new uploads make no HLS pair, the backfill has no `hls` pass, and nothing
+else changes. Rows that already exist are left alone.
+
+**Independent Test** (only if approved): a new upload's `variants` hold `webm` and `mp4` and no `m3u8` or `m4s`; `media:backfill-derivatives --only hls` is refused.
+
+- **FR-029**: *(Only if the owner approves plan D26.)* The video job MUST NOT produce an HLS rendition and `hlsPlaylistOf` MUST be removed; `playableVideoOf` and `imageVariantsOf` still never return an `m3u8` or `m4s` row that exists.
 
 ### Edge Cases
 
@@ -199,7 +283,9 @@ video plays after ▶ with `video.m3u8` and ranged `video.m4s` requests in the n
   image with nothing to show does today.
 - **Sound.** Always muted. The delivered file may carry audio; the clients never unmute it.
 - **A video's own aspect ratio** differs from the frame's 16:9 in cards and slides: it is cropped to
-  fill (`object-cover`), exactly as pictures are.
+  fill (`object-cover`), exactly as pictures are. (**Amended 2026-12-15 (3), User Story 10: not for a portrait video, which is drawn whole with `object-fit: contain`; landscape and square videos and all photos are still cropped to fill.**)
+- **A video stored with the wrong shape.** A phone records a portrait clip as a landscape frame plus a rotation flag. `assets.width` and `height` of every such video uploaded so far hold the landscape size, while its delivered files are portrait. Clients read a video's shape from its delivered file (`aspectOf`), never from `MediaItem.width/height`, so those rows are right without a data migration; new uploads store the displayed size (User Story 9).
+- **Threads, several media, a video in a square cell.** The video is shown whole with the cell's background beside it; the cell's own shape is the layout's, not the video's (see plan D22 for the alternative that was not taken).
 
 ## Requirements
 
@@ -241,12 +327,18 @@ No new entity. `MediaItem` (`@gwc/contracts/media`): `kind`, `variants[]` (`vari
 
 - **Threads on the web** (`client/src/member/threads/MediaGrid.tsx`) keeps its poster + ▶ + controls:
   it was not named for the web. (**Amended 2026-12-15: User Story 7 changes how its bytes arrive (HLS through hls.js), not what the member sees; it still does not loop by itself.**)
+  (**Amended 2026-12-15 (3): Threads on the web now plays in Video.js v10 (User Story 8) and keeps each video's own ratio (User Story 9); it still does not loop by itself, and photos in Threads are unchanged.**)
 - **Editors' thumbnails** (the merchant's offer editor, store gallery editor, compose forms, "My
   listings"): they are management lists of stills with delete buttons, not content to be watched.
 - ~~**Marketplace rows in the app** show no picture today and keep showing none.~~ (**amended 2026-12-15: the browse list in the app shows each listing's lead photo or video, User Story 6**; "My listings" in the app keeps no picture.)
 - ~~Any server, database or transcoding change~~ (**amended 2026-12-15: User Story 5 adds an MP4 derivative**); unmuting; captions; a user setting for autoplay.
 
 ## Assumptions
+
+- **(2026-12-15 (3)) Video.js v10** is `@videojs/react` 10.9.0 (Apache-2.0), imported from `@videojs/react/video` with its skin stylesheet `@videojs/react/video/skin.css`. The npm package named `video.js` is a small shim that points to it and throws for Video.js 8 patterns; it is never imported (it arrives only as `@videojs/core`'s own dependency). A packaged skin has no setting to hide an individual control, so fullscreen and picture-in-picture (which the native `controls` also offered) and the large centre play button come with it. Its docs say a `style-src` of `'unsafe-inline'` is needed for "some player UI"; the club's policy does not allow that, so T072 proves it before anything is built (plan Risk 6).
+- **(2026-12-15 (3)) "object-fit: contain" in the app** is `contentFit="contain"` (React Native has no CSS); both mean the whole picture is visible inside the box.
+- **(2026-12-15 (3)) "Portrait"** is height greater than width of the delivered video file. A square video is not portrait. If the owner wants squares whole too, it is one comparison (`>` to `>=`) in `videoFitOf`.
+- **(2026-12-15 (3)) A multi-item Threads post keeps its cell shapes** (squares, 4:5 tiles): a video in one is whole inside it, not reshaped. Giving each cell its video's ratio would make a 2-column grid ragged and is not built.
 
 - The delivered `video` derivative is VP9 in WebM (`derive-video.ts`). Browsers and platforms that
   cannot decode it take the still-picture path (FR-004). ~~Making iOS play it is not part of this feature~~
@@ -268,3 +360,8 @@ No new entity. `MediaItem` (`@gwc/contracts/media`): `kind`, `variants[]` (`vari
   appears.
 - **SC-005**: Every existing test still passes, and each rule above has a test with a counter-assertion
   (an image still renders an image; a card without a playable file still shows its still).
+- **SC-006**: A single 720×1280 video in a Threads post is drawn in a 720:1280 box on the web (`data-aspect="720/1280"`, no `maxHeight`) and `boxWithin` gives the app a 270×480 box at a 360-wide screen; a 1280×720 video gets 16:9
+  and a 1000×1000 one 1:1; a tall photo in the same post keeps its old box.
+- **SC-007**: `rg -i "hls" client/src client/package.json` finds nothing, and the lockfile has no `hls.js`; the policy's `media-src` is what it was before hls.js.
+- **SC-008**: On every surface of User Story 10 a 360×640 video renders `object-contain` and a 1280×720 video, a 1000×1000 video and a 640×1000 photo render `object-cover`.
+- **SC-009**: The console's entry chunk does not grow by more than the few lines of `MediaGrid.tsx` (Video.js is its own chunk, requested on the first ▶), and no page requests it before that.

@@ -6,8 +6,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
  * This is the only place the web draws an AMBIENT video, so "silent, endless, nothing to press, only
  * while it can be seen, and still under reduced motion" is decided once. A card, a gallery slide and
  * a listing all get it by passing a `video` variant's url instead of each writing a `<video>` and
- * drifting apart. Threads' `MediaGrid` is deliberately not on it yet: it was not asked for, and it keeps
- * its poster-and-play behaviour until it is.
+ * drifting apart: it is the video of the offers and the Marketplace, and only theirs. Threads is not
+ * on it, on purpose: a post's video is pressed to play and has controls, so it is `ThreadVideo`
+ * (`member/threads`, Video.js, feature 051 User Story 8), loaded by the press.
  *
  * What is not here, on purpose:
  *  - `controls`. A control is a setting; the request was for none.

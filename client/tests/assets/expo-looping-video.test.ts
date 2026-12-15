@@ -116,6 +116,19 @@ describe('the app’s one looping video', () => {
     expect(callers).toEqual([join('components', 'looping-video.tsx')])
   })
 
+  // Feature 051, User Story 10: how the picture sits in its box is the caller's decision, applied to both layers.
+  it('lets the caller choose cover or contain, for the still and for the video alike', () => {
+    const source = read('components', 'looping-video.tsx')
+    // Two layers (the still under the video, and the video): if only one followed `fit`, the picture would jump at the first frame.
+    expect(source.match(/contentFit=\{fit\}/g)).toHaveLength(2)
+    expect(source).not.toMatch(/contentFit="cover"/)
+    // Counter: asking for nothing is unchanged, so every caller written before `fit` existed still fills its box.
+    expect(source).toMatch(/fit = 'cover'/)
+    expect(source).toMatch(/fit\?: VideoFit/)
+    // Counter: the pattern can match what it forbids.
+    expect(/contentFit="cover"/.test('<Image contentFit="cover" />')).toBe(true)
+  })
+
   it('never tells an image from a video by the word "webm" (it also has an mp4 now)', () => {
     const offenders = FILES.filter((f) => /format\s*[!=]==?\s*'webm'/.test(f.source)).map((f) => f.file)
     expect(offenders).toEqual([])

@@ -5,6 +5,7 @@ import type { MediaItem } from '@gwc/contracts/media'
 import { LocaleProvider } from '../../src/i18n/index'
 import { t as de } from '../../src/i18n/de'
 import { OfferGallery } from '../../src/offers/OfferGallery'
+import { FIT_CLASS, fitClassOf } from '../../src/offers/frame'
 
 /**
  * Feature 042, US1: the swipeable 16:9 gallery on an offer's detail page
@@ -175,6 +176,20 @@ describe('OfferGallery', () => {
       fireEvent.click(screen.getByRole('button', { name: de.clubOffers.gallery.next }))
       expect(labelsOf(pause)).toContain('Video 1')
       expect(labelsOf(play)).toEqual(['Video 1', 'Video 2'])
+    })
+
+    it('draws a portrait video object-contain on its slide, a landscape one object-cover (feature 051, US10)', () => {
+      const portrait: MediaItem = {
+        ...video(1), width: 640, height: 360,
+        variants: [{ variant: 'video', format: 'webm', width: 360, height: 640, url: '/media/vid1/video.webm' }],
+      }
+      const { container } = show([portrait, video(2)])
+      const [tall, wide] = Array.from(container.querySelectorAll('video'))
+      expect(tall!.className).toBe(FIT_CLASS.contain)
+      expect(wide!.className).toBe(FIT_CLASS.cover)
+      // The same class a card draws for the same item: one rule, `fitClassOf`, for every surface.
+      expect(tall!.className).toBe(fitClassOf(portrait))
+      expect(wide!.className).toBe(fitClassOf(video(2)))
     })
 
     it('is absent from an image-only gallery', () => {

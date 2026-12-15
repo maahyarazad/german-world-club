@@ -238,6 +238,64 @@ export function imageVariantsOf(item: Pick<MediaItem, 'variants'>): MediaItem['v
   return item.variants.filter((v) => v.variant !== 'video')
 }
 
+/** How a picture sits in a box that is not its own shape: filled and cropped, or shown whole. */
+export type VideoFit = 'cover' | 'contain'
+
+/**
+ * The shape a client will actually draw: the size of the file it plays, else the item's own size.
+ *
+ * For a video, `MediaItem.width` and `height` are NOT to be trusted for layout. A phone records a
+ * portrait clip as a landscape frame plus a rotation flag, and the upload used to read only the frame
+ * (feature 051, plan D21: measured 640x360 stored, 360x640 delivered, because ffmpeg rotates on decode).
+ * Every video already stored has the frame's size, so the one place that is right for old and new rows
+ * alike is the delivered file's own variant. An image, or a video with no file yet, has only the item's.
+ */
+export function aspectOf(
+  item: Pick<MediaItem, 'kind' | 'variants' | 'width' | 'height'>,
+): { width: number; height: number } {
+  const file = playableVideoOf(item)
+  return file ? { width: file.width, height: file.height } : { width: item.width, height: item.height }
+}
+
+/**
+ * A video that is taller than it is wide, by its delivered file. A square is not portrait: it is the one
+ * comparison to change if the club wants squares shown whole too (spec, Assumptions). A photo is never
+ * a portrait VIDEO, however tall: the request was about videos, and photos keep their crop.
+ */
+export function isPortraitVideo(item: Pick<MediaItem, 'kind' | 'variants' | 'width' | 'height'>): boolean {
+  if (item.kind !== 'video') return false
+  const { width, height } = aspectOf(item)
+  return height > width
+}
+
+/**
+ * How a client fits a media item into the club's 16:9 frame (marketplace, offers): a portrait video is
+ * shown whole (`contain`, CSS `object-fit: contain`; the app's `contentFit`), everything else fills it
+ * (`cover`). The one rule, so no client writes its own comparison (feature 051, User Story 10).
+ */
+export function videoFitOf(item: Pick<MediaItem, 'kind' | 'variants' | 'width' | 'height'>): VideoFit {
+  return isPortraitVideo(item) ? 'contain' : 'cover'
+}
+
+/**
+ * The largest box of `shape`'s ratio that fits inside `limit`, in whole units, never over the limit.
+ *
+ * Threads limits a video's height by making it NARROWER, not by cutting it (User Story 9): the web turns
+ * this into a `max-width`, the app into the box it lays out, so both do the same arithmetic. A limit side
+ * may be `Infinity` (the web has no width to give, only a height to hold), but not both: with nothing to
+ * hold, the answer would be `NaN`, which is a mistake to hear about and not a size to draw.
+ */
+export function boxWithin(
+  shape: { width: number; height: number },
+  limit: { width: number; height: number },
+): { width: number; height: number } {
+  if (!(shape.width > 0) || !(shape.height > 0)) throw new RangeError('boxWithin needs a shape with a positive width and height')
+  const scale = Math.min(limit.width / shape.width, limit.height / shape.height)
+  if (!Number.isFinite(scale) || scale <= 0) throw new RangeError('boxWithin needs at least one finite, positive limit')
+  // The epsilon: 0.375 * 1280 is exact, but a ratio such as 0.7 * 10 is 7.000000000000001 or 6.999999999999999.
+  return { width: Math.floor(shape.width * scale + 1e-9), height: Math.floor(shape.height * scale + 1e-9) }
+}
+
 /** 201 for an image (every variant present), 202 for a queued video. */
 export const uploadAcceptedSchema = assetSchema
 

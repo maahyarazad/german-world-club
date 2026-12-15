@@ -888,7 +888,9 @@ registration step-3 contact change.
 **Videos play by themselves, silently and in a loop (feature 051,
 `specs/051-looping-video-and-marketplace-grid/`).** A video is no longer a still with a ▶
 that swaps in a `<video controls>`: it plays on its own, muted, looping, with no controls,
-no time, no fullscreen and no picture-in-picture. Nine things that look optional and are not:
+no time, no fullscreen and no picture-in-picture, on the offers and the Marketplace; Threads keeps
+its poster, ▶ and controls, and a video's SHAPE is its own everywhere (User Stories 8 to 10).
+Eleven things that look optional and are not:
 
 - **`playableVideoOf(item, prefer)` in `@gwc/contracts/media` is the one rule for which file of a
   `MediaItem` is played** (a `video` variant in the first of `prefer`'s formats that exists, else
@@ -932,28 +934,62 @@ no time, no fullscreen and no picture-in-picture. Nine things that look optional
   transaction that records it.
 - **The delivery route answers byte ranges** (`206`, `416`, `Accept-Ranges: bytes`;
   `parseByteRange` in `deliver.ts` reads one `bytes=` range and anything else is the whole file
-  with `200`): iOS will not play a file from a server that does not, and the stream addresses its
-  one media file by range. **An asset that was `ready` before the MP4 existed gets its files from
+  with `200`): iOS will not play a file from a server that does not (and the HLS file, while the server
+  still makes one, is addressed by range). **An asset that was `ready` before the MP4 existed gets its files from
   `npm run -w server media:backfill-derivatives`** (dry run unless `--apply`; `--limit`,
   `--only mp4|hls|all`; `media:backfill-mp4` is the same script with `--only mp4`). It runs the job
   in its own process, because nothing starts pg-boss at boot, so a queued job would have no worker.
   **A backfill never demotes**: an asset that is `ready` stays `ready` whatever fails (a corrupt
   original, a refused quota), and `processVideoJob` is exact when two workers run one asset: it
   locks the row and writes and charges only the files that are missing.
-- **Threads streams, still on a press.** `MediaGrid` is poster, ▶, then muted with controls, but the
-  bytes arrive through `StreamedVideo` (web `components/ui`), the only file that imports `hls.js`
-  (a type-only import and one dynamic `import()`, so its own chunk and a console that does not grow):
-  native HLS first (Safari and iOS, where hls.js is not even downloaded), hls.js with its worker off
-  second, the progressive file last, one instance per element and destroyed with it. A fatal network
-  error is retried once and a media error recovered once, then it plays the progressive file; a failure
-  is logged, never shown. HLS is **one rendition in one fragmented-MP4 file addressed by byte
-  ranges** (`video/m3u8` and `video/m4s`, remuxed from the MP4 with `-c copy`, so no second encode)
-  and it is **optional**: a failed remux or a refused quota rolls back HLS alone (a savepoint) and
-  leaves the asset `ready` without it. `playableVideoOf` never returns it (`hlsPlaylistOf` does). The
-  page's CSP needs `media-src 'self' blob:` for the Media Source URL, and the build sets
-  `modulePreload: false` because scripts are allowed by nonce alone and Vite's injected preload link
-  has none. Whether a browser lets the hls.js chunk load under that policy was checked in Chrome
-  only; where one does not, the video plays its progressive file.
+- **Threads plays in Video.js v10, on a press (feature 051, User Story 8; hls.js was tried and
+  removed).** `MediaGrid` is poster, then ▶ (ours), then `ThreadVideo` (`member/threads`,
+  `@videojs/react`), which is **the only importer of the library**
+  (`client/tests/components/web-video-players.test.ts` fails the build for a second one, for
+  `hls.js`, for a `blob:` in the policy and for a library on the generic video). It is loaded by the
+  press with a manual `import()` and a `.catch`, never `React.lazy` (the console has no error
+  boundary, so a chunk that fails to load would unmount the app), and if it cannot load the same
+  progressive file plays in a native `<video controls muted>`. The player's own chunk is about 87 kB
+  gzip and its skin CSS about 12 kB gzip, so **the skin's stylesheet is imported by the entry
+  (`konsole.tsx`), not by the lazy chunk**: a lazy chunk's CSS is attached as a `<link>` with no
+  nonce, which the nonce-only `style-src` refuses, and Vite then rejects the import itself, so the
+  player would never mount (measured, plan "R-videojs result"). Three consequences of the library that
+  no setting removes: its buffering spinner renders an inline `<style>` with no nonce, which the policy
+  refuses (six console violations per player; `styles/video-player.css` carries the same animation, so
+  only the console lines are visible), **a hidden "Video.js" link to videojs.org is in the skin's
+  context menu**, and the skin has no per-control settings (fullscreen, picture-in-picture and the
+  centre ▶ come with it), its hotkeys being focus-based. Do not add a hash or `'unsafe-inline'` to the
+  policy for the spinner: that is the owner's decision. The page's CSP has **no `media-src` and no
+  `blob:`** (the file is the page's own origin, which `default-src 'self'` covers; the test asserts
+  the directive absent). `build.modulePreload: false` stays: Vite's run-time `modulepreload` link
+  carries no nonce and is refused, and what it costs is that the player's own dependencies load one
+  after another on the first press. Its labels follow the interface: `createI18n()` **with no
+  loader** and the German pack registered by import (the default `I18nProvider` makes the bundler
+  emit one chunk per built-in locale), `locale` read from `useLocale()` on every render. It plays
+  `playableVideoOf` (WebM, else MP4), never a playlist, and `fallback={null}` keeps the library's own
+  "not working?" link out. **The server still makes the HLS pair** (`video/m3u8`, `video/m4s`,
+  remuxed from the MP4 with `-c copy`, optional behind a savepoint) **and nothing reads it**:
+  `playableVideoOf` never returns it and `hlsPlaylistOf` stays in the contract; whether to stop
+  making it is the owner's decision (plan D26).
+- **A video's shape is `aspectOf`, read from the delivered file, never `MediaItem.width/height`
+  (feature 051, User Story 9).** A phone's portrait clip is a landscape frame plus a rotation flag:
+  `probeVideo` now swaps the stored size for a 90/270 degree flag (`derive-video.ts`), but rows stored
+  before that, and any code that reads the item's own size, have the wrong shape, while the delivered
+  WebM, MP4 and poster are portrait (ffmpeg rotates them). `aspectOf`, `isPortraitVideo`, `videoFitOf` and
+  `boxWithin` in `@gwc/contracts/media` are the one rule and the one box arithmetic; a client that writes
+  `height > width` or `item.height / item.width` again is how the web and the app disagree
+  (`expo-video-fit.test.ts` scans both). Threads draws a single video at its **own ratio** and never at
+  16:9: the web box is `data-aspect`, `aspect-ratio` and a `max-width` from `boxWithin` with **no
+  `max-height`** (that was the crop), so a tall clip becomes narrower; two to ten items keep their cells
+  and the video letterboxes (`object-contain`). A photo is byte for byte what it was. The app's
+  shared `MediaCarousel` takes `ownRatio` from Threads' two callers only, because the listing detail
+  and the store gallery draw there too.
+- **A portrait video is `contain` on the marketplace and offers surfaces (feature 051, User Story 10).**
+  `videoFitOf` decides, from the delivered file's shape, and it is applied to the video AND its still, so
+  the picture does not change shape when a video starts, fails or is replaced by its still under reduced
+  motion: web `fitClassOf` in `offers/frame.ts` (one class map, `FIT_CLASS`), app `contentFit` through
+  `LoopingVideo`'s `fit` and `MediaSlide`'s default. Photos, landscape and square videos and the
+  club's fallback stay `cover`. A letterboxed video shows the card's colour at its sides.
 - **The Marketplace list is the offers' grid.** `OFFER_GRID` (`client/src/offers/frame.ts`)
   is the one definition of its columns and both lists use it. A listing card is a `Card`, not
   one big link like an offer's: it holds "Send request", a button and a modal, and a button

@@ -105,9 +105,21 @@ export async function probeVideo(buffer: Buffer, { timeoutMs = 10_000, binary = 
     const size = /,\s(\d{2,5})x(\d{2,5})[\s,]/.exec(stderr)
     const duration = /Duration:\s(\d+):(\d+):(\d+\.?\d*)/.exec(stderr)
 
+    // A phone records a portrait clip as a LANDSCAPE frame plus a rotation flag, which ffmpeg prints under
+    // the video stream as `displaymatrix: rotation of 90.00 degrees` (the sign depends on the direction).
+    // The `WxH` above is the frame, not what a person sees, and every later reader trusts what is stored
+    // from this: swap for a quarter turn. 0 and 180 degrees change nothing. Measured 2026-12-15: a 640x360
+    // clip flagged 90 probed as 640x360 here while the WebM, MP4 and poster made from it came out 360x640,
+    // because ffmpeg rotates on decode and writes no flag on its output (so probing OUR files never swaps).
+    const rotation = /displaymatrix: rotation of (-?\d+(?:\.\d+)?) degrees/.exec(stderr)
+    const quarterTurn = rotation !== null && Math.round(Math.abs(Number(rotation[1])) / 90) % 2 === 1
+    const [width, height] = size
+      ? quarterTurn ? [Number(size[2]), Number(size[1])] : [Number(size[1]), Number(size[2])]
+      : [null, null]
+
     return {
-      width: size ? Number(size[1]) : null,
-      height: size ? Number(size[2]) : null,
+      width,
+      height,
       durationMs: duration
         ? Math.round((Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3])) * 1000)
         : null,

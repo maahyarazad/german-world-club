@@ -141,6 +141,9 @@ export async function ingestVideo(
   app: GwcApp,
   { storage, queue, storedByteQuota, buffer, validated, alt, principal }: IngestInput,
 ) {
+  // The DISPLAYED size (`probeVideo` applies a phone's rotation flag). Videos stored before that fix hold the
+  // frame's size instead, which for a portrait clip is landscape; they are not migrated (rows are served
+  // immutably) because clients read a video's shape from its delivered file (`aspectOf`), never from here.
   const probed = await probeVideo(buffer)
   if (!probed.width || !probed.height) {
     throw new MediaRejected(PROBLEMS.VALIDATION_FAILED, 'The video’s dimensions could not be read.')

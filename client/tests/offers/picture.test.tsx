@@ -7,6 +7,7 @@ import { LocaleProvider } from '../../src/i18n/index'
 import { t as de } from '../../src/i18n/de'
 import { t as en } from '../../src/i18n/en'
 import { OfferPicture } from '../../src/offers/OfferPicture'
+import { FIT_CLASS, fitClassOf } from '../../src/offers/frame'
 
 /**
  * Feature 042, US2: the picture of an offer in a 16:9 frame, or the club's
@@ -247,5 +248,100 @@ describe('OfferPicture with playVideo', () => {
       <LocaleProvider initialLocale="de"><OfferPicture item={clip()} playVideo active /></LocaleProvider>,
     )
     expect(play).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * Feature 051, User Story 10: a PORTRAIT video is shown whole in the offers' 16:9 frame (`object-contain`, the card's
+ * colour at its sides) and everything else still fills it (`object-cover`). The class is decided by `videoFitOf` from the
+ * DELIVERED file's shape, for the video and for its still alike. jsdom has no layout, so the class is what is asserted.
+ */
+describe('OfferPicture, a portrait video is shown whole', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  const files = (w: number, h: number): MediaItem['variants'] => [
+    { variant: 'video', format: 'webm', width: w, height: h, url: '/media/vvv/video.webm' },
+    { variant: 'video', format: 'mp4', width: w, height: h, url: '/media/vvv/video.mp4' },
+  ]
+  const clip = (own: [number, number], delivered: [number, number] | null = own): MediaItem => item({
+    assetId: '00000000-0000-4000-8000-0000000000d1',
+    kind: 'video', alt: 'Ein Clip', width: own[0], height: own[1], durationMs: 4000,
+    variants: delivered ? files(delivered[0], delivered[1]) : [],
+    posterUrl: '/media/vvv/poster.webp',
+  })
+  const classesOf = (el: Element | null) => (el?.getAttribute('class') ?? '').split(/\s+/)
+  const fit = (el: Element | null) => (classesOf(el).includes('object-contain') ? 'contain' : classesOf(el).includes('object-cover') ? 'cover' : 'none')
+
+  it('(1) plays a portrait video object-contain, and its still is object-contain too without playVideo', () => {
+    const { container } = renderPicture(<OfferPicture item={clip([360, 640])} playVideo />)
+    expect(classesOf(container.querySelector('video'))).toContain('object-contain')
+    expect(classesOf(container.querySelector('video'))).not.toContain('object-cover')
+    cleanup()
+    const still = renderPicture(<OfferPicture item={clip([360, 640])} />)
+    expect(still.container.querySelector('video')).toBeNull()
+    expect(fit(screen.getByRole('img'))).toBe('contain')
+  })
+
+  it('(2) the phone case: stored 640×360, delivered 360×640 is contain (the stored frame would say cover)', () => {
+    const { container } = renderPicture(<OfferPicture item={clip([640, 360], [360, 640])} playVideo />)
+    expect(fit(container.querySelector('video'))).toBe('contain')
+    // Counter: the same item with no delivered file has only its stored frame to go on, so it is cover.
+    cleanup()
+    const old = renderPicture(<OfferPicture item={clip([640, 360], null)} playVideo />)
+    expect(fit(old.container.querySelector('img'))).toBe('cover')
+  })
+
+  it('(3) a landscape and a square video are cover, and a portrait PHOTO is cover (photos are never contain)', () => {
+    expect(fit(renderPicture(<OfferPicture item={clip([1280, 720])} playVideo />).container.querySelector('video'))).toBe('cover')
+    cleanup()
+    expect(fit(renderPicture(<OfferPicture item={clip([1000, 1000])} playVideo />).container.querySelector('video'))).toBe('cover')
+    cleanup()
+    const portraitPhoto = item({ width: 640, height: 1000 })
+    expect(fit(renderPicture(<OfferPicture item={portraitPhoto} />).container.querySelector('img'))).toBe('cover')
+  })
+
+  it('(4) a portrait video the browser cannot play falls back to a still that is still contain', () => {
+    const { container } = renderPicture(<OfferPicture item={clip([360, 640])} playVideo />)
+    fireEvent.error(container.querySelector('video')!)
+    expect(container.querySelector('video')).toBeNull()
+    expect(fit(screen.getByRole('img'))).toBe('contain')
+    expect(screen.getByRole('img').getAttribute('src')).toBe('/media/vvv/poster.webp')
+  })
+
+  it('(5) under reduced motion a portrait video is the whole still: its element is contain, and nothing plays', () => {
+    const query = { matches: true, media: '(prefers-reduced-motion: reduce)', addEventListener: () => {}, removeEventListener: () => {} }
+    Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: () => query })
+    const { container } = renderPicture(<OfferPicture item={clip([360, 640])} playVideo />)
+    expect(fit(container.querySelector('video'))).toBe('contain')
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
+    // Counter: the same stub on a landscape video is cover, so the class is not simply "contain under reduced motion".
+    cleanup()
+    expect(fit(renderPicture(<OfferPicture item={clip([1280, 720])} playVideo />).container.querySelector('video'))).toBe('cover')
+  })
+
+  it('(7) the club’s fallback is cover, with no item and for a failed still', () => {
+    expect(fit(renderPicture(<OfferPicture item={null} />).container.querySelector('img'))).toBe('cover')
+    cleanup()
+    renderPicture(<OfferPicture item={clip([360, 640])} />)
+    fireEvent.error(screen.getByRole('img'))
+    expect(screen.getByRole('img').getAttribute('src')).toContain('offer-fallback')
+    expect(fit(screen.getByRole('img'))).toBe('cover')
+  })
+
+  it('has one class map: fitClassOf agrees with FIT_CLASS, and no item at all is cover', () => {
+    expect(fitClassOf(clip([360, 640]))).toBe(FIT_CLASS.contain)
+    expect(fitClassOf(clip([1280, 720]))).toBe(FIT_CLASS.cover)
+    expect(fitClassOf(null)).toBe(FIT_CLASS.cover)
+    expect(fitClassOf(undefined)).toBe(FIT_CLASS.cover)
+    expect(FIT_CLASS.contain).not.toBe(FIT_CLASS.cover)
   })
 })

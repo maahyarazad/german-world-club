@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { screen, cleanup } from '@testing-library/react'
 import type { MediaItem } from '@gwc/contracts/media'
 import { ConsoleRoutes } from '../../src/console/routes'
+import { FIT_CLASS } from '../../src/offers/frame'
 import { renderConsole, mockCapabilityFetch, memberSnapshot } from '../helpers/console'
 import type { RouteHandler } from '../helpers/console'
 
@@ -109,6 +110,26 @@ describe('marketplace video, on the web', () => {
     // The photo slide beside it is still just a picture.
     expect(container.querySelectorAll('video')).toHaveLength(1)
     expect(container.querySelector('img[src="/media/img/small.webp"]')).not.toBeNull()
+  })
+
+  it('shows a portrait video whole on its card and a landscape one filling it (feature 051, US10)', async () => {
+    // The phone case: the stored frame is landscape, the delivered files are portrait.
+    const tall: MediaItem = {
+      ...clip, assetId: '00000000-0000-4000-8000-0000000000c2', alt: 'Ein Hochformat-Clip', width: 640, height: 360,
+      variants: [{ variant: 'video', format: 'webm', width: 360, height: 640, url: '/media/tall/video.webm' }],
+      posterUrl: '/media/tall/poster.webp',
+    }
+    open({
+      '/marketplace/listings': json({
+        items: [listing(1, 'Sofa mit Clip', [clip]), listing(2, 'Lampe im Hochformat', [tall])], nextCursor: null,
+      }),
+    }, '/konsole/mitglied')
+    await screen.findByText('Sofa mit Clip')
+    const wide = screen.getByText('Sofa mit Clip').closest('li')!.querySelector('video')!
+    const portrait = screen.getByText('Lampe im Hochformat').closest('li')!.querySelector('video')!
+    expect(portrait.className).toBe(FIT_CLASS.contain)
+    expect(wide.className).toBe(FIT_CLASS.cover)
+    expect(portrait.className).not.toBe(wide.className)
   })
 
   it('shows the offers’ fallback picture for a listing with no media, as before', async () => {

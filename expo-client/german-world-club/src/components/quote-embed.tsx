@@ -28,7 +28,8 @@ export function QuoteEmbed({ quoted }: { quoted: QuotedPost }) {
         {post.author.displayName ?? '—'}{post.author.handle ? `  @${post.author.handle}` : ''}
       </ThemedText>
       <PostBody body={post.body} mentions={post.mentions} />
-      <MediaCarousel media={post.media} inset={Spacing.three * 2 + Spacing.two * 2 + 2} />
+      {/* ownRatio: a quoted post's video is a Threads video too (feature 051, US9). */}
+      <MediaCarousel media={post.media} inset={Spacing.three * 2 + Spacing.two * 2 + 2} ownRatio />
     </Pressable>
   );
 }

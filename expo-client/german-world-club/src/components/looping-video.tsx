@@ -3,7 +3,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { APP_VIDEO_FORMATS, playableVideoOf, type MediaItem } from '@gwc/contracts/media';
+import { APP_VIDEO_FORMATS, playableVideoOf, type MediaItem, type VideoFit } from '@gwc/contracts/media';
 
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useScreenFocused } from '@/hooks/use-screen-focused';
@@ -38,14 +38,22 @@ import { mediaUrl } from '@/lib/media-url';
  * The wrapper takes no touches (`pointerEvents="none"`): a tap on a card reaches the card, and a swipe
  * over a gallery slide reaches the gallery's scroller. Nothing here is pressable, so nothing swallows them.
  * `playableVideoOf` is the one rule for which file is played.
+ *
+ * `fit` is how the picture sits in a box that is not its own shape (feature 051, User Story 10): `cover`
+ * fills and crops, as before; `contain` shows the whole of a portrait video in the club's 16:9 frame, and
+ * Threads' boxes use it so a video is never cut. It is applied to the still AND to the video: a still that
+ * stayed `cover` while the video was `contain` would jump the moment the first frame rendered. The caller
+ * decides (`videoFitOf` in `@gwc/contracts/media` is the rule for the marketplace and offers).
  */
 
 /** Module-level, not inline: it is a constant, and an inline object would be recreated every render. */
 const NO_FULLSCREEN = { enable: false } as const;
 
-export function LoopingVideo({ item, style, active = true, onUnplayable }: {
+export function LoopingVideo({ item, style, fit = 'cover', active = true, onUnplayable }: {
   item: MediaItem;
   style: StyleProp<ViewStyle>;
+  /** `cover` (the default) fills the box; `contain` shows the whole picture inside it. */
+  fit?: VideoFit;
   /** False while this is not the slide in view; a card or a post leaves it true. */
   active?: boolean;
   /** The platform could not play the file: the caller may draw a still of its own. */
@@ -93,7 +101,7 @@ export function LoopingVideo({ item, style, active = true, onUnplayable }: {
     <View style={[style, styles.clip]} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel={item.alt}>
       {/* Under the video and removed on its first frame; the whole picture when there is no video to draw. */}
       {(!drawsVideo || !rendered) && (
-        <Image source={item.posterUrl ? mediaUrl(item.posterUrl) : undefined} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Image source={item.posterUrl ? mediaUrl(item.posterUrl) : undefined} style={StyleSheet.absoluteFill} contentFit={fit} />
       )}
       {drawsVideo && (
         <VideoView
@@ -103,7 +111,7 @@ export function LoopingVideo({ item, style, active = true, onUnplayable }: {
           fullscreenOptions={NO_FULLSCREEN}
           allowsPictureInPicture={false}
           showsTimecodes={false}
-          contentFit="cover"
+          contentFit={fit}
           onFirstFrameRender={() => setRendered(true)}
         />
       )}

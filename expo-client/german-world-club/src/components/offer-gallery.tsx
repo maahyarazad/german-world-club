@@ -28,7 +28,8 @@ import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
  * No media shows the club's fallback in the same frame, with no dots. One item shows
  * no dots either. A video is `MediaSlide`'s: it plays by itself, muted and looping with no
  * controls (feature 051), one player per slide, and `active` pauses it when its slide is left
- * and plays it again when the slide is back.
+ * and plays it again when the slide is back. A portrait video is shown whole (`contain`) in the slide's
+ * 16:9 box and the rest fill it: `MediaSlide` defaults its fit to `videoFitOf` (feature 051, User Story 10).
  */
 export function OfferGallery({ media }: { media: readonly MediaItem[] }) {
   const themed = useThemedStyles(makeStyles);

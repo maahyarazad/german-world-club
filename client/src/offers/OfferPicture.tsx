@@ -4,7 +4,7 @@ import { playableVideoOf } from '@gwc/contracts/media'
 import { useTranslations } from '../i18n/index'
 import { LoopingVideo } from '../components/ui/LoopingVideo'
 import { smallestUrl } from '../member/threads/MediaGrid'
-import { OFFER_FALLBACK, OFFER_FRAME_ATTR, OFFER_FRAME_STYLE } from './frame'
+import { OFFER_FALLBACK, OFFER_FRAME_ATTR, OFFER_FRAME_STYLE, fitClassOf } from './frame'
 
 /**
  * An offer's picture in the club's 16:9 frame (feature 042, US2).
@@ -28,6 +28,13 @@ import { OFFER_FALLBACK, OFFER_FRAME_ATTR, OFFER_FRAME_STYLE } from './frame'
  * is drawn as its still, which is also the reduced-motion picture. A video is drawn
  * only when it has a still to go back to (`src` is not empty): the server always makes
  * a poster, and a video with neither would otherwise leave nothing to show on failure.
+ *
+ * A PORTRAIT video is shown whole, `object-contain`, with the card's own colour at its sides (feature 051,
+ * User Story 10): the frame is 16:9 and cropping a tall clip to a strip cut most of it away. That is
+ * `fitClassOf`, and it applies to the video AND to its still, so the picture does not change shape when a
+ * video starts, fails or is replaced by its still under reduced motion. Photos, landscape and square videos, and
+ * the club's fallback stay `object-cover`. The editors' and "My listings" thumbnails are this same component, so
+ * they follow the same rule without a line of their own.
  */
 export function OfferPicture({
   item, maxWidth = 640, className = '', eager = false, playVideo = false, active = true,
@@ -69,7 +76,7 @@ export function OfferPicture({
           height={item.height}
           active={active}
           eager={eager}
-          className="h-full w-full object-cover"
+          className={fitClassOf(item)}
           onUnplayable={() => setFailedVideo(item.assetId)}
         />
       ) : usable && item ? (
@@ -80,7 +87,7 @@ export function OfferPicture({
           alt={item.alt}
           loading={eager ? 'eager' : 'lazy'}
           onError={() => setFailedAsset(item.assetId)}
-          className="h-full w-full object-cover"
+          className={fitClassOf(item)}
         />
       ) : (
         <img
