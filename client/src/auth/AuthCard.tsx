@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { useTranslations } from '../i18n/index'
 import LanguageSwitch from '../components/ui/LanguageSwitch'
+import AuthWave from './AuthWave'
 
 
 /**
@@ -12,7 +13,7 @@ import LanguageSwitch from '../components/ui/LanguageSwitch'
  * card is exactly the drift a design system is meant to prevent.
  *
  * Registration, mobile verification, the application status and profiling use it
- * too, so the club's backdrop (`styles/auth-backdrop.css`, large screens only) is
+ * too, so the club's backdrop (`AuthWave`, a canvas, large screens only) is
  * set here once rather than on each of those pages.
  */
 export type AuthCardProps = {
@@ -25,8 +26,9 @@ export type AuthCardProps = {
 export function AuthCard({ title, subtitle, children, footer }: AuthCardProps) {
   const t = useTranslations()
   return (
-    <main className="gwc-auth-backdrop flex min-h-svh items-center justify-center bg-ground px-4 py-10 font-sans">
-      <div className="w-full max-w-sm rounded-card border border-hairline bg-surface p-6">
+    <main className="relative gwc-auth-backdrop flex min-h-svh items-center justify-center bg-ground px-4 py-10 font-sans">
+      <AuthWave />
+      <div className="relative w-full max-w-sm rounded-card border border-hairline bg-surface p-6">
         <a href="/" className="inline-block">
           {/* Explicit dimensions, and a derivative rather than the original
               (FR-013, Principle VI). */}
