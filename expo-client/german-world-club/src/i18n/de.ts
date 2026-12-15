@@ -281,6 +281,9 @@ export const de: Catalogue = {
     marketplace: 'Marktplatz',
   },
   threads: {
+    videoMute: 'Video stummschalten',
+    videoUnmute: 'Ton einschalten',
+    videoReplay: 'Video erneut abspielen',
     following: 'Gefolgt',
     all: 'Alle',
     compose: 'Neuer Beitrag',

@@ -280,6 +280,9 @@ export const en = {
     marketplace: 'Marketplace',
   },
   threads: {
+    videoMute: 'Mute video',
+    videoUnmute: 'Unmute video',
+    videoReplay: 'Replay video',
     following: 'Following',
     all: 'Everyone',
     compose: 'New post',

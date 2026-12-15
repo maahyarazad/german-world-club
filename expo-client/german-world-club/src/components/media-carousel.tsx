@@ -47,7 +47,7 @@ export function imageUrl(item: MediaItem, width: number) {
  * have one implementation. `active` (default true) is false for a slide that is not the
  * visible one, which pauses its video; swiping back plays it again.
  */
-export function MediaSlide({ item, width, height, active = true, fit }: {
+export function MediaSlide({ item, width, height, active = true, fit, interactive = false }: {
   item: MediaItem;
   width: number;
   height: number;
@@ -59,12 +59,14 @@ export function MediaSlide({ item, width, height, active = true, fit }: {
    * is always `cover`: nothing asked for that to change.
    */
   fit?: VideoFit;
+  /** Threads: a video plays once with a mute toggle and a replay cover (see `LoopingVideo`). */
+  interactive?: boolean;
 }) {
   const sized = useMemo(() => makeSized(width, height), [width, height]);
   const themed = useThemedStyles(makeStyles);
   // key: a recycled carousel cell must not keep the previous video playing.
   // The card's own colour behind it, so the bars of a `contain` video are the card and not whatever is under the box.
-  if (item.kind === 'video') return <LoopingVideo key={item.assetId} item={item} style={[sized.box, themed.bgBackgroundElement]} fit={fit ?? videoFitOf(item)} active={active} />;
+  if (item.kind === 'video') return <LoopingVideo key={item.assetId} item={item} style={[sized.box, themed.bgBackgroundElement]} fit={fit ?? videoFitOf(item)} active={active} interactive={interactive} />;
   return (
     <Image
       source={imageUrl(item, width * 2)}
@@ -99,7 +101,7 @@ export function MediaCarousel({ media, inset = Spacing.three * 2, ownRatio = fal
       // as the video is, left-aligned like the web's, and the slide carries the card colour itself.
       const own = boxWithin(shape, { width: full, height: SINGLE_MEDIA_MAX_HEIGHT });
       // Centred in the card: a tall clip's box is narrower than the card, and sits in the middle of it.
-      return <View style={styles.centered}><MediaSlide item={item} width={own.width} height={own.height} fit="contain" /></View>;
+      return <View style={styles.centered}><MediaSlide item={item} width={own.width} height={own.height} fit="contain" interactive /></View>;
     }
     const height = Math.min(full * (shape.height / shape.width), SINGLE_MEDIA_MAX_HEIGHT);
     return <View style={themed.bgBackgroundElementRadius12}><MediaSlide item={item} width={full} height={height} /></View>;
@@ -123,7 +125,7 @@ function Strip({ media, cell, ownRatio }: { media: readonly MediaItem[]; cell: n
         decelerationRate="fast"
         ItemSeparatorComponent={() => <View style={styles.widthOne} />}
         // The cells keep their one size (a strip needs it); with `ownRatio` a video in one is shown whole inside it.
-        renderItem={({ item }) => <MediaSlide item={item} width={cell} height={height} fit={ownRatio ? 'contain' : undefined} />}
+        renderItem={({ item }) => <MediaSlide item={item} width={cell} height={height} fit={ownRatio ? 'contain' : undefined} interactive={ownRatio} />}
       />
     </View>
   );

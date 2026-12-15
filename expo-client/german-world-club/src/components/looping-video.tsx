@@ -5,6 +5,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { APP_VIDEO_FORMATS, playableVideoOf, type MediaItem, type VideoFit } from '@gwc/contracts/media';
 
+import { VideoControls } from '@/components/video-controls';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useScreenFocused } from '@/hooks/use-screen-focused';
 import { mediaUrl } from '@/lib/media-url';
@@ -49,11 +50,13 @@ import { mediaUrl } from '@/lib/media-url';
 /** Module-level, not inline: it is a constant, and an inline object would be recreated every render. */
 const NO_FULLSCREEN = { enable: false } as const;
 
-export function LoopingVideo({ item, style, fit = 'cover', active = true, onUnplayable }: {
+export function LoopingVideo({ item, style, fit = 'cover', active = true, interactive = false, onUnplayable }: {
   item: MediaItem;
   style: StyleProp<ViewStyle>;
   /** `cover` (the default) fills the box; `contain` shows the whole picture inside it. */
   fit?: VideoFit;
+  /** Threads: plays once (no loop), with a mute toggle and a replay cover at the end. Everyone else stays ambient. */
+  interactive?: boolean;
   /** False while this is not the slide in view; a card or a post leaves it true. */
   active?: boolean;
   /** The platform could not play the file: the caller may draw a still of its own. */
@@ -74,6 +77,8 @@ export function LoopingVideo({ item, style, fit = 'cover', active = true, onUnpl
 
   const player = useVideoPlayer(playerSource, (p) => {
     p.loop = true;
+    // Threads plays once, so a replay cover can show at the end; every other video stays an endless loop.
+    if (interactive) p.loop = false;
     p.muted = true;
     p.keepScreenOnWhilePlaying = false;
   });
@@ -98,7 +103,7 @@ export function LoopingVideo({ item, style, fit = 'cover', active = true, onUnpl
   const drawsVideo = source !== null && !failed && !reduceMotion;
 
   return (
-    <View style={[style, styles.clip]} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel={item.alt}>
+    <View style={[style, styles.clip]} pointerEvents={interactive ? 'box-none' : 'none'} accessible={!interactive} accessibilityRole="image" accessibilityLabel={item.alt}>
       {/* Under the video and removed on its first frame; the whole picture when there is no video to draw. */}
       {(!drawsVideo || !rendered) && (
         <Image source={item.posterUrl ? mediaUrl(item.posterUrl) : undefined} style={StyleSheet.absoluteFill} contentFit={fit} />
@@ -115,6 +120,7 @@ export function LoopingVideo({ item, style, fit = 'cover', active = true, onUnpl
           onFirstFrameRender={() => setRendered(true)}
         />
       )}
+      {interactive && drawsVideo ? <VideoControls player={player} /> : null}
     </View>
   );
 }

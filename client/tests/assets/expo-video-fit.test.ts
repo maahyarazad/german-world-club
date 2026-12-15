@@ -91,7 +91,7 @@ describe('the app’s media carousel: which callers keep a video’s own shape (
   it('makes the strip’s videos `contain` only with ownRatio, and the single item always shows its shape through the box', () => {
     const source = read('components', 'media-carousel.tsx')
     expect(source).toMatch(/fit=\{ownRatio \? 'contain' : undefined\}/)
-    expect(source).toMatch(/<MediaSlide item=\{item\} width=\{own\.width\} height=\{own\.height\} fit="contain" \/>/)
+    expect(source).toMatch(/<MediaSlide item=\{item\} width=\{own\.width\} height=\{own\.height\} fit="contain" interactive \/>/)
   })
 
   it('gives the slide a themed background so the bars of a letterboxed video are the card’s colour', () => {
