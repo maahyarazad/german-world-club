@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { playableVideoOf, type MediaItem } from '@gwc/contracts/media';
+import { imageVariantsOf, playableVideoOf, type MediaItem } from '@gwc/contracts/media';
 import { OFFER_MEDIA_ASPECT } from '@gwc/contracts/offers';
 
 import { LoopingVideo } from '@/components/looping-video';
@@ -41,7 +41,7 @@ export const OFFER_ASPECT_RATIO = OFFER_MEDIA_ASPECT.width / OFFER_MEDIA_ASPECT.
  * string that is not a picture.
  */
 function hasPicture(item: MediaItem) {
-  return item.variants.some((v) => v.format !== 'webm') || Boolean(item.posterUrl);
+  return imageVariantsOf(item).length > 0 || Boolean(item.posterUrl);
 }
 
 export function OfferPicture({ item, width = 640, recyclingKey, playVideo = false, active = true }: {

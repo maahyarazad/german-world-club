@@ -46,6 +46,11 @@ export default fp(
         directives: {
           'default-src': ["'self'"],
           'img-src': ["'self'", 'data:'],
+          // hls.js (feature 051, US7) plays through Media Source Extensions, which hands the <video> a
+          // `blob:` URL. `media-src` would otherwise fall back to `default-src 'self'` and refuse it, and
+          // the stream would play nothing in Chrome, Firefox and Edge (Safari plays HLS natively). It
+          // widens only what a <video> or <audio> may load: no script, no connection and no frame.
+          'media-src': ["'self'", 'blob:'],
           'object-src': ["'none'"],
           'frame-ancestors': ["'none'"],
           'base-uri': ["'self'"],

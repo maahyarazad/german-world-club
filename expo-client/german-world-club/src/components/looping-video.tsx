@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { playableVideoOf, type MediaItem } from '@gwc/contracts/media';
+import { APP_VIDEO_FORMATS, playableVideoOf, type MediaItem } from '@gwc/contracts/media';
 
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useScreenFocused } from '@/hooks/use-screen-focused';
@@ -31,8 +31,9 @@ import { mediaUrl } from '@/lib/media-url';
  * person has not asked the system to reduce motion. Otherwise it is paused or not drawn, and the still
  * (`posterUrl`) is what shows: also first, until the video has a frame of its own, so there is no black
  * flash; and again if the platform cannot play the file (`onUnplayable` tells the caller, which may
- * fall back to its own still). iOS cannot be assumed to decode the VP9 WebM the server delivers, and
- * then this is a still, as the old tap-to-play was a failed tap.
+ * fall back to its own still). The app is offered the H.264 + AAC MP4 first (`APP_VIDEO_FORMATS`), which
+ * both phones decode in hardware, and the VP9 WebM only when an asset predates the MP4: iOS cannot be
+ * assumed to decode that one, and then this is a still, as the old tap-to-play was a failed tap.
  *
  * The wrapper takes no touches (`pointerEvents="none"`): a tap on a card reaches the card, and a swipe
  * over a gallery slide reaches the gallery's scroller. Nothing here is pressable, so nothing swallows them.
@@ -50,16 +51,20 @@ export function LoopingVideo({ item, style, active = true, onUnplayable }: {
   /** The platform could not play the file: the caller may draw a still of its own. */
   onUnplayable?: () => void;
 }) {
-  const video = playableVideoOf(item);
+  const video = playableVideoOf(item, APP_VIDEO_FORMATS);
   // A string, so the effects below depend on the file and not on the identity of an object that is
   // new on every render. `null` is an item with no playable file: it gets a player with nothing to play.
   const source = video ? mediaUrl(video.url) : null;
+  // `progressive`, said outright: a delivery URL ends in the file's own extension today, but nothing in
+  // the player should be left to guess whether a path is a stream. No `useCaching`: the platform's HTTP
+  // cache already holds an immutable, content-addressed file, and a second cache is a second thing to purge.
+  const playerSource = useMemo(() => (source ? { uri: source, contentType: 'progressive' as const } : null), [source]);
   const focused = useScreenFocused();
   const reduceMotion = useReduceMotion();
   const [failed, setFailed] = useState(false);
   const [rendered, setRendered] = useState(false);
 
-  const player = useVideoPlayer(source, (p) => {
+  const player = useVideoPlayer(playerSource, (p) => {
     p.loop = true;
     p.muted = true;
     p.keepScreenOnWhilePlaying = false;

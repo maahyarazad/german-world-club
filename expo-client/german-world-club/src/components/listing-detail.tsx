@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 
 import type { Listing } from '@gwc/contracts/marketplace';
-import type { MediaItem } from '@gwc/contracts/media';
 
 import { ApiError } from '@/api/client';
 import { marketplaceApi } from '@/api/endpoints';
@@ -11,6 +10,7 @@ import { MediaCarousel } from '@/components/media-carousel';
 import { ThemedText } from '@/components/themed-text';
 import { Button, FormScreen, Loading } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { listingMediaOf } from '@/lib/listing-media';
 import { useTranslations } from '@/i18n';
 import { CityBadge } from '@/components/city-badge';
 import { useSession } from '@/session/session';
@@ -36,11 +36,10 @@ export function ListingDetail({ id }: { id: string }) {
 
   if (!listing) return <Loading />;
 
-  // The server sends each listing photo as a delivered MediaItem (derivatives
-  // only), while `Listing.media` in @gwc/contracts still names the older
-  // ListingMedia shape. The cast is the one place that drift is crossed; the
-  // contract should be corrected rather than a local type declared here.
-  const media = listing.media as unknown as readonly MediaItem[];
+  // The server sends each listing photo as a delivered MediaItem (derivatives only), while
+  // `Listing.media` still names the older ListingMedia shape: `listingMediaOf` is where that
+  // drift is crossed.
+  const media = listingMediaOf(listing);
   const priceMinor = listing.details.price_minor;
   const currency = listing.details.currency;
   const price = typeof priceMinor === 'number' && typeof currency === 'string' ? formatMoney(priceMinor, currency) : null;

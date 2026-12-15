@@ -59,10 +59,17 @@ describe('grouping variants into sources', () => {
       ...VARIANTS,
       { variant: 'poster', format: 'webp', width: 1600, height: 900, checksumHex: 'abc123' },
       { variant: 'video', format: 'webm', width: 1280, height: 720, checksumHex: 'abc123' },
+      // The video's other delivered files (feature 051): none of them is a picture either.
+      { variant: 'video', format: 'mp4', width: 1280, height: 720, checksumHex: 'abc123' },
+      { variant: 'video', format: 'm3u8', width: 1280, height: 720, checksumHex: 'abc123' },
+      { variant: 'video', format: 'm4s', width: 1280, height: 720, checksumHex: 'abc123' },
     ])
+    // Counter-assertion: the image sources are still there, so this is not an always-empty filter.
     expect(sources.map((s) => s.format)).toEqual(['webp', 'jpeg'])
     expect(JSON.stringify(sources)).not.toContain('poster')
-    expect(JSON.stringify(sources)).not.toContain('webm')
+    for (const format of ['webm', 'mp4', 'm3u8', 'm4s']) {
+      expect(JSON.stringify(sources)).not.toContain(format)
+    }
   })
 
   it('returns nothing for an asset with no variants', () => {

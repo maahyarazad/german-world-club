@@ -4,7 +4,7 @@ import {
 } from '@gwc/contracts/media'
 import { MediaRejected, extensionAgrees, validateUpload } from './validate.ts'
 import { ingestImage, ingestVideo } from './application/upload.ts'
-import { getAsset, deleteAsset, getVariant } from './application/deliver.ts'
+import { getAsset, deleteAsset, getVariant, parseByteRange } from './application/deliver.ts'
 import { forbidden } from '../../authz/require-permission.ts'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { GwcApp } from '../../app.ts'
@@ -140,7 +140,7 @@ export function createMediaController(app: GwcApp, { storage, queue, maxBytes, m
       const { checksum, variant, ext } = request.params
       const { body, contentType } = await getVariant(app, { storage, checksum, variant, ext, signal: request.deadlineSignal })
 
-      return reply
+      reply
         // Safe precisely because the path is content-addressed: different
         // bytes produce a different checksum, so a URL's content can never
         // change (FR-062). Immutability here is a fact, not a promise.
@@ -150,7 +150,21 @@ export function createMediaController(app: GwcApp, { storage, queue, maxBytes, m
         // With an explicit Content-Type, this is what stops a polyglot file
         // being re-interpreted as something executable on the club's origin.
         .header('x-content-type-options', 'nosniff')
-        .send(body)
+        // Byte ranges (feature 051): iOS will not play a progressive MP4 without them, and hls.js
+        // reads one file by the playlist's byte ranges. @fastify/compress leaves a 206 alone.
+        .header('accept-ranges', 'bytes')
+
+      const range = parseByteRange(request.headers.range, body.length)
+      if (range.kind === 'unsatisfiable') {
+        return reply.code(416).header('content-range', `bytes */${body.length}`).send()
+      }
+      if (range.kind === 'partial') {
+        return reply
+          .code(206)
+          .header('content-range', `bytes ${range.start}-${range.end}/${body.length}`)
+          .send(body.subarray(range.start, range.end + 1))
+      }
+      return reply.send(body)
     },
   }
 }

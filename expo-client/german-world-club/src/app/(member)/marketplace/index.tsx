@@ -10,6 +10,7 @@ import { SEARCH_MIN_LENGTH } from '@gwc/contracts/search';
 import { ApiError } from '@/api/client';
 import { authApi, marketplaceApi, messagingApi } from '@/api/endpoints';
 import { HeaderMenu, type HeaderMenuItem } from '@/components/header-menu';
+import { OfferPicture } from '@/components/offer-picture';
 import { SearchField } from '@/components/search-field';
 import { ThemedText } from '@/components/themed-text';
 import { Card, Chip, Loading, styles as uiStyles } from '@/components/ui';
@@ -17,6 +18,7 @@ import { Spacing } from '@/constants/theme';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePaged } from '@/hooks/use-paged';
 import { useTranslations } from '@/i18n';
+import { leadMediaOf } from '@/lib/listing-media';
 import { CityBadge } from '@/components/city-badge';
 import { useOwnCity } from '@/hooks/use-own-city';
 import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
@@ -24,7 +26,8 @@ import { useThemedStyles, type AppTheme } from '@/hooks/use-themed-styles';
 /**
  * The marketplace tab (008 US6, delivered by feature 017): the same listings,
  * filters and order the web shows, because both faces call one API. Filters
- * are the contract's enums; which listings match is the server's answer.
+ * are the contract's enums; which listings match is the server's answer. Each card starts with the
+ * listing's lead photo or video, like an offer's (feature 051, US6); "My listings" shows none.
  */
 export default function Marketplace() {
   const themed = useThemedStyles(makeStyles);
@@ -123,6 +126,9 @@ export default function Marketplace() {
           ItemSeparatorComponent={() => <View style={styles.heightTwo} />}
           renderItem={({ item }) => (
             <Card onPress={() => router.push(`/marketplace/listing/${item.id}`)}>
+              {/* The listing's lead photo or video in the offers' 16:9 frame, the club's fallback when it has
+                  none; a video plays muted and looping with nothing to press (features 042 and 051). */}
+              <OfferPicture item={leadMediaOf(item)} recyclingKey={item.id} playVideo />
               <View style={[uiStyles.row, styles.justifySpacebetween]}>
                 <ThemedText type="smallBold" style={styles.flex1} numberOfLines={1}>{item.title}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">{t.marketplace.modes[item.mode]}</ThemedText>

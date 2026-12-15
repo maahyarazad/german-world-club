@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { MediaItem } from '@gwc/contracts/media'
+import { hlsPlaylistOf, imageVariantsOf, playableVideoOf, type MediaItem } from '@gwc/contracts/media'
 import { useTranslations } from '../../i18n/index'
+import { StreamedVideo } from '../../components/ui/StreamedVideo'
 
 /**
  * A post's photos and videos (feature 010, US1).
@@ -10,37 +11,41 @@ import { useTranslations } from '../../i18n/index'
  * width and height, so the feed does not shift as media decodes (§10.9).
  * Only derivatives are ever referenced: the server sends nothing else.
  *
- * A video shows its poster until the member presses play, and then plays
- * MUTED: nothing in a feed starts making sound on its own (FR-004).
+ * A video shows its poster until the member presses play, and then streams
+ * and plays MUTED, with controls: nothing in a feed starts making sound on its
+ * own (FR-004). How it streams is `StreamedVideo`'s decision (HLS through
+ * hls.js, or natively on Safari, or the progressive file), so a page of posts
+ * downloads nothing of it, nor hls.js, until a video is pressed (feature 051, US7).
  */
 
 export function srcSetOf(item: MediaItem) {
-  return item.variants
-    .filter((v) => v.format !== 'webm')
+  // `imageVariantsOf`, not a format test: a video also has an `mp4`, and the stream's files (feature 051).
+  return imageVariantsOf(item)
     .map((v) => `${v.url} ${v.width}w`)
     .join(', ')
 }
 
 export function smallestUrl(item: MediaItem, atLeast = 0) {
-  const images = item.variants.filter((v) => v.format !== 'webm')
+  const images = imageVariantsOf(item)
   return (images.find((v) => v.width >= atLeast) ?? images[images.length - 1])?.url ?? item.posterUrl ?? ''
 }
 
 function VideoItem({ item, className }: { item: MediaItem; className: string }) {
   const t = useTranslations()
   const [playing, setPlaying] = useState(false)
-  const source = item.variants.find((v) => v.variant === 'video')
-  if (playing && source) {
+  // The two rules for which file is played live in the contract, not here (FR-009).
+  const playlist = hlsPlaylistOf(item)?.url ?? null
+  const fallback = playableVideoOf(item)?.url ?? null
+  // A video with no playable file at all keeps showing its poster: pressing ▶ starts nothing, as before.
+  if (playing && (playlist || fallback)) {
     return (
-      <video
-        src={source.url}
-        poster={item.posterUrl ?? undefined}
+      <StreamedVideo
+        playlist={playlist}
+        fallback={fallback}
+        poster={item.posterUrl}
+        label={item.alt}
         width={item.width}
         height={item.height}
-        muted
-        autoPlay
-        controls
-        playsInline
         className={className}
       />
     )

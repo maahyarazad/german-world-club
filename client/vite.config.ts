@@ -45,6 +45,15 @@ export default defineConfig({
    * rather than carried forward.
    */
   build: {
+    /**
+     * No `<link rel="modulepreload">` for the one lazy chunk, hls.js (feature 051, US7). The server's CSP
+     * allows scripts by nonce alone, and Vite injects that link at run time with no nonce, so the browser
+     * refuses it and logs a policy violation every time a video is first streamed. Preloading buys nothing
+     * here anyway: the chunk has no CSS and no other chunk behind it, so there is nothing to fetch in
+     * parallel. The `import()` itself is unaffected: a module imported from a nonced script inherits its
+     * nonce (checked in Chrome against the same policy).
+     */
+    modulePreload: false,
     rollupOptions: {
       input: {
         index: resolve(__dirname, 'index.html'),

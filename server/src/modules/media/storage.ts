@@ -28,7 +28,9 @@ export const checksumOf = (buffer: Buffer | string): Buffer =>
 export const hexOf = (checksum: Buffer | string): string => Buffer.from(checksum).toString('hex')
 
 const EXTENSION = Object.freeze({
-  webp: 'webp', png: 'png', jpeg: 'jpg', webm: 'webm',
+  // `mp4`, `m3u8` and `m4s` are a video's own delivered formats (feature 051); without them `extensionFor`
+  // answers 'bin' and a stored MP4 would be keyed `video.bin`.
+  webp: 'webp', png: 'png', jpeg: 'jpg', webm: 'webm', mp4: 'mp4', m3u8: 'm3u8', m4s: 'm4s',
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif',
   'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov',
 } as Readonly<Record<string, string>>)

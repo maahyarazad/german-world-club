@@ -123,9 +123,11 @@ describe.skipIf(!hasDatabase)('media on a listing', () => {
       // the file shows. (FR-040 once said "so a browse page never autoplays"; it autoplays now, and
       // the poster is the reason it never waits on a transcode or a download to have something to show.)
       expect(item.posterUrl).toBeTruthy()
-      // The playable file is delivered: a client plays this variant, muted and looping.
-      const playable = item.variants.find((v: { variant: string }) => v.variant === 'video')
-      expect(playable).toMatchObject({ variant: 'video', format: 'webm' })
+      // The playable files are delivered: a client plays one of them, muted and looping. There is no
+      // single "video variant" any more (feature 051): the web's WebM, the app's MP4 and the stream's
+      // playlist and media file sit side by side, and each client names the one it wants.
+      const files = item.variants.filter((v: { variant: string }) => v.variant === 'video').map((v: { format: string }) => v.format).sort()
+      expect(files).toEqual(['m3u8', 'm4s', 'mp4', 'webm'])
       // And the poster is kept OUT of `variants`, so a client building a
       // `<source>` list cannot pick it up as a playable rendition by accident.
       expect(item.variants.map((v: { variant: string }) => v.variant)).not.toContain('poster')

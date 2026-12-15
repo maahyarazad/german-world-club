@@ -74,3 +74,44 @@ describe('the served landing shells', () => {
     expect(response.body).not.toMatch(/<style(?![^>]*\bnonce=)/)
   })
 })
+
+/**
+ * Feature 051, US7: hls.js attaches a `blob:` URL to the <video>, and `media-src` falls back to
+ * `default-src 'self'`, which refuses it. The widening is exactly one directive, so each of the
+ * policy's other refusals is asserted to still be there: a test that only looked for `blob:` would
+ * pass against a policy that had been opened up everywhere.
+ */
+describe('the policy lets a <video> play a blob, and nothing else is looser', () => {
+  let app: GwcApp
+  beforeAll(async () => { app = await buildApp(); await app.ready() })
+  afterAll(async () => { await app.close() })
+
+  const policyOf = async (url: string) => {
+    const response = await app.inject({ method: 'GET', url, headers: { accept: 'text/html' } })
+    expect(response.statusCode).toBe(200)
+    return String(response.headers['content-security-policy'])
+  }
+  const directive = (csp: string, name: string) =>
+    csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `))
+
+  it.each(['/', '/en', '/konsole/passwort'])('%s allows media from itself and from blob:', async (url) => {
+    expect(directive(await policyOf(url), 'media-src')).toBe("media-src 'self' blob:")
+  })
+
+  it('has not loosened anything else (counter-assertion)', async () => {
+    const csp = await policyOf('/konsole/passwort')
+    expect(directive(csp, 'default-src')).toBe("default-src 'self'")
+    expect(directive(csp, 'object-src')).toBe("object-src 'none'")
+    expect(directive(csp, 'frame-ancestors')).toBe("frame-ancestors 'none'")
+    // Scripts are still allowed by nonce alone: no 'self', no 'unsafe-inline', no 'unsafe-eval', no wildcard.
+    expect(directive(csp, 'script-src')).toMatch(/^script-src 'nonce-[^']+'$/)
+    expect(csp).not.toContain('unsafe-eval')
+    expect(csp).not.toContain('unsafe-inline')
+    expect(csp).not.toMatch(/(^|[\s;])\*(?=[\s;]|$)/)
+    // blob: is allowed for media only, never as a script, a connection or a frame source.
+    for (const name of ['script-src', 'connect-src', 'frame-src', 'worker-src', 'object-src']) {
+      expect(directive(csp, name) ?? '', name).not.toContain('blob:')
+    }
+  })
+})
+

@@ -133,11 +133,89 @@ CLAUDE.md                                               record the new rules
 
 ## Risks (named, not solved here)
 
-1. **iOS and WebM.** If AVPlayer cannot play the VP9 WebM derivative, the app and Safari show the still
-   (D4) exactly as they would have failed to play after a tap before. Whether to also emit an H.264 MP4
-   derivative is a separate media-pipeline decision; this feature neither needs nor blocks it.
+1. **iOS and WebM.** *(Resolved by D10–D14, 2026-12-15.)* AVPlayer cannot play the VP9 WebM, so before User Story 5 an iPhone
+   showed only stills (D4). An MP4 derivative is now made and preferred by the app.
 2. **Players in lists.** FlashList mounts only on-screen cells, so a list creates a handful of native
    players, each created and released as cells recycle. Not measurable here: T033 asks for a look on a
    real phone, and if scrolling stutters the fallback is to play only the first video card of a list.
 3. **Data use.** `preload="metadata"` and on-screen-only playback bound it on the web; the app downloads
    what it plays. A looping 4–5 MB clip on mobile data is the cost of the feature as requested.
+
+## Amendment 2026-12-15 — User Story 5: an MP4 for the app (same branch, same feature)
+
+**D10. Two files per video, not one replacement.** The WebM stays (web, smaller) and an MP4 (H.264 + AAC) is added as a second
+`video` variant, format `mp4`. `asset_variants` is keyed `(asset_id, variant, format)`, so it fits; the only schema change is
+widening the `format` CHECK (migration `052`). No new table, no new column.
+
+**D11. The choice is a parameter of the one rule.** `playableVideoOf(item, prefer)`; `DEFAULT_VIDEO_FORMATS = ['webm','mp4']`
+(web, unchanged) and `APP_VIDEO_FORMATS = ['mp4','webm']`. `imageVariantsOf(item)` replaces four `format !== 'webm'` filters that
+would otherwise treat an MP4 as a picture.
+
+**D12. The delivery route learns byte ranges.** iOS's AVPlayer will not play a progressive MP4 without `206` support; the route
+read the whole buffer and answered `200` only. Single range, ignore anything else (RFC 9110), content-addressed so `If-Range` is
+moot.
+
+**D13. Old videos get an MP4 by backfill, and never lose `ready`.** The worker derives only what is missing; for an already-`ready`
+asset a failure is logged and nothing changes. `npm run -w server media:backfill-mp4` is a dry run unless `--apply`; the owner picks
+the moment (a transcode is minutes of CPU inside the API process, `teamSize: 1`).
+
+**D14. `app.config.js` stays as feature 051 left it.** The working-tree change adding `supportsBackgroundPlayback` and
+`supportsPictureInPicture` to the `expo-video` plugin is unrelated to MP4 and contradicts FR-007/FR-008 (see tasks T046); it needs a
+new native build, adds an iOS background-audio mode and an Android foreground service, and is recommended to be reverted. Owner decides.
+
+**R-mp4 (licence).** H.264 is an encumbered codec and `libx264` is GPL. It runs only as a subprocess of `ffmpeg-static`, as VP9 does
+today. Same class of question as HEIC (feature 037, R12); the owner accepts it in T034 before the phase proceeds.
+
+**R-mp4 result (T034, 2026-12-15).** `ffmpeg-static` 5.3.0 (declared `GPL-3.0-or-later`) is ffmpeg 6.0 and lists `libx264` (H.264), the native `aac`
+encoder, `libvpx-vp9`, `libopus`, and the `mp4` and `hls` muxers, so no other encoder is needed and none is substituted. **Acceptance of H.264 encoding
+is the owner's and has not been given in words**: `/speckit-implement` was run after the question was put, which this record does not treat as the answer.
+The phase is implemented on that footing; **nothing may be merged or deployed until the owner says yes** (a no means: remove the MP4 and HLS passes, the
+worker keeps WebM only, and iOS stays on stills).
+
+**Files added to the list above**: `server/migrations/052_asset_variants_mp4.sql`, `server/src/scripts/backfill-video-mp4.ts`,
+`server/src/modules/media/{worker,derive-video,storage,controller}.ts`, `application/{deliver,format}.ts`,
+`modules/seo/build-page-meta.ts`, `server/tests/media/{range,video-async,picture-srcset}.test.ts`, `tests/helpers/media.ts`,
+`packages/contracts/src/media.ts`, the app's `looping-video.tsx`, `media-carousel.tsx`, `offer-picture.tsx`, web `MediaGrid.tsx`,
+`app.config.js` (revert only), `CLAUDE.md`.
+
+## Amendment 2026-12-15 (2) — User Stories 6 and 7
+
+**D15. The app's Marketplace card uses `OfferPicture`, unchanged.** It already has the recycling key, the club fallback, the per-asset
+failure memory and the opt-in `playVideo`; the card passes `leadMediaOf(item)`, `recyclingKey={item.id}` and `playVideo`, at the top of the
+`Card`, like an offer's. The cast of `Listing.media` (declared `ListingMedia[]`, sent as `MediaItem[]`) becomes one helper, `lib/listing-media.ts`,
+mirroring the web's `listing-media.ts`; fixing the shared `Listing` type is a separate contract change (server, web helper and admin screens read it).
+`mine.tsx` and the forms are untouched. No server change: the browse payload already carries `media` (`marketplace/controller.ts:109`).
+
+**D16. HLS is one rendition in one file.** `-c copy` remux of the MP4 into a VOD playlist plus a single fragmented-MP4 file addressed by
+`#EXT-X-BYTERANGE`; stored as `video/m3u8` and `video/m4s`. One row per stored file keeps the delivery model and the content-addressing; per-segment rows
+would be dozens per video. No adaptive-bitrate ladder (clips are at most 25 MB). Costs about one more copy of the video in stored bytes (charged to the member).
+
+**D17. HLS is optional; the MP4 is not.** A failed HLS step logs and leaves the asset `ready`; every client has a progressive fallback, and the backfill
+retries it. The MP4 stays all-or-nothing for a new upload (D13), because the app has nothing to fall back to on iOS.
+
+**D18. Web only, and Threads looks the same.** `StreamedVideo` (the one `hls.js` importer, dynamic): native HLS first, hls.js with its worker off second, the progressive
+file last, one instance per element, destroyed with it. `MediaGrid` keeps poster, ▶, muted and controls. The app is not changed: it plays the MP4.
+
+**D19. The CSP gets `media-src 'self' blob:`.** The server serves the console under helmet's `default-src 'self'`; hls.js attaches a `blob:` MediaSource URL, which that blocks.
+`enableWorker: false` avoids needing `worker-src` too. Nothing else is loosened.
+
+**Files added to the list above**: `expo-client/…/src/{lib/listing-media.ts (NEW), app/(member)/marketplace/index.tsx, components/listing-detail.tsx}`;
+`client/src/components/ui/StreamedVideo.tsx` (NEW), `client/src/member/threads/MediaGrid.tsx`, `client/package.json` and the lockfile (`hls.js`);
+`server/src/plugins/02-security-headers.ts`, `server/migrations/053_asset_variants_hls.sql` (or folded into 052), `server/src/modules/media/{derive-video,worker}.ts`,
+`storage.ts`, `application/format.ts`, `modules/seo/build-page-meta.ts`, `server/src/scripts/backfill-video-derivatives.ts` (renamed from T043's),
+`packages/contracts/src/media.ts`; tests under `client/tests/{components,member,assets}` and `server/tests/{media,threads,console}`; `CLAUDE.md`.
+
+**Risk 4 (new): the HLS output of ffmpeg is unproven here.** T055 exists to prove the `single_file` fMP4 playlist before anything is built on it.
+**Risk 5 (new): stored-bytes growth.** A video now stores webm + mp4 + m4s + playlist + poster (+ the original): roughly 2.5× the old derivative bytes. Members' quota (`MEDIA_ACCOUNT_QUOTA_BYTES`) is charged for all of it.
+
+**R-hls (T055, 2026-12-15) — proven with the bundled ffmpeg 6.0 on a 10 s clip with audio.** The MP4 pass is T040's flags; the remux is:
+
+    ffmpeg -y -i out.mp4 -c copy -f hls -hls_segment_type fmp4 -hls_flags single_file -hls_playlist_type vod \
+           -hls_time 4 -hls_fmp4_init_filename video.m4s video.m3u8
+
+It writes exactly two files, `video.m3u8` (330 bytes) and **`video.m4s`**: ffmpeg names the single media file after `-hls_fmp4_init_filename`, so the
+playlist already says `video.m4s` and no rename or string replacement is needed (T058 still guards it). Playlist: `#EXT-X-VERSION:7`, `#EXT-X-PLAYLIST-TYPE:VOD`,
+`#EXT-X-MAP:URI="video.m4s",BYTERANGE="1372@0"`, then `#EXTINF` / `#EXT-X-BYTERANGE:length@offset` / `video.m4s` per segment (4 s, 4 s, 2 s: cut on the keyframes the MP4 pass
+forces every 2 s), then `#EXT-X-ENDLIST`; the ranges are contiguous and end at the file's length (215,615 bytes, against 217,709 for the MP4). The init range starts with `ftyp`;
+**a media range starts with a `sidx` box, then `moof`** (not `moof` first: T060 asserts that). `ffmpeg -i video.m3u8 -f null -` decodes it end to end. No ladder, one rendition.
+

@@ -173,7 +173,9 @@ export function shareImageFromVariants(variants: readonly VariantRow[], alt: str
 }
 
 /** The extension a format is served under, mirroring modules/media/storage.js. */
-const EXTENSION: Readonly<Record<string, string>> = Object.freeze({ webp: 'webp', png: 'png', jpeg: 'jpg', webm: 'webm' })
+const EXTENSION: Readonly<Record<string, string>> = Object.freeze({
+  webp: 'webp', png: 'png', jpeg: 'jpg', webm: 'webm', mp4: 'mp4', m3u8: 'm3u8', m4s: 'm4s',
+})
 
 /**
  * Group an asset's variants into one `<source>` per format, widest last.

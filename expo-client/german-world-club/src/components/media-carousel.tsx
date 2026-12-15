@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { FlashList } from '@shopify/flash-list';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import type { MediaItem } from '@gwc/contracts/media';
+import { imageVariantsOf, type MediaItem } from '@gwc/contracts/media';
 
 import { LoopingVideo } from '@/components/looping-video';
 import { Spacing } from '@/constants/theme';
@@ -25,7 +25,8 @@ export { mediaUrl };
 
 /** The smallest image variant at least `width` pixels wide, else the largest. */
 export function imageUrl(item: MediaItem, width: number) {
-  const images = item.variants.filter((v) => v.format !== 'webm');
+  // By the variant's name, not its format: a video also has an `mp4` (feature 051).
+  const images = imageVariantsOf(item);
   const pick = images.find((v) => v.width >= width) ?? images[images.length - 1];
   return mediaUrl(pick?.url ?? item.posterUrl ?? '');
 }

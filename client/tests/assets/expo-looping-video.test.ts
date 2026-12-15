@@ -102,4 +102,26 @@ describe('the app’s one looping video', () => {
     expect(editor).toMatch(/<OfferPicture\b/) // counter: it does draw the picture, it just does not play it
     expect(editor).not.toContain('playVideo')
   })
+
+  // Feature 051, US5: the app is given the MP4 and asks for it by name, in one place.
+  it('asks for the MP4 first, as a progressive source, and without a second cache', () => {
+    const source = read('components', 'looping-video.tsx')
+    expect(source).toMatch(/playableVideoOf\(item, APP_VIDEO_FORMATS\)/)
+    expect(source).toContain("contentType: 'progressive'")
+    // The property being set, not the word: the file's comment says why it is left out.
+    expect(source).not.toMatch(/useCaching\s*:/)
+    expect(/useCaching\s*:/.test('{ uri, useCaching: true }')).toBe(true) // counter: the pattern can match
+    // Counter: the app is the only caller that names the app's order. The web would otherwise lose its WebM.
+    const callers = FILES.filter((f) => /APP_VIDEO_FORMATS/.test(f.source)).map((f) => f.file)
+    expect(callers).toEqual([join('components', 'looping-video.tsx')])
+  })
+
+  it('never tells an image from a video by the word "webm" (it also has an mp4 now)', () => {
+    const offenders = FILES.filter((f) => /format\s*[!=]==?\s*'webm'/.test(f.source)).map((f) => f.file)
+    expect(offenders).toEqual([])
+    for (const file of ['media-carousel.tsx', 'offer-picture.tsx']) {
+      expect(read('components', file), file).toContain('imageVariantsOf(item)')
+    }
+  })
 })
+

@@ -2,6 +2,9 @@ import { hexOf, extensionFor } from '../storage.ts'
 
 export const MIME_FOR_FORMAT: Readonly<Record<string, string>> = Object.freeze({
   webp: 'image/webp', png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', webm: 'video/webm',
+  // A fragmented MP4 is an MP4: `nosniff` is sent, so the type must be one a browser and Safari's native
+  // HLS will accept for the media file the playlist names.
+  mp4: 'video/mp4', m4s: 'video/mp4', m3u8: 'application/vnd.apple.mpegurl',
 })
 
 /**

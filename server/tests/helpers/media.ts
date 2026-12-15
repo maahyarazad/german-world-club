@@ -274,16 +274,29 @@ export async function photographWithGps() {
  * genuinely accepts. Two seconds at 320x240 keeps the transcode to a second or
  * so while still exercising the whole path.
  */
-export async function shortVideo({ seconds = 2, width = 320, height = 240 } = {}) {
+export async function shortVideo(
+  { seconds = 2, width = 320, height = 240, audio = false, codec = 'h264' }: {
+    seconds?: number; width?: number; height?: number
+    /** Add a sine-tone audio track (AAC in MP4, Opus in WebM). Off by default so every older test keeps its exact fixture. */
+    audio?: boolean
+    /** `vp9` writes a WebM: H.264 refuses an odd width, so a 321x241 source can only come from another codec. */
+    codec?: 'h264' | 'vp9'
+  } = {},
+) {
   const dir = await mkdtemp(path.join(tmpdir(), 'gwc-fixture-video-'))
-  const output = path.join(dir, 'fixture.mp4')
+  const output = path.join(dir, codec === 'vp9' ? 'fixture.webm' : 'fixture.mp4')
   try {
     await new Promise<void>((resolve, reject) => {
       const child = spawn(
         ffmpegPath as unknown as string,
         [
           '-y', '-f', 'lavfi', '-i', `testsrc=size=${width}x${height}:rate=10`,
-          '-t', String(seconds), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output,
+          ...(audio ? ['-f', 'lavfi', '-i', `sine=frequency=440:duration=${seconds}`] : []),
+          '-t', String(seconds),
+          ...(codec === 'vp9' ? ['-c:v', 'libvpx-vp9'] : ['-c:v', 'libx264']),
+          '-pix_fmt', 'yuv420p',
+          ...(audio ? ['-c:a', codec === 'vp9' ? 'libopus' : 'aac'] : []),
+          output,
         ],
         { stdio: 'ignore' },
       )

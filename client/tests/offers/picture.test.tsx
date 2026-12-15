@@ -149,6 +149,33 @@ describe('OfferPicture with playVideo', () => {
     expect(play).toHaveBeenCalled()
   })
 
+  // A video made since the app got its own file has an MP4 and an HLS rendition next to the WebM. The
+  // browser plays the WebM and every still ignores the rest: none of those files is a picture.
+  const everyFile = (): MediaItem['variants'] => [
+    { variant: 'thumb', format: 'webp', width: 160, height: 90, url: '/media/vvv/thumb.webp' },
+    { variant: 'small', format: 'webp', width: 480, height: 270, url: '/media/vvv/small.webp' },
+    { variant: 'video', format: 'webm', width: 1280, height: 720, url: '/media/vvv/video.webm' },
+    { variant: 'video', format: 'mp4', width: 1280, height: 720, url: '/media/vvv/video.mp4' },
+    { variant: 'video', format: 'm3u8', width: 1280, height: 720, url: '/media/vvv/video.m3u8' },
+    { variant: 'video', format: 'm4s', width: 1280, height: 720, url: '/media/vvv/video.m4s' },
+  ]
+
+  it('plays the WebM when the video also has an MP4 and a stream (counter: the app would pick the MP4)', () => {
+    const { container } = renderPicture(<OfferPicture item={clip({ variants: everyFile() })} playVideo />)
+    expect(container.querySelector('video')!.getAttribute('src')).toBe('/media/vvv/video.webm')
+  })
+
+  it('never takes a video file for a picture: the still is an image variant, whatever else the item has', () => {
+    const { container } = renderPicture(<OfferPicture item={clip({ variants: everyFile() })} maxWidth={400} />)
+    // Not playing, so the still: the smallest IMAGE at least 400 wide is not there, so the largest image.
+    expect(container.querySelector('video')).toBeNull()
+    expect(screen.getByRole('img').getAttribute('src')).toBe('/media/vvv/small.webp')
+    // Counter: with only video files and no poster, there is no picture to take from them (the club's fallback).
+    const only = everyFile().filter((v) => v.variant === 'video')
+    renderPicture(<OfferPicture item={clip({ variants: only, posterUrl: null })} />)
+    expect(screen.getAllByRole('img').at(-1)!.getAttribute('src')).toContain('offer-fallback')
+  })
+
   it('keeps a video as its still unless asked to play it (counter: the default has not changed)', () => {
     const { container } = renderPicture(<OfferPicture item={clip()} />)
     expect(container.querySelector('video')).toBeNull()

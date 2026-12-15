@@ -110,3 +110,50 @@ export async function getVariant(app: GwcApp, { storage, checksum, variant, ext,
   const body = await storage.get(rows[0].storage_key)
   return { body, contentType: MIME_FOR_FORMAT[rows[0].format] ?? 'application/octet-stream' }
 }
+
+/** What a request's `Range` header asks of a body that is `total` bytes long. */
+export type ByteRange =
+  | { kind: 'whole' }
+  | { kind: 'partial'; start: number; end: number }
+  | { kind: 'unsatisfiable' }
+
+const SIMPLE_RANGE = /^bytes=(\d*)-(\d*)$/
+
+/** A run of digits as a number, saturating rather than losing precision on an absurd one. */
+const digits = (text: string) => (text.length > 15 ? Number.MAX_SAFE_INTEGER : Number(text))
+
+/**
+ * Read a `Range` header (RFC 9110 section 14).
+ *
+ * Why this exists: iOS's AVPlayer will not play a progressive MP4 from a server that cannot answer
+ * `Range` with `206`, hls.js asks for the playlist's `#EXT-X-BYTERANGE` slices of one file, and
+ * Android's player seeks and loops with ranges (feature 051). The route used to send the whole body
+ * with `200` and no `accept-ranges`.
+ *
+ * One range only. A header the server cannot or does not need to honour (another unit, several
+ * ranges, a malformed value, `last < first`) is IGNORED, not refused: the RFC lets a server answer
+ * `200` with the whole body, and that is what a client that sent something odd can always use. The one
+ * refusal is a range that starts past the end (or asks for the last 0 bytes), which is `416`.
+ * `If-Range` is not looked at on purpose: the URL is content-addressed, so the bytes behind it can
+ * never change between the two requests it exists to protect.
+ */
+export function parseByteRange(header: string | undefined, total: number): ByteRange {
+  if (!header) return { kind: 'whole' }
+  const match = SIMPLE_RANGE.exec(header.trim())
+  if (!match) return { kind: 'whole' }
+  const [, first, last] = match as unknown as [string, string, string]
+  if (first === '' && last === '') return { kind: 'whole' }
+
+  if (first === '') {
+    // `bytes=-n`: the last n bytes.
+    const suffix = digits(last)
+    if (suffix === 0 || total === 0) return { kind: 'unsatisfiable' }
+    return { kind: 'partial', start: Math.max(0, total - suffix), end: total - 1 }
+  }
+
+  const start = digits(first)
+  if (last !== '' && digits(last) < start) return { kind: 'whole' }
+  if (start >= total) return { kind: 'unsatisfiable' }
+  const end = last === '' ? total - 1 : Math.min(digits(last), total - 1)
+  return { kind: 'partial', start, end }
+}

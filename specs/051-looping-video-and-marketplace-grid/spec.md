@@ -99,6 +99,93 @@ poster-until-tapped logic.
    **Then** its video pauses; **When** it is visible again, **Then** it plays.
 3. **Given** a video the platform cannot play, **Then** the still picture is shown instead.
 
+### User Story 5 — The app plays an MP4 on iOS and Android (Priority: P1) — *added 2026-12-15*
+
+**Input**: "in `modules/media/worker.ts` we need to process mp4 type for expo-client (iOS and Android). `.mp4` (H.264 + AAC):
+works everywhere, hardware-accelerated on both platforms. Use this for bundled assets and remote files alike. I've also
+added changes to `app.config.js`; check them against the Expo video docs. Add this task to the same branch and ticket."
+
+Today every uploaded video is transcoded to VP9 WebM only. Android can play that; iOS cannot, so on an iPhone every video
+in User Story 4 falls back to its still picture. After this story each video also exists as an MP4 (H.264 video, AAC audio,
+`yuv420p`, metadata at the front of the file), the app plays that file, and the web keeps playing the WebM.
+
+**Independent Test**: upload a short clip; when it is `ready` its `variants` hold both a `video/webm` and a `video/mp4`;
+the MP4 is served with `Content-Type: video/mp4` and answers `Range` requests with `206`; on an iPhone and on an Android phone
+the app plays it looping; a video uploaded before this story gains its MP4 from a backfill and keeps working meanwhile.
+
+**Acceptance Scenarios**:
+
+1. **Given** a new video upload, **When** its job finishes, **Then** the asset is `ready` with a `video/webm`, a `video/mp4` and
+   the poster, and the member's stored-bytes counter equals the sum of every file kept.
+2. **Given** a video that has no audio track or an odd pixel width, **Then** the MP4 is still made (even dimensions, never larger
+   than the source).
+3. **Given** the MP4 step fails for a new upload, **Then** the asset ends `failed` with a reason (never stuck `processing`);
+   **given** it fails for an asset that was already `ready`, **Then** the asset stays `ready` exactly as it was.
+4. **Given** a request for `video.mp4` with a `Range` header, **Then** the server answers `206` with the slice (iOS refuses to
+   play a progressive MP4 otherwise); a malformed or multi-range header is ignored and the whole file is sent.
+5. **Given** an item with both files, **Then** the web plays the WebM and the app plays the MP4; an item with only one plays that one.
+6. **Given** the app's picture components, **Then** no MP4 or WebM is ever handed to an image control as a picture.
+
+**Requirements**:
+
+- **FR-012**: The video job MUST produce an H.264 (`high` profile, `yuv420p`) + AAC-LC MP4 with its `moov` atom first, no metadata,
+  never wider than the source, and store it as the `video` variant in format `mp4` beside the WebM.
+- **FR-013**: The transcode passes MUST share one deadline that stays under the queue's job expiry (600 s).
+- **FR-014**: `playableVideoOf` MUST take the preferred formats as a parameter; the app prefers `mp4`, the web `webm`.
+  "Is this variant an image?" MUST be decided by `imageVariantsOf`, never by a format name.
+- **FR-015**: `GET /media/:checksum/:variant.:ext` MUST honour a single `Range` (`206` / `416`) and send `Accept-Ranges: bytes`.
+- **FR-016**: Videos that were `ready` before this story MUST be able to gain an MP4 without being re-derived or re-charged for
+  their WebM, and without ever leaving `ready`.
+- **FR-017**: The `expo-video` plugin in `app.config.js` MUST NOT enable picture-in-picture or background playback (FR-007, FR-008);
+  playing an MP4 needs no plugin option.
+
+### User Story 6 — The app's Marketplace list shows each listing's photo or video (Priority: P1) — *added 2026-12-15*
+
+**Input**: "In the Expo client add the thumbnail video or media (it could be photo or video) for the marketplace listing where
+user post their listing in this FlashList" (the list in `app/(member)/marketplace/index.tsx`).
+
+Each card in the app's Marketplace list starts with the listing's lead media in the club's 16:9 frame, the way an offer's card does
+and the way the web's Marketplace card already does.
+
+**Independent Test**: a listing with a photo, one with a video and one with neither: the first card shows the photo, the second plays
+the video muted and looping with nothing to press, the third shows the club's fallback picture; the whole card still opens the listing.
+
+**Acceptance Scenarios**:
+
+1. **Given** a listing whose first media is a photo, **Then** its card starts with that photo in the 16:9 frame.
+2. **Given** a listing whose first media is a video, **Then** its card plays it muted and looping (US4's rules: no controls, paused
+   off-screen, still under reduced motion, the still when the platform cannot play it).
+3. **Given** a listing with no media, **Then** its card starts with the club's fallback picture.
+4. **Given** a recycled list cell, **Then** it never shows the previous listing's picture.
+5. **Given** "My listings" and the compose and edit forms, **Then** they are unchanged.
+
+- **FR-018**: The Marketplace list card in the app MUST draw `OfferPicture` with the listing's lead media, `recyclingKey` and `playVideo`;
+  the read of a listing's media off the wire MUST be one helper (`lib/listing-media.ts`), not a cast at each use.
+
+### User Story 7 — Threads videos stream with hls.js on the web (Priority: P2) — *added 2026-12-15*
+
+**Input**: "in the web application use https://github.com/video-dev/hls.js/ to stream the videos in the Thread section".
+
+Depends on User Story 5 (the MP4 it is made from, byte ranges, the worker's missing-outputs logic).
+
+**Independent Test**: a freshly uploaded clip has an HLS playlist and one fragmented-MP4 media file among its variants; the Threads
+video plays after ▶ with `video.m3u8` and ranged `video.m4s` requests in the network tab; an older video plays its progressive file.
+
+**Acceptance Scenarios**:
+
+1. **Given** a video with an HLS rendition, **When** the member presses ▶ in Threads, **Then** it streams (hls.js; natively on Safari and iOS)
+   and plays muted with controls; before the press nothing is downloaded.
+2. **Given** a browser with neither native HLS nor Media Source, or an hls.js failure it cannot recover from, **Then** the progressive
+   file plays, as today.
+3. **Given** a video made before this story, **Then** it plays its progressive file until the backfill gives it HLS.
+4. **Given** the HLS step fails for a new upload, **Then** the asset is still `ready` with its other files.
+5. **Given** a member leaves the page, **Then** the hls.js instance is destroyed.
+
+- **FR-019**: The video job MUST be able to produce an HLS rendition (a VOD playlist and one fragmented-MP4 file addressed by byte
+  ranges) by remuxing the MP4, store them as `video/m3u8` and `video/m4s`, and never let their failure change an asset's state.
+- **FR-020**: Only `StreamedVideo` imports `hls.js`, dynamically; the server's CSP MUST allow `blob:` media sources and nothing else more.
+- **FR-021**: `playableVideoOf` and `imageVariantsOf` MUST never return an `m3u8` or `m4s` variant; `hlsPlaylistOf` is the one rule for the stream.
+
 ### Edge Cases
 
 - **Reduced motion.** With the operating system's reduced-motion preference on, no video moves: the
@@ -139,7 +226,7 @@ poster-until-tapped logic.
   screen is not focused and when the app is backgrounded, and MUST NOT keep the screen awake.
 - **FR-009**: Which file of a `MediaItem` is the playable video MUST be decided in one place,
   `@gwc/contracts/media`, and used by both clients (Constitution I).
-- **FR-010**: No server behaviour changes. The `video` variant and `posterUrl` are already in the list
+- **FR-010**: No server behaviour changes *for User Stories 1–4* (User Story 5, below, is the one server change). The `video` variant and `posterUrl` are already in the list
   and detail payloads of offers and listings; a server test MUST pin that, so this feature cannot
   silently rest on an assumption.
 - **FR-011**: Interface strings that only labelled the removed play button MUST be removed from every
@@ -153,17 +240,17 @@ No new entity. `MediaItem` (`@gwc/contracts/media`): `kind`, `variants[]` (`vari
 ## Out of Scope (deliberately)
 
 - **Threads on the web** (`client/src/member/threads/MediaGrid.tsx`) keeps its poster + ▶ + controls:
-  it was not named for the web. Moving it is a small follow-up (it can reuse `LoopingVideo`).
+  it was not named for the web. (**Amended 2026-12-15: User Story 7 changes how its bytes arrive (HLS through hls.js), not what the member sees; it still does not loop by itself.**)
 - **Editors' thumbnails** (the merchant's offer editor, store gallery editor, compose forms, "My
   listings"): they are management lists of stills with delete buttons, not content to be watched.
-- **Marketplace rows in the app** show no picture today and keep showing none.
-- Any server, database or transcoding change; unmuting; captions; a user setting for autoplay.
+- ~~**Marketplace rows in the app** show no picture today and keep showing none.~~ (**amended 2026-12-15: the browse list in the app shows each listing's lead photo or video, User Story 6**; "My listings" in the app keeps no picture.)
+- ~~Any server, database or transcoding change~~ (**amended 2026-12-15: User Story 5 adds an MP4 derivative**); unmuting; captions; a user setting for autoplay.
 
 ## Assumptions
 
 - The delivered `video` derivative is VP9 in WebM (`derive-video.ts`). Browsers and platforms that
-  cannot decode it take the still-picture path (FR-004); making iOS play WebM is a pre-existing question
-  the old tap-to-play path already had, not part of this feature.
+  cannot decode it take the still-picture path (FR-004). ~~Making iOS play it is not part of this feature~~
+  (**amended 2026-12-15: it is, as User Story 5**, which adds an H.264 + AAC MP4 next to the WebM).
 - Tailwind 4 (`line-clamp-*` is built in) and `expo-video` 57.0.4 (already installed and configured, so
   no native rebuild is needed).
 - `FR-040` of the marketplace feature ("a browse page never autoplays") and `FR-004` of Threads

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { ACCEPTED_MEDIA_TYPES, isAcceptedMediaType, playableVideoOf, sniffImageType } from './media.ts'
+import {
+  ACCEPTED_MEDIA_TYPES, APP_VIDEO_FORMATS, deliveryParamSchema, hlsPlaylistOf, imageVariantsOf, isAcceptedMediaType, playableVideoOf,
+  sniffImageType,
+} from './media.ts'
 import type { MediaItem } from './media.ts'
 
 /**
@@ -90,5 +93,71 @@ describe('playableVideoOf', () => {
   it('gives nothing for a video that has only a still: neither the poster nor an image variant is a source', () => {
     expect(playableVideoOf(item({ variants: [] }))).toBeNull()
     expect(playableVideoOf(item({ variants: [variant('thumb', 'webp', '/media/abc/thumb.webp')] }))).toBeNull()
+  })
+})
+
+/**
+ * Feature 051, US5: a video has two progressive files (WebM for the web, MP4 for the app). The choice
+ * is a parameter of the one rule, and "is this a picture" is decided by the variant's name.
+ */
+describe('video formats', () => {
+  const variant = (name: MediaItem['variants'][number]['variant'], format: MediaItem['variants'][number]['format'], url: string) =>
+    ({ variant: name, format, width: 1280, height: 720, url })
+  const item = (variants: MediaItem['variants'], over: Partial<MediaItem> = {}): MediaItem => ({
+    assetId: '00000000-0000-4000-8000-000000000001', kind: 'video', alt: 'Clip', width: 1280, height: 720,
+    durationMs: 4000, variants, posterUrl: '/media/abc/poster.webp', ...over,
+  })
+  const webm = variant('video', 'webm', '/media/abc/video.webm')
+  const mp4 = variant('video', 'mp4', '/media/abc/video.mp4')
+  const m3u8 = variant('video', 'm3u8', '/media/abc/video.m3u8')
+  const m4s = variant('video', 'm4s', '/media/abc/video.m4s')
+  const thumb = variant('thumb', 'webp', '/media/abc/thumb.webp')
+
+  it('gives the web the WebM and the app the MP4 when a video has both', () => {
+    const both = item([thumb, webm, mp4])
+    expect(playableVideoOf(both)).toEqual(webm)
+    expect(playableVideoOf(both, APP_VIDEO_FORMATS)).toEqual(mp4)
+  })
+
+  it('gives whichever one exists when only one does, in either order (counter: never null for a playable video)', () => {
+    expect(playableVideoOf(item([webm]))).toEqual(webm)
+    expect(playableVideoOf(item([webm]), APP_VIDEO_FORMATS)).toEqual(webm)
+    expect(playableVideoOf(item([mp4]))).toEqual(mp4)
+    expect(playableVideoOf(item([mp4]), APP_VIDEO_FORMATS)).toEqual(mp4)
+  })
+
+  it('never answers with an image variant, the poster, or an HLS file', () => {
+    expect(playableVideoOf(item([thumb]))).toBeNull()
+    expect(playableVideoOf(item([thumb]), APP_VIDEO_FORMATS)).toBeNull()
+    // The stream files are not something to put in `src`, even when they are all the item has.
+    expect(playableVideoOf(item([m3u8, m4s]))).toBeNull()
+    expect(playableVideoOf(item([m3u8, m4s]), APP_VIDEO_FORMATS)).toBeNull()
+    expect(playableVideoOf(item([webm, mp4, m3u8, m4s]))).toEqual(webm)
+    expect(playableVideoOf(item([webm, mp4, m3u8, m4s]), APP_VIDEO_FORMATS)).toEqual(mp4)
+  })
+
+  it('imageVariantsOf keeps pictures and drops every file of the video, whatever its format', () => {
+    const small = variant('small', 'webp', '/media/abc/small.webp')
+    expect(imageVariantsOf(item([thumb, small, webm, mp4, m3u8, m4s]))).toEqual([thumb, small])
+    // Counter: it keeps what is a picture even for an item that is not a video, and is not an always-empty filter.
+    expect(imageVariantsOf(item([thumb], { kind: 'image', posterUrl: null }))).toEqual([thumb])
+    expect(imageVariantsOf(item([webm, mp4]))).toEqual([])
+  })
+
+  it('hlsPlaylistOf is the playlist of a video and nothing else', () => {
+    expect(hlsPlaylistOf(item([thumb, webm, mp4, m3u8, m4s]))).toEqual(m3u8)
+    expect(hlsPlaylistOf(item([webm, mp4]))).toBeNull() // a video made before it had a stream
+    expect(hlsPlaylistOf(item([m4s]))).toBeNull() // the media file alone is not a stream
+    expect(hlsPlaylistOf(item([m3u8], { kind: 'image' }))).toBeNull()
+  })
+
+  it('names the new files in a delivery url, and still refuses what it never delivers', () => {
+    const base = { checksum: 'a'.repeat(64), variant: 'video' as const }
+    for (const ext of ['webm', 'mp4', 'm3u8', 'm4s']) {
+      expect(deliveryParamSchema.safeParse({ ...base, ext }).success, ext).toBe(true)
+    }
+    for (const ext of ['mov', 'ts', 'm4v', 'bin']) {
+      expect(deliveryParamSchema.safeParse({ ...base, ext }).success, ext).toBe(false)
+    }
   })
 })

@@ -11,7 +11,7 @@ import { z } from 'zod'
 export const ASSET_KINDS = Object.freeze(['image', 'video'])
 export const ASSET_STATES = Object.freeze(['processing', 'ready', 'failed'])
 export const VARIANTS = Object.freeze(['thumb', 'small', 'medium', 'large', 'poster', 'video'])
-export const FORMATS = Object.freeze(['webp', 'png', 'jpeg', 'webm'])
+export const FORMATS = Object.freeze(['webp', 'png', 'jpeg', 'webm', 'mp4', 'm3u8', 'm4s'])
 
 /**
  * What the upload pipeline accepts, by the type its BYTES have — one definition
@@ -176,19 +176,66 @@ export const mediaItemSchema = z.object({
 
 export type MediaItem = z.infer<typeof mediaItemSchema>
 
+type DeliveredVariant = MediaItem['variants'][number]
+type VideoFormat = DeliveredVariant['format']
+
 /**
- * The file a client plays for a video: its `video` variant, or `null` when there is nothing to play
- * (an image, or a video the server has not delivered a derivative of).
+ * The delivered video files a client may play progressively, in the order it prefers them.
+ *
+ * A video is delivered as a VP9 WebM and as an H.264 + AAC MP4 (feature 051, US5). The web keeps the
+ * WebM first (smaller; every current desktop browser decodes it) and takes the MP4 only when there is
+ * no WebM. The app prefers the MP4: iOS's AVPlayer cannot decode VP9 in WebM, and H.264/AAC is
+ * hardware-decoded on both platforms. The HLS files (`m3u8`, `m4s`) are in neither list on purpose: a
+ * playlist is not a file to put in `src`, and `hlsPlaylistOf` is the rule for a stream.
+ */
+export const DEFAULT_VIDEO_FORMATS = Object.freeze(['webm', 'mp4'] as const)
+export const APP_VIDEO_FORMATS = Object.freeze(['mp4', 'webm'] as const)
+
+/**
+ * The file a client plays for a video: its `video` variant in the first of `prefer` that exists, or
+ * `null` when there is nothing to play (an image, or a video the server has not delivered a derivative
+ * of, or one that has only formats `prefer` does not name).
  *
  * The one rule for "which file is the video" (feature 051). The web gallery, the app and any later
  * surface import this instead of each writing `variants.find(...)`: a rule held in two places is a
- * defect (Constitution I). It deliberately never answers with `posterUrl` or an image variant. The
- * poster is a still, kept out of `variants` so it cannot be mistaken for a playable file, and a client
- * that finds `null` here draws that still instead.
+ * defect (Constitution I), which is why the choice between WebM and MP4 is a parameter of it and not
+ * a second `find`. It deliberately never answers with `posterUrl` or an image variant. The poster is a
+ * still, kept out of `variants` so it cannot be mistaken for a playable file, and a client that finds
+ * `null` here draws that still instead.
  */
-export function playableVideoOf(item: Pick<MediaItem, 'kind' | 'variants'>): MediaItem['variants'][number] | null {
+export function playableVideoOf(
+  item: Pick<MediaItem, 'kind' | 'variants'>,
+  prefer: readonly VideoFormat[] = DEFAULT_VIDEO_FORMATS,
+): DeliveredVariant | null {
   if (item.kind !== 'video') return null
-  return item.variants.find((v) => v.variant === 'video') ?? null
+  for (const format of prefer) {
+    const found = item.variants.find((v) => v.variant === 'video' && v.format === format)
+    if (found) return found
+  }
+  return null
+}
+
+/**
+ * The HLS playlist of a video, or `null` (an image, or a video made before it had one).
+ *
+ * The one rule for "is there a stream" (feature 051, US7). The playlist names its media file by a
+ * relative name, so a client hands hls.js (or Safari) this url and nothing else: the `m4s` entry of
+ * `variants` is never something to play on its own.
+ */
+export function hlsPlaylistOf(item: Pick<MediaItem, 'kind' | 'variants'>): DeliveredVariant | null {
+  if (item.kind !== 'video') return null
+  return item.variants.find((v) => v.variant === 'video' && v.format === 'm3u8') ?? null
+}
+
+/**
+ * The picture variants of an item: everything that is not the video's own files.
+ *
+ * "Is this variant a picture?" is decided by the variant's NAME, never by its format. Clients used to
+ * write `format !== 'webm'` for it, which stopped being true the moment a video also had an `mp4` (and
+ * later an `m3u8`): that filter would have handed the MP4 to an `<img>` or an `expo-image` as a picture.
+ */
+export function imageVariantsOf(item: Pick<MediaItem, 'variants'>): MediaItem['variants'] {
+  return item.variants.filter((v) => v.variant !== 'video')
 }
 
 /** 201 for an image (every variant present), 202 for a queued video. */
@@ -208,7 +255,7 @@ export const assetIdParamSchema = z.object({ id: z.string().uuid() })
 export const deliveryParamSchema = z.object({
   checksum: z.string().regex(/^[0-9a-f]{64}$/, 'a content-addressed sha256 hex digest'),
   variant: z.enum(VARIANTS),
-  ext: z.enum(['webp', 'png', 'jpg', 'jpeg', 'webm']),
+  ext: z.enum(['webp', 'png', 'jpg', 'jpeg', 'webm', 'mp4', 'm3u8', 'm4s']),
 })
 
 /**

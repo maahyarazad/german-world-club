@@ -24,7 +24,9 @@
     "seed:perf": "node --env-file-if-exists=.env src/scripts/seed-perf.ts",
     "bench:feed": "node --env-file-if-exists=.env src/scripts/bench-feed.ts",
     "bench:search": "node --env-file-if-exists=.env src/scripts/bench-search.ts",
-    "bench:push": "node --env-file-if-exists=.env src/scripts/bench-push.ts"
+    "bench:push": "node --env-file-if-exists=.env src/scripts/bench-push.ts",
+    "media:backfill-derivatives": "node --env-file-if-exists=.env src/scripts/backfill-video-derivatives.ts",
+    "media:backfill-mp4": "node --env-file-if-exists=.env src/scripts/backfill-video-derivatives.ts --only mp4"
   },
   "dependencies": {
     "@faker-js/faker": "10.6.0",

@@ -888,12 +888,17 @@ registration step-3 contact change.
 **Videos play by themselves, silently and in a loop (feature 051,
 `specs/051-looping-video-and-marketplace-grid/`).** A video is no longer a still with a ▶
 that swaps in a `<video controls>`: it plays on its own, muted, looping, with no controls,
-no time, no fullscreen and no picture-in-picture. Seven things that look optional and are not:
+no time, no fullscreen and no picture-in-picture. Nine things that look optional and are not:
 
-- **`playableVideoOf` in `@gwc/contracts/media` is the one rule for which file of a
-  `MediaItem` is played** (its `video` variant, else `null`). It never answers with
-  `posterUrl` or an image variant: the poster stays out of `variants` so it cannot be
-  mistaken for a rendition. Do not write `variants.find(...)` in a client.
+- **`playableVideoOf(item, prefer)` in `@gwc/contracts/media` is the one rule for which file of a
+  `MediaItem` is played** (a `video` variant in the first of `prefer`'s formats that exists, else
+  `null`). The web takes the default order (WebM, then MP4) and the app passes `APP_VIDEO_FORMATS`
+  (MP4 first). It never answers with `posterUrl`, an image variant or the stream's files: the poster
+  stays out of `variants` so it cannot be mistaken for a rendition. Do not write
+  `variants.find(...)` in a client, and never tell a picture from a video by its `format`:
+  **`imageVariantsOf` is the one "not a video" rule**, because a video has an `mp4`, an `m3u8` and
+  an `m4s` as well as a `webm`, and a `format !== 'webm'` filter turns them into pictures
+  (`expo-looping-video.test.ts` fails the build for one).
 - **Each platform has one place that draws an ambient video.** Web `LoopingVideo`
   (`components/ui`) and the app's `LoopingVideo` (`components/looping-video.tsx`). `VideoView`
   appears only in the app's, and `client/tests/assets/expo-looping-video.test.ts` fails the
@@ -915,16 +920,48 @@ no time, no fullscreen and no picture-in-picture. Seven things that look optiona
   fullscreen on hands every control back. The wrapper takes no touches (`pointerEvents="none"`),
   so a tap reaches the card and a swipe reaches the gallery. It pauses off-slide, off-screen
   (`useScreenFocused`) and under reduced motion (`useReduceMotion`, shared with the spinner).
-- **The delivered file is VP9 WebM with its audio kept, so clients mute it, and a platform
-  that cannot decode it shows the still.** That is the design and not a bug: iOS may show only
-  stills until the media pipeline also makes an H.264 MP4, which is a separate decision.
-  Web Threads (`MediaGrid`) is still tap-to-play on purpose: it was not asked for.
+- **A video is delivered as two progressive files, a VP9 WebM and an H.264 + AAC MP4, each with
+  its audio kept, so clients mute it.** The web plays the WebM and the app the MP4, because both
+  phones decode H.264 in hardware and iOS cannot be assumed to decode VP9; a platform that cannot
+  decode what it was given shows the still, which is the design and not a bug. The MP4 is
+  all-or-nothing for a new upload (`processVideoJob` fails the asset without it: the app has nothing
+  to fall back to), and its width is rounded down to an even number, which H.264 requires. H.264 is
+  patent-encumbered and `libx264` is GPL, so it is a decision for the owner like HEIC's, recorded in
+  `plan.md` ("R-mp4 result") before anything is merged or deployed. It roughly triples a video's
+  derivative bytes, and every one is charged to the member's stored-bytes counter in the same
+  transaction that records it.
+- **The delivery route answers byte ranges** (`206`, `416`, `Accept-Ranges: bytes`;
+  `parseByteRange` in `deliver.ts` reads one `bytes=` range and anything else is the whole file
+  with `200`): iOS will not play a file from a server that does not, and the stream addresses its
+  one media file by range. **An asset that was `ready` before the MP4 existed gets its files from
+  `npm run -w server media:backfill-derivatives`** (dry run unless `--apply`; `--limit`,
+  `--only mp4|hls|all`; `media:backfill-mp4` is the same script with `--only mp4`). It runs the job
+  in its own process, because nothing starts pg-boss at boot, so a queued job would have no worker.
+  **A backfill never demotes**: an asset that is `ready` stays `ready` whatever fails (a corrupt
+  original, a refused quota), and `processVideoJob` is exact when two workers run one asset: it
+  locks the row and writes and charges only the files that are missing.
+- **Threads streams, still on a press.** `MediaGrid` is poster, ▶, then muted with controls, but the
+  bytes arrive through `StreamedVideo` (web `components/ui`), the only file that imports `hls.js`
+  (a type-only import and one dynamic `import()`, so its own chunk and a console that does not grow):
+  native HLS first (Safari and iOS, where hls.js is not even downloaded), hls.js with its worker off
+  second, the progressive file last, one instance per element and destroyed with it. A fatal network
+  error is retried once and a media error recovered once, then it plays the progressive file; a failure
+  is logged, never shown. HLS is **one rendition in one fragmented-MP4 file addressed by byte
+  ranges** (`video/m3u8` and `video/m4s`, remuxed from the MP4 with `-c copy`, so no second encode)
+  and it is **optional**: a failed remux or a refused quota rolls back HLS alone (a savepoint) and
+  leaves the asset `ready` without it. `playableVideoOf` never returns it (`hlsPlaylistOf` does). The
+  page's CSP needs `media-src 'self' blob:` for the Media Source URL, and the build sets
+  `modulePreload: false` because scripts are allowed by nonce alone and Vite's injected preload link
+  has none. Whether a browser lets the hls.js chunk load under that policy was checked in Chrome
+  only; where one does not, the video plays its progressive file.
 - **The Marketplace list is the offers' grid.** `OFFER_GRID` (`client/src/offers/frame.ts`)
   is the one definition of its columns and both lists use it. A listing card is a `Card`, not
   one big link like an offer's: it holds "Send request", a button and a modal, and a button
   inside an anchor is invalid. So the title is a link and the picture is a second link to the
   same page, `tabIndex={-1}` and `aria-hidden`, which leaves one link per listing for a
-  keyboard or a screen reader.
+  keyboard or a screen reader. The app's list draws the same lead picture on each card
+  (`OfferPicture` with `playVideo`, over `leadMediaOf(listing)`); `lib/listing-media.ts` is the one
+  place that narrows the shared `ListingMedia` type to the `MediaItem[]` the server really sends.
 
 **Resetting a password in the app, by a code texted to the number on record (feature 043,
 `specs/043-expo-password-reset/`).** `POST /auth/password-reset/code` asks and `…/code/confirm`
