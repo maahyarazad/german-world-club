@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from '../i18n/index'
 import LanguageSwitch from '../components/ui/LanguageSwitch'
 import AuthWave from './AuthWave'
-
+import '../styles/auth-backdrop.css'
 
 /**
  * The frame both unauthenticated screens share.
@@ -26,9 +26,9 @@ export type AuthCardProps = {
 export function AuthCard({ title, subtitle, children, footer }: AuthCardProps) {
   const t = useTranslations()
   return (
-    <main className="relative gwc-auth-backdrop flex min-h-svh items-center justify-center bg-ground px-4 py-10 font-sans">
-      <AuthWave />
-      <div className="relative w-full max-w-sm rounded-card border border-hairline bg-surface p-6">
+    <main className="gwc-auth-backdrop flex min-h-svh items-center justify-center bg-ground px-4 py-10 font-sans">
+      {/* <AuthWave /> */}
+      <div className="w-full max-w-sm rounded-card border border-hairline bg-surface p-6">
         <a href="/" className="inline-block">
           {/* Explicit dimensions, and a derivative rather than the original
               (FR-013, Principle VI). */}
