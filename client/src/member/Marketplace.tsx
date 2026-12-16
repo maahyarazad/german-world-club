@@ -883,7 +883,7 @@ export function Marketplace() {
                 {/* Not one big link like an offer's card: this card holds "Send request", a button and a
                     modal, and a button inside an anchor is invalid (it would navigate on press). So the
                     title and the picture are the links, and the request sits outside both. */}
-                <Card className="flex h-full flex-col gap-3">
+                <Card lift className="flex h-full flex-col gap-3">
                   {/* A second link to the page the title goes to, out of the tab order and the accessibility
                       tree, so a keyboard or screen-reader user meets one link per listing, not two.
                       The picture is in the offers' 16:9 frame at the card's full width; a listing with no photo

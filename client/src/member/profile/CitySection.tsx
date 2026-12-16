@@ -108,7 +108,7 @@ export function CitySection() {
 
   if (own.failed && !newer) {
     return (
-      <Card title={copy.section.title}>
+      <Card lift title={copy.section.title}>
         <FormMessage
           tone="danger"
           actions={<Button variant="secondary" onClick={own.refresh}>{copy.gate.retry}</Button>}
@@ -121,7 +121,7 @@ export function CitySection() {
   // Never a "no city" state for a Member whose answer is simply on its way.
   if (!facts) {
     return (
-      <Card title={copy.section.title}>
+      <Card lift title={copy.section.title}>
         <PageLoader size="md" className="min-h-0 py-6" />
       </Card>
     )
@@ -136,7 +136,7 @@ export function CitySection() {
     : null
 
   return (
-    <Card title={copy.section.title}>
+    <Card lift title={copy.section.title}>
       <div className="flex flex-col gap-4">
         {current && <p className="text-[15px] font-semibold text-text">{label(current)}</p>}
 

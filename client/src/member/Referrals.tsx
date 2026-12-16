@@ -66,7 +66,7 @@ export function Referrals({ basePath }: { basePath: string }) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <PageHeader title={t.referrals.title} />
-        <Card>
+        <Card lift>
           <p className="text-[14px] text-text-muted">{t.referrals.loadFailed}</p>
           <Button variant="secondary" className="mt-3" onClick={() => void load()}>{t.referrals.retry}</Button>
         </Card>
@@ -80,7 +80,7 @@ export function Referrals({ basePath }: { basePath: string }) {
 
       {summary && (
         <>
-          <Card title={t.referrals.yourLink}>
+          <Card lift title={t.referrals.yourLink}>
             <div className="flex flex-col gap-4">
               <CopyRow label={t.referrals.yourLink} value={summary.link.url} buttonLabel={t.referrals.copyLink} />
               <CopyRow
@@ -188,7 +188,7 @@ export function ReferralList({ url }: { url: string }) {
   const { locale } = useLocale()
   const list = usePagedList<Referral>(url)
   return (
-    <Card title={t.referrals.yourReferrals}>
+    <Card lift title={t.referrals.yourReferrals}>
       {!list.loaded && !list.failed && <PageLoader size="md" className="min-h-0 py-6" />}
       {list.loaded && !list.failed && list.items.length === 0 && (
         <p className="text-[14px] text-text-muted">{t.referrals.emptyReferrals}</p>
@@ -231,7 +231,7 @@ export function XpHistory({ url, action, refreshKey = 0 }: {
   }, [refreshKey, reload])
 
   return (
-    <Card title={t.referrals.xpHistory}>
+    <Card lift title={t.referrals.xpHistory}>
       {!list.loaded && !list.failed && <PageLoader size="md" className="min-h-0 py-6" />}
       {list.loaded && !list.failed && list.items.length === 0 && (
         <p className="text-[14px] text-text-muted">{t.referrals.emptyXp}</p>

@@ -6,6 +6,7 @@ import { fill, formatDateTime } from '../../lib/format'
 import { useLocale, useTranslations } from '../../i18n/index'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
+import { LIFT } from '../../components/ui/lift'
 import PageHeader from '../../components/ui/PageHeader'
 import StatusPill from '../../components/ui/StatusPill'
 import PageLoader from '../../components/ui/PageLoader'
@@ -54,7 +55,7 @@ export function Inbox() {
             <li key={c.id}>
               <Link
                 to={`/konsole/mitglied/nachrichten/${c.id}`}
-                className="block rounded-card border border-hairline bg-surface p-4 hover:bg-ground"
+                className={`block rounded-card border border-hairline bg-surface p-4 hover:bg-ground ${LIFT}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className={`text-[15px] text-text ${c.unreadCount > 0 ? 'font-semibold' : ''}`}>

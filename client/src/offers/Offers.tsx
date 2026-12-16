@@ -140,7 +140,7 @@ export function Offers({ kind }: { kind: OffersKind }) {
           {items.map((offer) => (
             <li key={offer.id}>
               <Link to={offer.id} className="block h-full">
-                <Card className="flex h-full flex-col gap-3 hover:border-navy">
+                <Card lift className="flex h-full flex-col gap-3 hover:border-navy">
                   {/* 16:9, and the club's fallback when the offer has no usable media (feature 042).
                       A video leads the card playing, muted and looping, only while on screen (feature 051);
                       the whole card is the link, and a control-less video has nothing of its own to press. */}

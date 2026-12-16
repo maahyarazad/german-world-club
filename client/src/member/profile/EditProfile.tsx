@@ -99,7 +99,7 @@ export function EditProfile() {
       <PageHeader title={t.memberProfile.editTitle} actions={<Link to="/konsole/mitglied/profil" className="text-[13px] text-navy">← {t.memberThreads.back}</Link>} />
       {message && <FormMessage ref={messageRef} tone={message.tone}>{message.text}</FormMessage>}
 
-      <Card title={t.memberProfile.avatar}>
+      <Card lift title={t.memberProfile.avatar}>
         <div className="flex items-center gap-4">
           <Avatar author={profile} size={72} alt={fill(t.memberProfile.avatarAlt, { name: profile.displayName ?? '' })} />
           <Button variant="secondary" disabled={busy} onClick={() => avatarInput.current?.click()}>{t.memberProfile.avatarChange}</Button>
@@ -129,7 +129,7 @@ export function EditProfile() {
         </div>
       </Card>
 
-      <Card title={t.memberProfile.handle}>
+      <Card lift title={t.memberProfile.handle}>
         <p className="text-[14px] text-text">{profile.handle ? `@${profile.handle}` : t.memberProfile.noHandle}</p>
         {profile.handleChangeableAt && (
           <p className="text-[12px] text-text-muted">{fill(t.memberProfile.handleNextChange, { date: formatDate(profile.handleChangeableAt, locale) })}</p>
@@ -139,7 +139,7 @@ export function EditProfile() {
         </Button>
       </Card>
 
-      <Card title={t.memberProfile.title}>
+      <Card lift title={t.memberProfile.title}>
         <p className="text-[12px] text-text-muted">{t.memberProfile.displayNameHint}</p>
         <label className="flex flex-col gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
           {t.memberProfile.bio}
@@ -152,7 +152,7 @@ export function EditProfile() {
         </Button>
       </Card>
 
-      <Card title={t.memberProfile.links}>
+      <Card lift title={t.memberProfile.links}>
         {links.map((link, i) => (
           <div key={i} className="grid gap-2 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
             <Field label={t.memberProfile.linkUrl} value={link.url} type="url"

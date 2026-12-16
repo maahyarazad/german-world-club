@@ -75,6 +75,25 @@
   /* --- Radius ----------------------------------------------------------- */
   --radius-card: 0.5rem;
   --radius-pill: 999px;
+
+  /* --- Lift --------------------------------------------------------------
+     The console is flat: a Card is a hairline, not a shadow (see Card.tsx).
+     These two are the one deliberate exception, for the surfaces a member
+     scans and opens (grid records, message rows, the profile and Refer & earn
+     cards): a light shadow at rest and a stronger one on hover.
+
+     Both are tinted with --color-navy instead of black, so they are drawn from
+     the palette, and neither names a colour of its own (check-tokens). The
+     numbers are the whole design: offset, blur, then how much navy. Tune them
+     here; `components/ui/lift.ts` only says where they apply, and
+     tests/lift.test.tsx keeps "hover is stronger than rest" true.
+  ---------------------------------------------------------------------- */
+  --shadow-lift:
+    0 1px 2px color-mix(in srgb, var(--color-navy) 8%, transparent),
+    0 2px 8px color-mix(in srgb, var(--color-navy) 6%, transparent);
+  --shadow-lift-hover:
+    0 4px 10px color-mix(in srgb, var(--color-navy) 12%, transparent),
+    0 12px 28px color-mix(in srgb, var(--color-navy) 20%, transparent);
 }
 
 /* ---------------------------------------------------------------------------

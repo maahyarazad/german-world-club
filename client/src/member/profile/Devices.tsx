@@ -5,6 +5,7 @@ import { formatDateTime } from '../../lib/format'
 import { useCapabilities } from '../../lib/capabilities'
 import Button from '../../components/ui/Button'
 import Callout from '../../components/ui/Callout'
+import { LIFT } from '../../components/ui/lift'
 import { useLocale, useTranslations } from '../../i18n/index'
 import PageLoader from '../../components/ui/PageLoader'
 
@@ -67,7 +68,7 @@ export function ActiveSessions() {
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col gap-3">
         {devices.map((device) => (
-          <li key={device.id} className="flex items-center justify-between gap-4 rounded-card border border-hairline bg-surface p-4">
+          <li key={device.id} className={`flex items-center justify-between gap-4 rounded-card border border-hairline bg-surface p-4 ${LIFT}`}>
             <div className="min-w-0">
               <p className="truncate text-[15px] font-semibold text-text">
                 {device.label}
