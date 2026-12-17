@@ -56,6 +56,8 @@ public sealed class ProblemExceptionHandler(ServerFaultRecorder faults, ILogger<
     {
         ValidationException invalid => (Validation(invalid), null),
         BadHttpRequestException bad => (ForStatus(bad.StatusCode), null),
+        // A dependency that is down, timed out or has its breaker open: a deliberate 503 with its own type, never the generic INTERNAL (so it is not recorded as a fault).
+        Resilience.DependencyUnavailableException => (new ProblemResponse(Problems.ServiceUnavailable), null),
         // A body that is not the JSON it said it was, when no framework wrapper turned it into a BadHttpRequestException.
         System.Text.Json.JsonException => (ForStatus(StatusCodes.Status400BadRequest), null),
         _ => (new ProblemResponse(Problems.Internal), null),

@@ -1,6 +1,9 @@
+using Gwc.Server.Platform.Budgets;
+using Gwc.Server.Platform.Config;
 using Gwc.Server.Platform.Errors;
 using Gwc.Server.Platform.Http;
 using Gwc.Server.Platform.Logging;
+using Gwc.Server.Platform.RateLimiting;
 
 namespace Gwc.Server.Platform;
 
@@ -26,22 +29,26 @@ public static class Pipeline
         Use("RequestLogging", static a => a.UseGwcRequestLogging());                         // 3: Serilog, one line per request, redaction central (T057)
         Use("ExceptionHandler", static a => a.UseGwcErrors());                               // 4: IExceptionHandler -> problem+json (a server_faults row for an INTERNAL), then bodiless 4xx/5xx -> problem+json
         Use("SecurityHeaders", static a => a.UseMiddleware<SecurityHeadersMiddleware>());    // 5: helmet's set, the CSP nonce, and X-Robots-Tag / Cache-Control by posture (T062)
-        // 6  Compression           wraps the body of everything below, redirects included
-        // 7  ETag
-        // 8  LoadShedding          503 first, /health/* exempt: Node's under-pressure is registered before CORS, CSRF and the redirects
-        // 9  Cors                  the preflight answers here (204), and the CORS headers go on every response
-        // 10 Csrf                  unsafe method + access/refresh cookie + no Bearer: 403, route-agnostic, before legacy-redirects
+        Use("Compression", static a => a.UseResponseCompression());                          // 6: wraps the body of everything below, redirects included
+        Use("ETag", static a => a.UseMiddleware<EtagMiddleware>());                          // 7: a body-derived tag and a 304, inside compression so the tag is of the uncompressed bytes
+        Use("LoadShedding", static a => a.UseMiddleware<LoadSheddingMiddleware>());          // 8: 503 first, /health/* exempt: Node's under-pressure is registered before CORS, CSRF and the redirects
+        Use("Cors", static a =>                                                              // 9: the preflight answers here (204), and the CORS headers go on every response
+        {
+            a.UseMiddleware<CorsMiddleware>();
+            if (!a.Services.GetRequiredService<GwcOptions>().IsProduction) a.UseMiddleware<DevelopmentMediaHeader>();
+        });
+        Use("Csrf", static a => a.UseMiddleware<CsrfFilter>());                              // 10: unsafe method + access/refresh cookie + no Bearer: 403, route-agnostic, before legacy-redirects
         Use("CanonicalOrigin", static a => a.UseMiddleware<CanonicalOriginMiddleware>());   // 11: 301 before routing, GET/HEAD and public posture only: a variant never reaches a handler (T063)
         Use("LegacyRedirects", static a => a.UseMiddleware<LegacyRedirectsMiddleware>());    // 12: ANY method and ANY path (gated ones too), 301 or 410, after CSRF (T064)
-        // 13 HeadAsGet             Fastify answers HEAD for every GET; a MapGet answers 405 (spike S1)
+        Use("HeadAsGet", static a => a.UseMiddleware<HeadAsGet>());                          // 13: Fastify answers HEAD for every GET; a MapGet answers 405 (spike S1)
 
         // 14 Routing. Explicit on purpose: without this call WebApplication inserts routing at the very START of the pipeline, and
         //    every "before routing" middleware above would run after it and could rewrite nothing.
         Use("Routing", static a => a.UseRouting());
 
-        // 15 CaseExactRoutes       404 when the path differs from the matched pattern's literals by case
-        // 16 RequestTimeouts       after routing, so the policy of the route class applies
-        // 17 RateLimiter           after routing, before authentication, so an unauthenticated flood is cheap to refuse
+        Use("CaseExactRoutes", static a => a.UseMiddleware<CaseExactRoutes>());              // 15: 404 when the path differs from the matched pattern's literals by case, or has a trailing slash
+        Use("RequestTimeouts", static a => a.UseMiddleware<RequestTimeoutSetup>());          // 16: after routing, so the deadline of the route class applies
+        Use("RateLimiter", static a => a.UseMiddleware<IpStageLimiter>());                   // 17: after routing, before authentication, so an unauthenticated flood is cheap to refuse
         // 18 Authentication        EdDSA token -> session -> principal
         // 19 Authorization         posture, gates, permissions
 

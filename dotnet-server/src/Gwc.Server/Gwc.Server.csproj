@@ -31,4 +31,10 @@
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Redis (rate-limit windows, the session denylist) and resilience pipelines (T066, T072). -->
+    <PackageReference Include="StackExchange.Redis" />
+    <PackageReference Include="Polly.Core" />
+  </ItemGroup>
+
 </Project>

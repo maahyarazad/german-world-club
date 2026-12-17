@@ -1,4 +1,9 @@
+using Gwc.Server.Features.Auth.Csrf;
 using Gwc.Server.Platform.Audit;
+using Gwc.Server.Platform.Budgets;
+using Gwc.Server.Platform.Health;
+using Gwc.Server.Platform.RateLimiting;
+using Gwc.Server.Platform.Resilience;
 using Gwc.Server.Platform.Config;
 using Gwc.Server.Platform.Caching;
 using Gwc.Server.Platform.Cqrs;
@@ -55,20 +60,38 @@ public static class ServerHost
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<UlidFactory>();
         builder.Services.AddGwcJson();
+        builder.Services.ConfigureHttpJsonOptions(static json =>
+            json.SerializerOptions.TypeInfoResolver = System.Text.Json.Serialization.Metadata.JsonTypeInfoResolver.Combine(json.SerializerOptions.TypeInfoResolver, FeatureJsonContext.Default));
         builder.Services.AddCqrs();
         builder.Services.AddGwcErrors();
         builder.Services.AddGwcForwardedHeaders(options);
         builder.Services.AddGwcCaching();
         builder.Services.AddSingleton<LegacyRedirectTable>();
         builder.Services.AddAudit();
-        // PROVISIONAL: the tightest handler deadline decides the database's statement_timeout. T071 replaces this number with the one derived
-        // from the route classes (public-page, 3000 ms today) and tests that the two agree.
-        builder.Services.AddPersistence(options, tightestDeadlineMs: 3000);
+        // The tightest handler deadline decides the database's statement_timeout, as in Node (db/pool.ts): derived from the route classes, never a second number.
+        builder.Services.AddPersistence(options, tightestDeadlineMs: RouteClasses.TightestDeadlineMs);
+        builder.Services.AddDependencyPipelines();
+        builder.Services.AddRedisStore();
+        builder.Services.AddRateLimiting(options);
+        builder.Services.AddGwcCompression();
+        builder.Services.AddSingleton<DrainState>();
+        builder.Services.AddSingleton<IPressureSource, RuntimePressure>();
+        builder.Services.AddSingleton(PressureLimits.Default);
+        builder.WebHost.ConfigureKestrel(kestrel => RequestTimeoutSetup.ConfigureKestrel(kestrel, options));
+        // Loopback only unless told otherwise: the proxy in front is the public face, and an unconfigured server must not listen on every interface.
+        if (string.IsNullOrEmpty(builder.Configuration["urls"]) && string.IsNullOrEmpty(builder.Configuration["ASPNETCORE_URLS"]))
+            builder.WebHost.UseUrls($"http://127.0.0.1:{options.Port}");
 
         var app = builder.Build();
         app.AnnounceLifetime(options);
-        Pipeline.Build(app);
-        // The feature endpoints are mapped here, one call per domain, from T078 on.
+        // Readiness fails the moment shutdown begins, before the drain, so the load balancer stops sending work to a process that is stopping (FR-046).
+        app.Lifetime.ApplicationStopping.Register(app.Services.GetRequiredService<DrainState>().Begin);
+        var applied = Pipeline.Build(app);
+        if (PipelineOrder.Problems(applied) is { Count: > 0 } misordered) throw new BootRefusedException("PipelineOrder", misordered);
+
+        // The platform's own endpoints, then the feature endpoints, one call per domain.
+        app.MapHealth();
+        app.MapGroup("/auth").MapCsrf();
         mapTestEndpoints?.Invoke(app);
         BootGates.Run(app);
         return app;

@@ -26,4 +26,7 @@ namespace Gwc.Server.Platform.Http.Json;
 [JsonSerializable(typeof(CityUnknownProblem))]
 [JsonSerializable(typeof(UnsupportedMediaProblem))]
 [JsonSerializable(typeof(MarketplaceDetailsProblem))]
+// Health
+[JsonSerializable(typeof(Gwc.Server.Platform.Health.LivenessResponse))]
+[JsonSerializable(typeof(Gwc.Server.Platform.Health.ReadinessResponse))]
 public partial class GwcJsonContext : JsonSerializerContext;

@@ -152,6 +152,9 @@ public static class DeclareExtensions
             endpoint.Metadata.Add(new RouteClassMetadata(routeClass));
             endpoint.Metadata.Add(named);
         });
+        // A bucket keyed by account, phone, challenge or session can only be counted once authentication and binding have run, so declaring one
+        // is also what attaches stage 2. A route cannot name such a bucket and forget the filter that enforces it.
+        if (buckets.Any(static b => b.Dimension != BucketDimension.Ip)) builder.AddEndpointFilter(new AccountStageFilter());
         return builder;
     }
 

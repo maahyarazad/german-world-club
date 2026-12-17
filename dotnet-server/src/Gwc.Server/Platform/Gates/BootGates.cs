@@ -18,13 +18,17 @@ public sealed class BootRefusedException(string gate, IReadOnlyList<string> prob
 /// </summary>
 public static class BootGates
 {
-    /// <summary>Runs every gate in order. The gates are added by the tasks that own them, in this order:
-    /// <c>PostureGate</c> (T076), <c>BudgetGate</c> (T071), <c>DependencyGate</c> (T0xx, resilience).</summary>
+    /// <summary>
+    /// Runs every gate in order: <see cref="PostureGate"/> (an endpoint without a posture, the <c>validateAuthConfig</c> rules, JSON types registered), then
+    /// <see cref="Budgets.BudgetGate"/> (the sum of a class's outbound calls is under its deadline, which is under the request timeout; health exempt), then
+    /// <see cref="Resilience.DependencyGate"/> (every outbound dependency has a declared outage behaviour). Each throws <see cref="BootRefusedException"/>
+    /// naming what is wrong, never a value.
+    /// </summary>
     public static void Run(WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        // PostureGate.Verify(app);      T076: an endpoint without a posture, the validateAuthConfig rules, module and flag names, JSON types registered
-        // BudgetGate.Verify();          T071: sum of a class's outbound calls < its deadline < RequestTimeoutMs, health exempt
-        // DependencyGate.Verify(app);   resilience: every outbound dependency has a declared fallback
+        PostureGate.Verify(app);
+        Budgets.BudgetGate.Verify(app.Services.GetRequiredService<Config.GwcOptions>().RequestTimeoutMs);
+        Resilience.DependencyGate.Verify(app.Services.GetRequiredService<Resilience.DeclaredDependencies>().Policies);
     }
 }
