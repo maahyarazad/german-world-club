@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://german-world-club.com/specs/052/route-manifest.schema.json",
+  "title": "GWC route manifest",
+  "description": "Generated from the Node (Fastify) server's route table by dotnet-server/parity/export. The oracle the .NET endpoint metadata is compared to. Never edited by hand; regenerate and commit.",
+  "type": "object",
+  "required": [
+    "generatedFrom",
+    "nodeCommit",
+    "routes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "generatedFrom": {
+      "const": "node-fastify"
+    },
+    "nodeCommit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Route"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "Route": {
+      "type": "object",
+      "required": [
+        "method",
+        "path",
+        "access",
+        "budget",
+        "buckets",
+        "owner"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "GET",
+            "HEAD",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "Fastify pattern, e.g. /threads/:id. The comparer normalises :id to {id}.",
+          "pattern": "^/"
+        },
+        "access": {
+          "$ref": "#/$defs/Access"
+        },
+        "budget": {
+          "description": "Route class, a key of ROUTE_BUDGETS in server/src/config/budgets.ts.",
+          "enum": [
+            "public-page",
+            "sitemap",
+            "auth",
+            "otp-send",
+            "email-send",
+            "member-read",
+            "member-write",
+            "media-upload",
+            "checkout",
+            "marketplace",
+            "messaging",
+            "threads",
+            "admin-read",
+            "admin-write",
+            "admin-report",
+            "rag",
+            "health"
+          ]
+        },
+        "buckets": {
+          "description": "Names of rate-limit buckets applied, in the order they are evaluated (middleware stage first).",
+          "type": "array",
+          "items": {
+            "enum": [
+              "public-read",
+              "sign-in-ip",
+              "sign-in-account",
+              "otp-send",
+              "otp-verify",
+              "register",
+              "email-code-send",
+              "password-reset",
+              "password-reset-sms",
+              "password-reset-ip",
+              "refresh",
+              "member-api",
+              "admin-api",
+              "write-heavy",
+              "upload",
+              "messages",
+              "rag-ask"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "produces": {
+          "description": "Declared non-JSON content type (config.produces), e.g. application/xml.",
+          "type": "string"
+        },
+        "crawl": {
+          "type": "object",
+          "required": [
+            "indexed",
+            "public"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "indexed": {
+              "type": "boolean"
+            },
+            "public": {
+              "type": "boolean"
+            }
+          }
+        },
+        "owner": {
+          "description": "Which server the reverse proxy sends this route to. Managed in dotnet-server/cutover/route-ownership.json, copied here by the exporter.",
+          "enum": [
+            "node",
+            "dotnet"
+          ]
+        }
+      }
+    },
+    "Access": {
+      "type": "object",
+      "required": [
+        "audience"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "audience": {
+          "enum": [
+            "public",
+            "member",
+            "staff",
+            "merchant",
+            "partner"
+          ]
+        },
+        "module": {
+          "type": "string"
+        },
+        "flag": {
+          "type": "string"
+        },
+        "anyStaff": {
+          "const": true
+        },
+        "onboarding": {
+          "const": true
+        },
+        "profiling": {
+          "const": true
+        },
+        "city": {
+          "const": true
+        },
+        "requires": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "audience"
+            ],
+            "properties": {
+              "audience": {
+                "const": "staff"
+              }
+            }
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "anyStaff"
+                ],
+                "properties": {
+                  "anyStaff": {
+                    "const": true
+                  },
+                  "module": false,
+                  "flag": false
+                }
+              },
+              {
+                "required": [
+                  "module",
+                  "flag"
+                ],
+                "properties": {
+                  "module": {
+                    "type": "string"
+                  },
+                  "flag": {
+                    "type": "string"
+                  },
+                  "anyStaff": false
+                }
+              }
+            ]
+          },
+          "else": {
+            "properties": {
+              "module": false,
+              "flag": false,
+              "anyStaff": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "audience"
+            ],
+            "properties": {
+              "audience": {
+                "const": "member"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "onboarding": false,
+              "profiling": false,
+              "city": false,
+              "requires": false
+            }
+          }
+        }
+      ]
+    }
+  }
+}

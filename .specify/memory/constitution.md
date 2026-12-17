@@ -1,4 +1,45 @@
 <!--
+SYNC IMPACT REPORT (5.0.0)
+==========================
+Version change: 4.0.0 -> 5.0.0
+Bump rationale: MAJOR. A MUST is removed: Principle I's "request and response types, error
+types, and permission constants MUST live in one shared package that every client imports"
+no longer applies, which the versioning policy classes as MAJOR without qualification.
+Adopted for feature 052 (specs/052-dotnet-server, a C# rewrite of the server) before the code
+that relies on it, as Governance requires. Requested by the repository owner on 2026-12-17.
+
+Modified clause (one):
+  - Principle I, shared-package clause. A C# project cannot import the TypeScript package
+    @gwc/contracts, so "one package" cannot hold for a server in another language. The clause
+    now asks for one strongly typed definition per implementation language. The TypeScript
+    clients and the Node server keep importing @gwc/contracts unchanged; the .NET server
+    defines its own C# types, and its problem catalogue is a hand-written static class.
+    Replacement: partial, in three parts.
+      1. The problem catalogue, permission constants and cookie constants of any server not
+         written in TypeScript are compared entry by entry with @gwc/contracts by an automated
+         test that fails the build (feature 052: ProblemCatalogueTests and its siblings).
+      2. While two servers coexist, a black-box suite over HTTP proves the second server's
+         responses equal to the first's; the recorded golden responses stay the oracle after
+         the first server is retired.
+      3. Strongly typed DTOs in the server's own language are the response schema, so no
+         runtime schema library is required.
+    What is lost: after the Node server is retired, nothing compiles a TypeScript client
+    against the C# server's types, so a rename on the server is caught by the goldens and the
+    clients' own tests, not by `tsc`. That is a weaker guarantee than the one 2.0.0 kept, and
+    it is recorded as one.
+
+Unchanged: the rest of Principle I (every business rule computed on the server and never
+reimplemented in a client; capability data decides display only; authorization outcome never
+differs per client) and its rationale's first sentence; Principles II-VI in full; the
+Technology baseline; Workflow and Governance. Workflow's "each of I-VI MUST have an automated
+check" is met for Principle I by the three parts above.
+
+Migration path: feature 052's plan recorded Principle I as a justified departure while this
+amendment was pending; with it adopted that entry becomes a compliance note. Features
+001-051 keep their Constitution Checks as records of what was true then.
+-->
+
+<!--
 SYNC IMPACT REPORT (4.0.0)
 ==========================
 Version change: 3.0.0 -> 4.0.0
@@ -148,22 +189,30 @@ Compliance consequences for work already planned (informational, not part of thi
 Every business rule MUST be computed on the server and MUST NOT be reimplemented in any client.
 
 - Entitlement, pricing, capacity, quota, and moderation decisions MUST be resolved server-side.
-- Request and response **types**, error types, and permission constants MUST live in one shared
-  package that every client imports. A rule expressed in two places is a defect, not a
-  convenience. *(Amended 2.0.0: this clause required runtime **schemas**. Feature 007 removed
-  them. The surviving requirement — one definition per shape, in one package — is now enforced
-  by the type checker rather than at runtime. What is lost is detection of divergence between a
-  client's belief and the server's behaviour at runtime; what replaces it is `tsc --noEmit`,
-  which catches the same divergence at build time but only for code that is compiled. No client
-  ever imported a schema to validate with, so the practical loss is server-side only.)*
+- Request and response **types**, error types, and permission constants MUST each have one
+  strongly typed definition per implementation language. The TypeScript server and every
+  TypeScript client import `@gwc/contracts`; a server written in another language defines its
+  own types in its own language, and its typed DTOs are its response schema, so it needs no
+  runtime schema library. Its problem catalogue, permission constants and cookie constants MUST
+  be compared entry by entry with `@gwc/contracts` by an automated test that fails the build.
+  While two servers coexist, a black-box suite over HTTP MUST prove the second server's
+  responses equal to the first's, and the recorded golden responses remain the oracle once the
+  first server is retired. A business rule expressed in two places is a defect, not a
+  convenience. *(Amended 5.0.0: this clause required one shared package that every client
+  imports, which a server in another language cannot satisfy. What is lost: once the Node
+  server is retired, nothing compiles a TypeScript client against the C# server's types, so a
+  rename on the server is caught by the goldens and the clients' own tests, not by `tsc`.
+  Amended 2.0.0: runtime schemas were removed in favour of types, which is why no schema
+  library is asked for here.)*
 - A client MAY use server-supplied capability data to decide what to *display*. It MUST NOT use
   it to decide what is *allowed*; the server re-checks every operation.
 - Authentication *mechanism* MAY differ per client (cookies for browsers, bearer tokens for
   mobile). Authorization *outcome* MUST NOT.
 
 **Rationale**: The legacy system's most persistent defects came from the web and mobile layers
-implementing the same rule twice and drifting apart. A shared contract package makes divergence
-structurally harder than correctness.
+implementing the same rule twice and drifting apart. Where a shared contract package can be
+imported it makes divergence structurally harder than correctness; where it cannot (a server in
+another language), automated comparison and recorded golden responses take its place.
 
 ### II. Declare Every Posture; Silence Fails The Build
 
@@ -355,4 +404,4 @@ passing automated check. Complexity that violates a principle MUST be justified 
 the specific principle, with the simpler rejected alternative named; an unjustified violation
 blocks the change.
 
-**Version**: 4.0.0 | **Ratified**: 2026-09-15 | **Last Amended**: 2026-11-17
+**Version**: 5.0.0 | **Ratified**: 2026-09-15 | **Last Amended**: 2026-12-17
