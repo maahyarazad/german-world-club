@@ -1,0 +1,64 @@
+# T043: the paths and methods a router gets wrong. One request per line:
+#
+#   METHOD target [| header: value]...
+#
+# `target` is sent byte for byte (the client does not normalise it: that is the point). `@long:N` is a path of N letters.
+# `<canonical>` is the server's canonical origin and `<alt>` its other loopback host. A `body:` pseudo-header is the request body.
+# The EXPECTED answers are not in this file: they are recorded from the Node server by tools/record-routing-corpus.ts
+# (specs/052-dotnet-server/contracts/http-parity.md section 5), and tests/routing-corpus.test.ts replays them.
+
+# Routing is case-exact; a trailing slash is not an alias (except where CanonicalOrigin redirects a public path).
+GET /Health/Live
+GET /AUTH/sign-in
+GET /health/live/
+GET /Health/Live/
+GET /health/LIVE
+
+# Slashes and dots.
+GET //
+GET //health/live
+GET /health//live
+GET /a/../health/live
+GET /health/./live
+
+# Encoded separators, NUL, and bytes that are not UTF-8.
+GET /%2F
+GET /health%2Flive
+GET /%00
+GET /health/live%00
+GET /%FF%FE
+GET /%C0%AF
+GET /%E0%80%80
+GET /health/live?%FF
+GET /health/live?x=%00
+
+# An over-long path.
+GET @long:9000
+
+# Query strings do not change which route answers.
+GET /health/live?x=1
+GET /health/live?
+
+# HEAD, OPTIONS and a method the route does not register.
+HEAD /health/live
+HEAD /no/such/path
+OPTIONS /health/live
+OPTIONS /health/live | origin: <canonical> | access-control-request-method: GET
+OPTIONS /health/live | origin: https://evil.example | access-control-request-method: GET
+OPTIONS /no/such/path | origin: <canonical> | access-control-request-method: GET
+POST /health/live | content-type: application/json | body: {}
+PUT /health/live | content-type: application/json | body: {}
+DELETE /health/live
+PATCH /health/live | content-type: application/json | body: {}
+
+# The error page is chosen by Accept and by the /api prefix.
+GET /no/such/path | accept: text/html
+GET /no/such/path | accept: application/json
+GET /no/such/path | accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.8
+GET /api/no/such | accept: text/html
+
+# No fallback route: a path nobody declared is a 404, never the single-page shell with a 200 (Principle III).
+GET /definitely/not/a/page
+GET /konsole/does/not/exist
+GET /swagger-ui
+GET /admin/docs

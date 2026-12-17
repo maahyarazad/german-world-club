@@ -1,0 +1,44 @@
+# T041: which hook answers first. The same line format as bad-paths.txt. research.md D6 records the table these cases produced.
+# Cases marked "legacy" need these rows in legacy_redirects (the tests insert them in a scratch database, then ask for a restart,
+# because both servers read the table once and keep it):
+#   /old-page -> /about (301), /retired -> /gone (410), /member/devices -> /about (301), /admin/stores -> /about (301)
+
+# Canonical origin: GET and HEAD, public posture only.
+GET /ABOUT | host: <alt>
+GET /about
+GET /about/
+GET /about?utm=1
+GET /NO/SUCH | host: <alt>
+GET //about
+GET /health/live | host: <alt>
+GET /health | host: <alt>
+GET /Health/Live | host: <alt>
+HEAD /ABOUT | host: <alt>
+POST /ABOUT | host: <alt> | content-type: application/json | body: {}
+
+# Legacy redirects: any method, any path, after CSRF, before the route's own guard.
+GET /old-page
+GET /old-page | host: <alt>
+GET /retired
+GET /member/devices
+GET /admin/stores
+HEAD /old-page
+POST /old-page | content-type: application/json | body: {}
+
+# A credential that is not valid does not refuse a GET at this stage: the route's own guard does that, later.
+GET /member/devices | authorization: Bearer garbage
+GET /member/devices | cookie: gwc_at=garbage
+GET /old-page | authorization: Bearer garbage
+GET /old-page | cookie: gwc_at=garbage
+GET /ABOUT | host: <alt> | cookie: gwc_at=garbage
+
+# CSRF answers before legacy, canonical and routing: an unsafe request carrying a cookie and no Bearer needs the token.
+POST /old-page | cookie: gwc_at=garbage | content-type: application/json | body: {}
+POST /ABOUT | host: <alt> | cookie: gwc_at=garbage | content-type: application/json | body: {}
+POST /auth/sign-in | cookie: gwc_at=garbage | content-type: application/json | body: {}
+POST /no/such/path | cookie: gwc_at=garbage | content-type: application/json | body: {}
+POST /old-page | cookie: gwc_at=garbage | authorization: Bearer garbage | content-type: application/json | body: {}
+
+# CORS answers before canonical and legacy.
+OPTIONS /ABOUT | host: <alt> | origin: <canonical> | access-control-request-method: GET
+OPTIONS /old-page | origin: <canonical> | access-control-request-method: GET

@@ -1,0 +1,1287 @@
+{
+  "note": "Recorded from the Node server by tools/record-routing-corpus.ts.",
+  "legacyRows": [
+    {
+      "path": "/old-page",
+      "target": "/about",
+      "status": 301
+    },
+    {
+      "path": "/retired",
+      "target": "/gone",
+      "status": 410
+    },
+    {
+      "path": "/member/devices",
+      "target": "/about",
+      "status": 301
+    },
+    {
+      "path": "/admin/stores",
+      "target": "/about",
+      "status": 301
+    }
+  ],
+  "cases": [
+    {
+      "id": "bad-paths.txt:11",
+      "request": "GET /Health/Live",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:12",
+      "request": "GET /AUTH/sign-in",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:13",
+      "request": "GET /health/live/",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:14",
+      "request": "GET /Health/Live/",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/Health/Live",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "bad-paths.txt:15",
+      "request": "GET /health/LIVE",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:18",
+      "request": "GET //",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:19",
+      "request": "GET //health/live",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:20",
+      "request": "GET /health//live",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:21",
+      "request": "GET /a/../health/live",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:22",
+      "request": "GET /health/./live",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:25",
+      "request": "GET /%2F",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:26",
+      "request": "GET /health%2Flive",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:27",
+      "request": "GET /%00",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:28",
+      "request": "GET /health/live%00",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:29",
+      "request": "GET /%FF%FE",
+      "legacyRows": false,
+      "expected": {
+        "status": 400,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": null,
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:30",
+      "request": "GET /%C0%AF",
+      "legacyRows": false,
+      "expected": {
+        "status": 400,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": null,
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:31",
+      "request": "GET /%E0%80%80",
+      "legacyRows": false,
+      "expected": {
+        "status": 400,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": null,
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:32",
+      "request": "GET /health/live?%FF",
+      "legacyRows": false,
+      "expected": {
+        "status": 200,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:33",
+      "request": "GET /health/live?x=%00",
+      "legacyRows": false,
+      "expected": {
+        "status": 200,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:36",
+      "request": "GET @long:9000",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:39",
+      "request": "GET /health/live?x=1",
+      "legacyRows": false,
+      "expected": {
+        "status": 200,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:40",
+      "request": "GET /health/live?",
+      "legacyRows": false,
+      "expected": {
+        "status": 200,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:43",
+      "request": "HEAD /health/live",
+      "legacyRows": false,
+      "expected": {
+        "status": 200,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "bad-paths.txt:44",
+      "request": "HEAD /no/such/path",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "(unparseable)",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "bad-paths.txt:45",
+      "request": "OPTIONS /health/live",
+      "legacyRows": false,
+      "expected": {
+        "status": 400,
+        "location": null,
+        "kind": "text",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:46",
+      "request": "OPTIONS /health/live | origin: <canonical> | access-control-request-method: GET",
+      "legacyRows": false,
+      "expected": {
+        "status": 204,
+        "location": null,
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": "http://localhost:3101",
+        "corsMethods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "bad-paths.txt:47",
+      "request": "OPTIONS /health/live | origin: https://evil.example | access-control-request-method: GET",
+      "legacyRows": false,
+      "expected": {
+        "status": 204,
+        "location": null,
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "bad-paths.txt:48",
+      "request": "OPTIONS /no/such/path | origin: <canonical> | access-control-request-method: GET",
+      "legacyRows": false,
+      "expected": {
+        "status": 204,
+        "location": null,
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": "http://localhost:3101",
+        "corsMethods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "bad-paths.txt:49",
+      "request": "POST /health/live | content-type: application/json | body: {}",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:50",
+      "request": "PUT /health/live | content-type: application/json | body: {}",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:51",
+      "request": "DELETE /health/live",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:52",
+      "request": "PATCH /health/live | content-type: application/json | body: {}",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:55",
+      "request": "GET /no/such/path | accept: text/html",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "html",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:56",
+      "request": "GET /no/such/path | accept: application/json",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:57",
+      "request": "GET /no/such/path | accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "html",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:58",
+      "request": "GET /api/no/such | accept: text/html",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:61",
+      "request": "GET /definitely/not/a/page",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:62",
+      "request": "GET /konsole/does/not/exist",
+      "legacyRows": false,
+      "expected": {
+        "status": 200,
+        "location": null,
+        "kind": "html",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:63",
+      "request": "GET /swagger-ui",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "bad-paths.txt:64",
+      "request": "GET /admin/docs",
+      "legacyRows": false,
+      "expected": {
+        "status": 401,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/unauthenticated",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:7",
+      "request": "GET /ABOUT | host: <alt>",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:8",
+      "request": "GET /about",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:9",
+      "request": "GET /about/",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:10",
+      "request": "GET /about?utm=1",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:11",
+      "request": "GET /NO/SUCH | host: <alt>",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:12",
+      "request": "GET //about",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:13",
+      "request": "GET /health/live | host: <alt>",
+      "legacyRows": false,
+      "expected": {
+        "status": 200,
+        "location": null,
+        "kind": "json",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:14",
+      "request": "GET /health | host: <alt>",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/health",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:15",
+      "request": "GET /Health/Live | host: <alt>",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/Health/Live",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:16",
+      "request": "HEAD /ABOUT | host: <alt>",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:17",
+      "request": "POST /ABOUT | host: <alt> | content-type: application/json | body: {}",
+      "legacyRows": false,
+      "expected": {
+        "status": 404,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/not-found",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:20",
+      "request": "GET /old-page",
+      "legacyRows": true,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:21",
+      "request": "GET /old-page | host: <alt>",
+      "legacyRows": true,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:22",
+      "request": "GET /retired",
+      "legacyRows": true,
+      "expected": {
+        "status": 410,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/conflict",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:23",
+      "request": "GET /member/devices",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:24",
+      "request": "GET /admin/stores",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:25",
+      "request": "HEAD /old-page",
+      "legacyRows": true,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:26",
+      "request": "POST /old-page | content-type: application/json | body: {}",
+      "legacyRows": true,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:29",
+      "request": "GET /member/devices | authorization: Bearer garbage",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:30",
+      "request": "GET /member/devices | cookie: gwc_at=garbage",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:31",
+      "request": "GET /old-page | authorization: Bearer garbage",
+      "legacyRows": true,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:32",
+      "request": "GET /old-page | cookie: gwc_at=garbage",
+      "legacyRows": true,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:33",
+      "request": "GET /ABOUT | host: <alt> | cookie: gwc_at=garbage",
+      "legacyRows": false,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:36",
+      "request": "POST /old-page | cookie: gwc_at=garbage | content-type: application/json | body: {}",
+      "legacyRows": true,
+      "expected": {
+        "status": 403,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/csrf-token-invalid",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:37",
+      "request": "POST /ABOUT | host: <alt> | cookie: gwc_at=garbage | content-type: application/json | body: {}",
+      "legacyRows": false,
+      "expected": {
+        "status": 403,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/csrf-token-invalid",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:38",
+      "request": "POST /auth/sign-in | cookie: gwc_at=garbage | content-type: application/json | body: {}",
+      "legacyRows": false,
+      "expected": {
+        "status": 403,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/csrf-token-invalid",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:39",
+      "request": "POST /no/such/path | cookie: gwc_at=garbage | content-type: application/json | body: {}",
+      "legacyRows": false,
+      "expected": {
+        "status": 403,
+        "location": null,
+        "kind": "problem+json",
+        "problemType": "https://german-world-club.com/problems/csrf-token-invalid",
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": false
+      }
+    },
+    {
+      "id": "hook-order.txt:40",
+      "request": "POST /old-page | cookie: gwc_at=garbage | authorization: Bearer garbage | content-type: application/json | body: {}",
+      "legacyRows": true,
+      "expected": {
+        "status": 301,
+        "location": "<canonical>/about",
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": null,
+        "corsMethods": null,
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:43",
+      "request": "OPTIONS /ABOUT | host: <alt> | origin: <canonical> | access-control-request-method: GET",
+      "legacyRows": false,
+      "expected": {
+        "status": 204,
+        "location": null,
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": "http://localhost:3101",
+        "corsMethods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+        "corsCredentials": "true",
+        "robots": null,
+        "noStore": false,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "id": "hook-order.txt:44",
+      "request": "OPTIONS /old-page | origin: <canonical> | access-control-request-method: GET",
+      "legacyRows": true,
+      "expected": {
+        "status": 204,
+        "location": null,
+        "kind": "none",
+        "problemType": null,
+        "allow": null,
+        "corsOrigin": "http://localhost:3101",
+        "corsMethods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+        "corsCredentials": "true",
+        "robots": "noindex, nofollow",
+        "noStore": true,
+        "bodyEmpty": true
+      }
+    }
+  ]
+}

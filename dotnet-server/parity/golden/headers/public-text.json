@@ -1,0 +1,41 @@
+{
+  "note": "Recorded from the Node server by tools/record-golden-headers.ts. A value in angle brackets is derived (time, randomness or the body) and is compared by shape.",
+  "probe": {
+    "name": "public-text",
+    "routeClass": "public-page",
+    "method": "GET",
+    "path": "/robots.txt",
+    "accept": null,
+    "why": "a public non-HTML answer"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "access-control-expose-headers": "x-request-id, x-client-request-id",
+      "cache-control": "public, max-age=3600",
+      "content-length": "<integer>",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'none';img-src 'self' data:;object-src 'none';script-src 'nonce-<nonce>';script-src-attr 'none';style-src 'nonce-<nonce>';upgrade-insecure-requests",
+      "content-type": "text/plain; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "date": "<http-date>",
+      "etag": "<etag>",
+      "origin-agent-cluster": "?1",
+      "ratelimit-limit": "300",
+      "ratelimit-remaining": "<integer>",
+      "ratelimit-reset": "<integer>",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-request-id": "<request-id>",
+      "x-robots-tag": "noindex, nofollow",
+      "x-xss-protection": "0"
+    }
+  }
+}
