@@ -1,0 +1,26 @@
+# Secrets and credentials. A key or a token never belongs in this folder's history.
+.env*
+!.env.example
+*.pem
+*-firebase-adminsdk*.json
+german-world-club-*.json
+.seed-credentials.md
+
+# Runtime output
+logs/
+var/
+file_storage/
+
+# Build output
+bin/
+obj/
+publish/
+TestResults/
+*.user
+.vs/
+
+# The parity harness is a standalone npm project, not a workspace of the repository
+parity/node_modules/
+node_modules/
+
+.DS_Store

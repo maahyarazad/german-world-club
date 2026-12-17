@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- Shared by every project under dotnet-server/. specs/052-dotnet-server/plan.md, T002 and T004. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- 0 warnings is the gate (quickstart section 1). A warning that is allowed to exist stops being read. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!--
+      The Request Delegate Generator is turned on WITHOUT Native AOT (research D2): every Map* handler is compiled
+      at build time, and a handler it cannot compile is a build error rather than a silent fall back to the
+      reflection-based path at run time. TreatWarningsAsErrors already covers these; they are listed by name so
+      the requirement survives someone ever relaxing the line above. Do NOT set PublishAot: it would also require
+      trimming-safe libraries, which the Argon2, media and phone-number packages are not.
+    -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    <WarningsAsErrors>$(WarningsAsErrors);RDG002;RDG004;RDG005;RDG006;RDG007;RDG008;RDG009;RDG010;RDG011;RDG012;RDG013</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    Banned symbols (T004). The list and the reason for each entry are in BannedSymbols.txt. A project that has a
+    real need can set <EnforceBannedApis>false</EnforceBannedApis> in its own csproj; that is a decision to make
+    where the need is, and it shows up in a diff.
+  -->
+  <ItemGroup Condition="'$(EnforceBannedApis)' != 'false'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Link="BannedSymbols.txt" />
+  </ItemGroup>
+
+</Project>

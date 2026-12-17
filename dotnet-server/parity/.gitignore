@@ -1,0 +1,4 @@
+node_modules/
+# Recorded by a run, per server (PARITY_LABEL=node|dotnet). The committed oracle is ../contracts-generated/shapes.node.json.
+.shapes/
+.env*

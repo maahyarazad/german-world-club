@@ -1,0 +1,26 @@
+{
+  "name": "gwc-dotnet-parity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone parity harness for dotnet-server. NOT an npm workspace of the repository: it has its own lockfile, and the repository's package.json and package-lock.json are never touched (specs/052-dotnet-server FR-021).",
+  "scripts": {
+    "test": "vitest run",
+    "export": "node export/run-all.ts",
+    "export:check": "node export/run-all.ts --check",
+    "crosssign": "vitest run tests/crosssign",
+    "shapes": "vitest run tests/shapes-match.test.ts",
+    "shapes:baseline": "mkdir -p ../contracts-generated && cp .shapes/node.json ../contracts-generated/shapes.node.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "ioredis": "^6.2.0",
+    "pg": "^8.23.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

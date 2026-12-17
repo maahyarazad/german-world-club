@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared settings are in ../../Directory.Build.props. A console tool: it never references the web project, so a
+       change to the server cannot stop the generator that the server's model comes from from building. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Gwc.ModelTool</RootNamespace>
+    <AssemblyName>Gwc.ModelTool</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NOT PrivateAssets="all": the scaffolder is a runtime dependency here, not a development-time one. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+</Project>

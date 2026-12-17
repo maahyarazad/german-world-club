@@ -1,0 +1,7 @@
+P:System.DateTime.UtcNow;Inject TimeProvider so a test can control the clock (slice rule 6, contracts/slice-conventions.md)
+P:System.DateTime.Now;Inject TimeProvider; local time is never what the platform means
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider so a test can control the clock (slice rule 6, contracts/slice-conventions.md)
+P:System.DateTimeOffset.Now;Inject TimeProvider; local time is never what the platform means
+M:System.Net.Http.HttpClient.#ctor;Use IHttpClientFactory: a hand-made HttpClient has no outbound budget, breaker or fallback (research D8, slice rule 6)
+P:System.Threading.Tasks.Task`1.Result;Await it. Blocking a request thread on a task starves the pool (slice rule 6)
+M:System.Threading.Tasks.Task.Wait;Await it. Blocking a request thread on a task starves the pool (slice rule 6)

@@ -1,0 +1,24 @@
+{
+  // The options of the repository's tsconfig.base.json, copied rather than extended, so this project stays
+  // standalone: it must keep working if the repository's files change, and it must never need them edited.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  // The exporters import ../../packages/contracts/src/*.ts by relative path (read-only), so those files are
+  // type-checked through the import and not listed here.
+  "include": ["export/**/*.ts", "lib/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", "bench/**/*.ts", "vitest.config.ts"]
+}

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gwc.Server/Gwc.Server.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Gwc.ModelTool/Gwc.ModelTool.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gwc.Architecture.Tests/Gwc.Architecture.Tests.csproj" />
+    <Project Path="tests/Gwc.Server.Tests/Gwc.Server.Tests.csproj" />
+  </Folder>
+</Solution>

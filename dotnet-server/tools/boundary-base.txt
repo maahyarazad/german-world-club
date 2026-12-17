@@ -1,0 +1,8 @@
+# The commit the touch-boundary check (tools/check-touch-boundary.sh) compares against: the last commit before this
+# feature changed anything. It is the tip of the branch the work started from, recorded by T007 on 2026-12-17.
+#
+# The owner may replace it with the commit the feature branch is cut from. Do NOT use `git merge-base HEAD main`:
+# from a feature branch it lists every file that branch changed since it left main, none of which belong to this work.
+# A missing, unknown or non-ancestor commit makes the check print "BOUNDARY CHECK SKIPPED" (exit 0 locally, exit 1 when
+# CI is set).
+d7fe9da3f868cde1a06c12b5816c1a6e302b755f
