@@ -47,6 +47,8 @@ public sealed class RequestTimeoutSetup(RequestDelegate next, ILogger<RequestTim
 
         // The deadline passed. A client that hung up is not "a deadline": nothing to answer, nothing to blame on the server.
         await linked.CancelAsync();
+        // Back to the real token before anything is written: downstream status handling reads RequestAborted, and our own cancelled one would make it answer 499 (client closed).
+        context.RequestAborted = clientToken;
         if (clientToken.IsCancellationRequested) { await Settle(handler); return; }
 
         logger.LogWarning("DEADLINE_EXCEEDED route class {RouteClass} deadline {DeadlineMs} ms", routeClass.Name, routeClass.DeadlineMs);
@@ -57,7 +59,12 @@ public sealed class RequestTimeoutSetup(RequestDelegate next, ILogger<RequestTim
             await Problems.RequestDeadlineExceeded.ToResult($"Handler deadline of {routeClass.DeadlineMs}ms exceeded for route class \"{routeClass.Name}\"").ExecuteAsync(context);
         }
         // The answer is final now: whatever the handler writes later fails against a completed response instead of corrupting the next request on this connection.
-        try { await context.Response.CompleteAsync(); } catch (Exception e) when (e is InvalidOperationException or IOException or OperationCanceledException) { /* the client is gone */ }
+        try
+        {
+            if (context.Items[Http.EtagMiddleware.SealKey] is Func<Task> seal) await seal();
+            else await context.Response.CompleteAsync();
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException or OperationCanceledException) { /* the client is gone */ }
         await Settle(handler);
     }
 

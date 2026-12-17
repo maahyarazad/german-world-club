@@ -49,7 +49,8 @@ public static class PostureGate
     public static void Verify(WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        Verify(app.Services.GetRequiredService<EndpointDataSource>().Endpoints,
+        // The application's own data sources, not the DI-registered composite: that one is only joined to them when the host starts, which is after this gate.
+        Verify(((IEndpointRouteBuilder)app).DataSources.SelectMany(static d => d.Endpoints),
             app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions);
     }
 

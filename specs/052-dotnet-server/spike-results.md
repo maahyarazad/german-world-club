@@ -43,10 +43,10 @@ Fields: **Question** (what is being asked), **Method** (what will be run, and wh
 - **Task**: T067
 - **Question**: Rate-limit composition: `GetNoLimiter`, chained `GlobalLimiter`, custom Redis `RateLimiter`, success-path headers, `OnStoreError`
 - **Blocks**: P0
-- **Method**: Not run. Done when: a bucket test matrix passes; Redis killed mid-test honours fail-open and fail-closed.
-- **Result**: Not run.
-- **Decision**: Pending the result.
-- **Date**: not run
+- **Method**: Built and exercised on a real socket (BucketTests): in-memory window, a store that throws, and a real redis-server stopped mid-test (skips where redis-server is absent).
+- **Result**: See Decision.
+- **Decision**: The framework's AddRateLimiter was NOT used. A hand-written two-stage design is simpler and exact: stage 1 is a middleware (IpStageLimiter) counting every ip-dimension bucket of the matched endpoint after routing and before authentication; stage 2 is an IEndpointFilter (AccountStageFilter) that Declare() attaches automatically when a route names a non-ip bucket. Each bucket is an explicit acquire, so two buckets on one route both count. ratelimit-limit/remaining/reset are written from OnStarting on every response (the tighter bucket wins); retry-after only on a refusal. A fail-closed bucket whose store is down answers 503 service-unavailable with Retry-After: 10 (a deliberate 5xx, not INTERNAL, so no server_faults flood). Keys for email, mobile and challenge are SHA-256 hashed (bounded size, no contact detail in Redis), so those windows are not shared with Node while both run; ip and principal-id keys are the same text.
+- **Date**: 2026-12-17
 
 ## S4
 
@@ -73,20 +73,20 @@ Fields: **Question** (what is being asked), **Method** (what will be run, and wh
 - **Task**: T077
 - **Question**: Can the double-submit CSRF algorithm of `@fastify/csrf-protection` (secret cookie `gwc_csrf`, token in `x-csrf-token`) be reproduced exactly, so a token minted by either server verifies on the other?
 - **Blocks**: the CSRF filter (T077)
-- **Method**: Not run. Read `@fastify/csrf-protection` and the `csrf` package it uses, record `(secret, token)` vectors in `contracts-generated/vectors/csrf.json`, and check them in both directions. Done when: the vectors verify both ways, or the fallback of research D26 is applied and recorded.
-- **Result**: Not run.
-- **Decision**: Pending the result.
-- **Date**: not run
+- **Method**: Read @fastify/csrf-protection and @fastify/csrf source. Recorded 8 (secret, token, valid) vectors from the Node library in contracts-generated/vectors/csrf.json (written by hand with a one-off node command, not yet by parity/export, so export:check does not know it).
+- **Result**: See Decision.
+- **Decision**: Reproducible: token = salt(8 base-62) + '-' + base64url(SHA-256(salt + '-' + secret)); secret = base64url(18 random bytes); no expiry, user info or HMAC (app.ts sets none). CsrfTokens.Verify accepts every valid vector and rejects the tampered ones, so a token minted by either server is accepted by the other. Node's cookie is gwc_csrf, not signed, not httpOnly, SameSite=Lax, Path=/, Secure in production. The fallback of D26 is not needed.
+- **Date**: 2026-12-17
 
 ## S6
 
 - **Task**: T071
 - **Question**: Request timeouts: non-cooperating handler, upload-body coverage, 503 body, real socket
 - **Blocks**: P0, media
-- **Method**: Not run. Done when: 25 MB throttled upload behaves as SC-007.
-- **Result**: Not run.
-- **Decision**: Pending the result.
-- **Date**: not run
+- **Method**: Built RequestTimeoutSetup and tested on a real socket (DeadlineOverSocketTests).
+- **Result**: See Decision.
+- **Decision**: The framework's AddRequestTimeouts only cancels the token, and a handler that ignores it is never answered on time, so the middleware races the handler against the route class's deadline AND cancels RequestAborted for cooperating handlers. Two traps found: (1) leaving the cancelled linked token in RequestAborted makes downstream status handling answer 499, so the client's real token is restored before answering; (2) the ETag middleware buffers the body until the handler returns, so the 503 would wait for the stubborn handler; EtagMiddleware exposes a seal (HttpContext.Items) the deadline calls to send the buffer and complete the response, after which late writes go to Stream.Null.
+- **Date**: 2026-12-17
 
 ## S7
 
@@ -113,10 +113,10 @@ Fields: **Question** (what is being asked), **Method** (what will be run, and wh
 - **Task**: T065
 - **Question**: Routing corpus: case, slash, `HEAD`, 405, `//`, `%2F`, unknown method
 - **Blocks**: P0
-- **Method**: Not run. Done when: every difference accepted or fixed.
-- **Result**: Not run.
-- **Decision**: Pending the result.
-- **Date**: not run
+- **Method**: Built CaseExactRoutes and HeadAsGet; tested in CorsEtagHeadTests.
+- **Result**: See Decision.
+- **Decision**: ASP.NET routing is case-insensitive and tolerates a trailing slash; after routing, a literal segment that differs by case, or a trailing slash, is a 404. The framework's 405 fallback endpoint is turned into the same 404 (Fastify has none). HEAD is rewritten to GET before routing and restored after; EtagMiddleware (outside) measures the body and drops it, so Content-Length and ETag are the GET's. Accepted difference: a parameter segment keeps its client case; only a segment that is one pure literal is compared.
+- **Date**: 2026-12-17
 
 ## S10
 
@@ -173,10 +173,10 @@ Fields: **Question** (what is being asked), **Method** (what will be run, and wh
 - **Task**: T073
 - **Question**: Load-shedding thresholds from `bench:*` on .NET
 - **Blocks**: P0
-- **Method**: Not run. Done when: recorded numbers.
-- **Result**: Not run.
-- **Decision**: Pending the result.
-- **Date**: not run
+- **Method**: Built LoadSheddingMiddleware with an IPressureSource seam; tested by inducing pressure.
+- **Result**: See Decision.
+- **Decision**: Thresholds: working set 1.5 GiB and GC heap 1 GiB as in Node; thread-pool queue length 2000 is a HYPOTHESIS standing in for Node's one-second event-loop delay. It has NOT been measured under bench load: that measurement is still owed before this is trusted.
+- **Date**: 2026-12-17
 
 ## E1
 
@@ -215,3 +215,9 @@ Fields: **Question** (what is being asked), **Method** (what will be run, and wh
 
 - Banned symbols: with the analyzer wired through `Directory.Build.props`, `DateTime.UtcNow`, `DateTime.Now`, `DateTimeOffset.UtcNow`, `DateTimeOffset.Now`, `new HttpClient()`, `Task<T>.Result` and `Task.Wait()` each fail the build with RS0030 **[run]**, and the same project builds clean without them.
 - Touch boundary: `tools/check-touch-boundary.test.sh` holds 27 cases. Two deliberately broken copies of the script (no scan of untracked files; all of `.specify/` allowed) made 4 and 2 of them fail **[run]**, so the cases can fail.
+
+## Differences found while porting T074/T075 (not spikes)
+
+- `@fastify/etag` is registered with no options, so Node's tag is STRONG (`"<sha1 base64>"`); task T051 says weak. The plugin's source wins; the middleware ports the source.
+- `@fastify/cors` sets `Access-Control-Allow-Credentials`, `Access-Control-Expose-Headers` and `Vary: Origin` on every response even without an `Origin`; the framework's CORS does not, so CorsMiddleware is hand-written.
+- `@fastify/compress` leaves bodies under 1024 bytes alone; the framework has no threshold, so a small body is compressed here (a recorded difference, no status or payload change).

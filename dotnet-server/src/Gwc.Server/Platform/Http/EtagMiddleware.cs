@@ -14,6 +14,12 @@ namespace Gwc.Server.Platform.Http;
 /// </summary>
 public sealed class EtagMiddleware(RequestDelegate next)
 {
+    /// <summary>
+    /// <c>HttpContext.Items</c> key of a <c>Func&lt;Task&gt;</c> that sends what has been buffered so far and seals the response. The deadline middleware calls it: this one holds a
+    /// body back until the handler returns, and a handler that ignores its deadline never would, so without it the on-time 503 would wait for the very handler it is answering over.
+    /// </summary>
+    public const string SealKey = "gwc.response-seal";
+
     public async Task InvokeAsync(HttpContext context)
     {
         if (context.GetEndpoint()?.Metadata.GetMetadata<ContentTypeMetadata>()?.ContentType == "binary") { await next(context); return; }
@@ -23,16 +29,31 @@ public sealed class EtagMiddleware(RequestDelegate next)
         var original = context.Response.Body;
         await using var buffer = new MemoryStream();
         context.Response.Body = buffer;
-        try
+        var flushed = false;
+
+        async Task FlushAsync()
         {
-            await next(context);
-        }
-        finally
-        {
+            if (flushed) return;
+            flushed = true;
             context.Response.Body = original;
+            await WriteAsync(context, buffer, original);
         }
 
-        // A response that already started streamed past us (its headers are gone); only a buffered one is judged.
+        context.Items[SealKey] = new Func<Task>(async () =>
+        {
+            await FlushAsync();
+            await context.Response.CompleteAsync();
+            // Anything the abandoned handler writes from now on goes nowhere, instead of into the next request on this connection.
+            context.Response.Body = Stream.Null;
+        });
+
+        try { await next(context); }
+        finally { if (!flushed) context.Response.Body = original; }
+        await FlushAsync();
+    }
+
+    private static async Task WriteAsync(HttpContext context, MemoryStream buffer, Stream original)
+    {
         if (buffer.Length == 0) return;
 
         var etag = context.Response.Headers[HeaderNames.ETag].ToString();

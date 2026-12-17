@@ -1,4 +1,5 @@
 using Gwc.Server.Features.Auth.Csrf;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Gwc.Server.Platform.Audit;
 using Gwc.Server.Platform.Budgets;
 using Gwc.Server.Platform.Health;
@@ -75,7 +76,8 @@ public static class ServerHost
         builder.Services.AddRateLimiting(options);
         builder.Services.AddGwcCompression();
         builder.Services.AddSingleton<DrainState>();
-        builder.Services.AddSingleton<IPressureSource, RuntimePressure>();
+        // TryAdd: a test host registers its own sources first (configure runs before this) and must win.
+        builder.Services.TryAddSingleton<IPressureSource, RuntimePressure>();
         builder.Services.AddSingleton(PressureLimits.Default);
         builder.WebHost.ConfigureKestrel(kestrel => RequestTimeoutSetup.ConfigureKestrel(kestrel, options));
         // Loopback only unless told otherwise: the proxy in front is the public face, and an unconfigured server must not listen on every interface.

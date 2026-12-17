@@ -1,0 +1,45 @@
+{
+  "note": "Recorded from @fastify/csrf with the options app.ts uses (none). A valid pair must verify on both servers.",
+  "vectors": [
+    {
+      "secret": "Q6dZFINyOLHQs6qAU5IdXNQK",
+      "token": "8fRikZz5-SW0AKb9O4zJB4lisrWpS3V6ZewfBjaxB_a683Lvghsg",
+      "valid": true
+    },
+    {
+      "secret": "DeqYS6wGPVAqzj9Ic1w39Mgq",
+      "token": "GeOoPU3P-D5yX4UHR-H_yTr84JqIs36bJtnFVKXwDst2IqlGEusI",
+      "valid": true
+    },
+    {
+      "secret": "GpH7-a1rKlzcviEftFiZuPCF",
+      "token": "ChGuECSL-HZppDlsuVMTI71kr_rF-UeSmO7MJo51GQ4eGuAr0CtM",
+      "valid": true
+    },
+    {
+      "secret": "4Usllb4HVn7d2zeYdGe0E_o8",
+      "token": "IJOcm7Bb-hn3-xZoeNqpTr-HeoFSPWS3WMkjMfyXauEjfAw0LdeM",
+      "valid": true
+    },
+    {
+      "secret": "AN9fP0fDr46KEmp-gPVH3KzH",
+      "token": "odCmB0nc-CMWYjCBl4ZZSEQ8N5yH4VoG0SWurlmhceWirZob97do",
+      "valid": true
+    },
+    {
+      "secret": "Ce_VpzrLRg2YD4B1cIA4qlfU",
+      "token": "FjK4XYUy-Q-1COr-WFIdXW4FbaMFJlTHik2nMWflsUMou_3IcnyA",
+      "valid": false
+    },
+    {
+      "secret": "KKbQsPVnrgtPYm5V9J3Jw24p",
+      "token": "FjK4XYUy-Q-1COr-WFIdXW4FbaMFJlTHik2nMWflsUMou_3IcnyM",
+      "valid": false
+    },
+    {
+      "secret": "Ce_VpzrLRg2YD4B1cIA4qlfU",
+      "token": "nodash",
+      "valid": false
+    }
+  ]
+}

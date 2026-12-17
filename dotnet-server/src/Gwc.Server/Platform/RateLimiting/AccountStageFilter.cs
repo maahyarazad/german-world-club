@@ -45,8 +45,9 @@ public static class RateLimitModule
     public static IServiceCollection AddRateLimiting(this IServiceCollection services, Config.GwcOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        if (options.RedisEnabled) services.AddSingleton<IFixedWindowLimiter, RedisFixedWindowLimiter>();
-        else services.AddSingleton<IFixedWindowLimiter>(p => new InMemoryFixedWindowLimiter(p.GetRequiredService<TimeProvider>()));
+        // TryAdd: a test host may have registered its own limiter (a dead store) before this runs.
+        if (options.RedisEnabled) Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IFixedWindowLimiter, RedisFixedWindowLimiter>(services);
+        else Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IFixedWindowLimiter>(services,p => new InMemoryFixedWindowLimiter(p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<RateLimitEngine>();
         return services;
     }
