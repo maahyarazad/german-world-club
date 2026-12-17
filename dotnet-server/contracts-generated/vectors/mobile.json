@@ -1,0 +1,534 @@
+{
+  "source": "packages/contracts/src/mobile.ts",
+  "libphonenumberJs": "1.13.16",
+  "note": "Metadata differs between libphonenumber releases; the .NET port records which release it matches (spike S13).",
+  "checkMobile": [
+    {
+      "input": {
+        "country": "DE",
+        "typed": "971585831595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": true
+      }
+    },
+    {
+      "input": {
+        "country": "AE",
+        "typed": "971585831595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "AE",
+        "typed": "0585831595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "AE",
+        "typed": "585831595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "AE",
+        "typed": "058 583 1595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "+971 58 583 1595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "+971585831595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "00971585831595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "+971-58-583-1595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "0151 1234 5678"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+4915112345678",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "15112345678"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+4915112345678",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "AE",
+        "typed": "50 123 4567"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971501234567",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": ""
+      },
+      "output": {
+        "ok": false,
+        "reason": "empty"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "   "
+      },
+      "output": {
+        "ok": false,
+        "reason": "empty"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "12345"
+      },
+      "output": {
+        "ok": false,
+        "reason": "too-short"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "abc"
+      },
+      "output": {
+        "ok": false,
+        "reason": "too-short"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "11111111111111111111"
+      },
+      "output": {
+        "ok": false,
+        "reason": "too-long"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "9715858315"
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "+49971585831595"
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid"
+      }
+    },
+    {
+      "input": {
+        "country": "AE",
+        "typed": "+97144123456"
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "030 123456"
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid"
+      }
+    },
+    {
+      "input": {
+        "country": "",
+        "typed": "+971585831595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "",
+        "typed": "0585831595"
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "+44 7911 123456"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+447911123456",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "GB",
+        "typed": "07911 123456"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+447911123456",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "US",
+        "typed": "(415) 555-2671"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+14155552671",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "0049 151 12345678"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+4915112345678",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "XX",
+        "typed": "0151 1234 5678"
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid"
+      }
+    },
+    {
+      "input": {
+        "country": "de",
+        "typed": "0151 1234 5678"
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "+"
+      },
+      "output": {
+        "ok": false,
+        "reason": "too-short"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "++971585831595"
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid"
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "+971.58.583.1595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "(0151) 1234-5678"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+4915112345678",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "AE",
+        "typed": "٠٥٨٥٨٣١٥٩٥"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "＋971585831595"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": true
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": " +971585831595 "
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    },
+    {
+      "input": {
+        "country": "DE",
+        "typed": "+971585831595\n"
+      },
+      "output": {
+        "ok": true,
+        "e164": "+971585831595",
+        "corrected": false
+      }
+    }
+  ],
+  "isValidMobileE164": [
+    {
+      "input": {
+        "e164": "+971585831595"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "e164": "+4915112345678"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "e164": "+49971585831595"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+971971585831595"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "971585831595"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": ""
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+abc"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "0585831595"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+97144123456"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+12025550123"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "e164": "+442071838750"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+447911123456"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "e164": "+4915112345678 "
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "e164": " +4915112345678"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+49 151 12345678"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "e164": "+٩٧١٥٨٥٨٣١٥٩٥"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "e164": "+0585831595"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "++971585831595"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+1"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+999999999999"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "e164": "+4915112345678\n"
+      },
+      "output": true
+    }
+  ]
+}

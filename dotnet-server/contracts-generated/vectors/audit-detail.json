@@ -1,0 +1,647 @@
+{
+  "source": "server/src/ops/audit.ts",
+  "safeKeys": [
+    "reason",
+    "module",
+    "flag",
+    "audience",
+    "routeClass",
+    "bucket",
+    "deviceIdHash",
+    "statusFrom",
+    "statusTo",
+    "variant",
+    "format",
+    "count",
+    "sessionId",
+    "xp",
+    "linkId",
+    "previousLinkId",
+    "referralId",
+    "entryId",
+    "adminChange",
+    "storeChange",
+    "categoryChange",
+    "offerChange",
+    "cityFrom",
+    "cityTo",
+    "cityId",
+    "cityIds",
+    "organisationId",
+    "assignmentsEnded"
+  ],
+  "cases": [
+    {
+      "name": "null",
+      "input": {
+        "detail": null
+      },
+      "output": null
+    },
+    {
+      "name": "text",
+      "input": {
+        "detail": "reason"
+      },
+      "output": null
+    },
+    {
+      "name": "number",
+      "input": {
+        "detail": 42
+      },
+      "output": null
+    },
+    {
+      "name": "true",
+      "input": {
+        "detail": true
+      },
+      "output": null
+    },
+    {
+      "name": "array",
+      "input": {
+        "detail": [
+          1,
+          2
+        ]
+      },
+      "output": null
+    },
+    {
+      "name": "empty object",
+      "input": {
+        "detail": {}
+      },
+      "output": null
+    },
+    {
+      "name": "safe and unsafe",
+      "input": {
+        "detail": {
+          "reason": "r",
+          "code": "123456",
+          "token": "t",
+          "email": "a@b.c"
+        }
+      },
+      "output": {
+        "reason": "r"
+      }
+    },
+    {
+      "name": "only unsafe",
+      "input": {
+        "detail": {
+          "code": "123456",
+          "password": "p"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "a null value is kept",
+      "input": {
+        "detail": {
+          "reason": null
+        }
+      },
+      "output": {
+        "reason": null
+      }
+    },
+    {
+      "name": "a nested change is kept whole",
+      "input": {
+        "detail": {
+          "adminChange": {
+            "before": {
+              "role": "staff"
+            },
+            "after": {
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "output": {
+        "adminChange": {
+          "before": {
+            "role": "staff"
+          },
+          "after": {
+            "role": "administrator"
+          }
+        }
+      }
+    },
+    {
+      "name": "an array value is kept",
+      "input": {
+        "detail": {
+          "cityIds": [
+            "berlin",
+            "munich"
+          ]
+        }
+      },
+      "output": {
+        "cityIds": [
+          "berlin",
+          "munich"
+        ]
+      }
+    },
+    {
+      "name": "every safe key together",
+      "input": {
+        "detail": {
+          "reason": 1,
+          "module": 1,
+          "flag": 1,
+          "audience": 1,
+          "routeClass": 1,
+          "bucket": 1,
+          "deviceIdHash": 1,
+          "statusFrom": 1,
+          "statusTo": 1,
+          "variant": 1,
+          "format": 1,
+          "count": 1,
+          "sessionId": 1,
+          "xp": 1,
+          "linkId": 1,
+          "previousLinkId": 1,
+          "referralId": 1,
+          "entryId": 1,
+          "adminChange": 1,
+          "storeChange": 1,
+          "categoryChange": 1,
+          "offerChange": 1,
+          "cityFrom": 1,
+          "cityTo": 1,
+          "cityId": 1,
+          "cityIds": 1,
+          "organisationId": 1,
+          "assignmentsEnded": 1
+        }
+      },
+      "output": {
+        "reason": 1,
+        "module": 1,
+        "flag": 1,
+        "audience": 1,
+        "routeClass": 1,
+        "bucket": 1,
+        "deviceIdHash": 1,
+        "statusFrom": 1,
+        "statusTo": 1,
+        "variant": 1,
+        "format": 1,
+        "count": 1,
+        "sessionId": 1,
+        "xp": 1,
+        "linkId": 1,
+        "previousLinkId": 1,
+        "referralId": 1,
+        "entryId": 1,
+        "adminChange": 1,
+        "storeChange": 1,
+        "categoryChange": 1,
+        "offerChange": 1,
+        "cityFrom": 1,
+        "cityTo": 1,
+        "cityId": 1,
+        "cityIds": 1,
+        "organisationId": 1,
+        "assignmentsEnded": 1
+      }
+    },
+    {
+      "name": "safe: reason",
+      "input": {
+        "detail": {
+          "reason": "v"
+        }
+      },
+      "output": {
+        "reason": "v"
+      }
+    },
+    {
+      "name": "safe: module",
+      "input": {
+        "detail": {
+          "module": "v"
+        }
+      },
+      "output": {
+        "module": "v"
+      }
+    },
+    {
+      "name": "safe: flag",
+      "input": {
+        "detail": {
+          "flag": "v"
+        }
+      },
+      "output": {
+        "flag": "v"
+      }
+    },
+    {
+      "name": "safe: audience",
+      "input": {
+        "detail": {
+          "audience": "v"
+        }
+      },
+      "output": {
+        "audience": "v"
+      }
+    },
+    {
+      "name": "safe: routeClass",
+      "input": {
+        "detail": {
+          "routeClass": "v"
+        }
+      },
+      "output": {
+        "routeClass": "v"
+      }
+    },
+    {
+      "name": "safe: bucket",
+      "input": {
+        "detail": {
+          "bucket": "v"
+        }
+      },
+      "output": {
+        "bucket": "v"
+      }
+    },
+    {
+      "name": "safe: deviceIdHash",
+      "input": {
+        "detail": {
+          "deviceIdHash": "v"
+        }
+      },
+      "output": {
+        "deviceIdHash": "v"
+      }
+    },
+    {
+      "name": "safe: statusFrom",
+      "input": {
+        "detail": {
+          "statusFrom": "v"
+        }
+      },
+      "output": {
+        "statusFrom": "v"
+      }
+    },
+    {
+      "name": "safe: statusTo",
+      "input": {
+        "detail": {
+          "statusTo": "v"
+        }
+      },
+      "output": {
+        "statusTo": "v"
+      }
+    },
+    {
+      "name": "safe: variant",
+      "input": {
+        "detail": {
+          "variant": "v"
+        }
+      },
+      "output": {
+        "variant": "v"
+      }
+    },
+    {
+      "name": "safe: format",
+      "input": {
+        "detail": {
+          "format": "v"
+        }
+      },
+      "output": {
+        "format": "v"
+      }
+    },
+    {
+      "name": "safe: count",
+      "input": {
+        "detail": {
+          "count": "v"
+        }
+      },
+      "output": {
+        "count": "v"
+      }
+    },
+    {
+      "name": "safe: sessionId",
+      "input": {
+        "detail": {
+          "sessionId": "v"
+        }
+      },
+      "output": {
+        "sessionId": "v"
+      }
+    },
+    {
+      "name": "safe: xp",
+      "input": {
+        "detail": {
+          "xp": "v"
+        }
+      },
+      "output": {
+        "xp": "v"
+      }
+    },
+    {
+      "name": "safe: linkId",
+      "input": {
+        "detail": {
+          "linkId": "v"
+        }
+      },
+      "output": {
+        "linkId": "v"
+      }
+    },
+    {
+      "name": "safe: previousLinkId",
+      "input": {
+        "detail": {
+          "previousLinkId": "v"
+        }
+      },
+      "output": {
+        "previousLinkId": "v"
+      }
+    },
+    {
+      "name": "safe: referralId",
+      "input": {
+        "detail": {
+          "referralId": "v"
+        }
+      },
+      "output": {
+        "referralId": "v"
+      }
+    },
+    {
+      "name": "safe: entryId",
+      "input": {
+        "detail": {
+          "entryId": "v"
+        }
+      },
+      "output": {
+        "entryId": "v"
+      }
+    },
+    {
+      "name": "safe: adminChange",
+      "input": {
+        "detail": {
+          "adminChange": "v"
+        }
+      },
+      "output": {
+        "adminChange": "v"
+      }
+    },
+    {
+      "name": "safe: storeChange",
+      "input": {
+        "detail": {
+          "storeChange": "v"
+        }
+      },
+      "output": {
+        "storeChange": "v"
+      }
+    },
+    {
+      "name": "safe: categoryChange",
+      "input": {
+        "detail": {
+          "categoryChange": "v"
+        }
+      },
+      "output": {
+        "categoryChange": "v"
+      }
+    },
+    {
+      "name": "safe: offerChange",
+      "input": {
+        "detail": {
+          "offerChange": "v"
+        }
+      },
+      "output": {
+        "offerChange": "v"
+      }
+    },
+    {
+      "name": "safe: cityFrom",
+      "input": {
+        "detail": {
+          "cityFrom": "v"
+        }
+      },
+      "output": {
+        "cityFrom": "v"
+      }
+    },
+    {
+      "name": "safe: cityTo",
+      "input": {
+        "detail": {
+          "cityTo": "v"
+        }
+      },
+      "output": {
+        "cityTo": "v"
+      }
+    },
+    {
+      "name": "safe: cityId",
+      "input": {
+        "detail": {
+          "cityId": "v"
+        }
+      },
+      "output": {
+        "cityId": "v"
+      }
+    },
+    {
+      "name": "safe: cityIds",
+      "input": {
+        "detail": {
+          "cityIds": "v"
+        }
+      },
+      "output": {
+        "cityIds": "v"
+      }
+    },
+    {
+      "name": "safe: organisationId",
+      "input": {
+        "detail": {
+          "organisationId": "v"
+        }
+      },
+      "output": {
+        "organisationId": "v"
+      }
+    },
+    {
+      "name": "safe: assignmentsEnded",
+      "input": {
+        "detail": {
+          "assignmentsEnded": "v"
+        }
+      },
+      "output": {
+        "assignmentsEnded": "v"
+      }
+    },
+    {
+      "name": "unsafe: \"code\"",
+      "input": {
+        "detail": {
+          "code": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"token\"",
+      "input": {
+        "detail": {
+          "token": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"password\"",
+      "input": {
+        "detail": {
+          "password": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"email\"",
+      "input": {
+        "detail": {
+          "email": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"mobile\"",
+      "input": {
+        "detail": {
+          "mobile": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"Reason\"",
+      "input": {
+        "detail": {
+          "Reason": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"reasons\"",
+      "input": {
+        "detail": {
+          "reasons": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"adminChanges\"",
+      "input": {
+        "detail": {
+          "adminChanges": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"before\"",
+      "input": {
+        "detail": {
+          "before": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"after\"",
+      "input": {
+        "detail": {
+          "after": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"refreshToken\"",
+      "input": {
+        "detail": {
+          "refreshToken": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"__proto__\"",
+      "input": {
+        "detail": {
+          "__proto__": "v"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "unsafe: \"\"",
+      "input": {
+        "detail": {
+          "": "v"
+        }
+      },
+      "output": null
+    }
+  ]
+}

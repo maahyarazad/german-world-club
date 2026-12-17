@@ -1,0 +1,826 @@
+{
+  "source": "server/src/plugins/03-canonical-origin.ts",
+  "meaningfulParams": [],
+  "canonicalise": [
+    {
+      "input": {
+        "url": "/",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/en",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/EN",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/en"
+    },
+    {
+      "input": {
+        "url": "/en/",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/en"
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "WWW.German-World-Club.EXAMPLE",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "www.german-world-club.example:443",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "www.german-world-club.example:8443",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "www.german-world-club.example",
+        "protocol": "http",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/About",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/ABOUT/Team",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about/team"
+    },
+    {
+      "input": {
+        "url": "/about/",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about//team",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about/team"
+    },
+    {
+      "input": {
+        "url": "//about",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about///",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "///",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/"
+    },
+    {
+      "input": {
+        "url": "/about?utm_source=x",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about?a=1&b=2",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about?",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about??x",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about?a?b",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about?x=1#frag",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about?%FF",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/media/Abc/Original.JPG",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/media/abc/",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/media/abc"
+    },
+    {
+      "input": {
+        "url": "/Media/abc",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/health/live",
+        "host": "localhost",
+        "protocol": "http",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/health/live"
+    },
+    {
+      "input": {
+        "url": "/Health/Live/",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/Health/Live"
+    },
+    {
+      "input": {
+        "url": "/health",
+        "host": "localhost:3101",
+        "protocol": "http",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/health"
+    },
+    {
+      "input": {
+        "url": "/Robots.txt",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/robots.txt/",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/robots.txt"
+    },
+    {
+      "input": {
+        "url": "/SITEMAP.XML",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/İmprint",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/i̇mprint"
+    },
+    {
+      "input": {
+        "url": "/Konsole",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/konsole"
+    },
+    {
+      "input": {
+        "url": "/Café",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/café"
+    },
+    {
+      "input": {
+        "url": "/caf%C3%A9",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/caf%c3%a9"
+    },
+    {
+      "input": {
+        "url": "/CAF%C3%A9",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/caf%c3%a9"
+    },
+    {
+      "input": {
+        "url": "/a b",
+        "host": "www.german-world-club.example",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": null,
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "www.german-world-club.example",
+        "protocol": null,
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/ABOUT",
+        "host": null,
+        "protocol": null,
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "",
+        "protocol": "https",
+        "origin": "https://www.german-world-club.example"
+      },
+      "output": "https://www.german-world-club.example/about"
+    },
+    {
+      "input": {
+        "url": "/",
+        "host": "127.0.0.1:3101",
+        "protocol": "http",
+        "origin": "http://localhost:3101"
+      },
+      "output": "http://localhost:3101/"
+    },
+    {
+      "input": {
+        "url": "/",
+        "host": "localhost:3101",
+        "protocol": "http",
+        "origin": "http://localhost:3101"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/ABOUT",
+        "host": "localhost:3101",
+        "protocol": "http",
+        "origin": "http://localhost:3101"
+      },
+      "output": "http://localhost:3101/about"
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "localhost",
+        "protocol": "http",
+        "origin": "http://localhost:3101"
+      },
+      "output": "http://localhost:3101/about"
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "localhost:80",
+        "protocol": "http",
+        "origin": "http://localhost"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "localhost",
+        "protocol": "http",
+        "origin": "http://localhost:80"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "localhost:443",
+        "protocol": "http",
+        "origin": "http://localhost"
+      },
+      "output": "http://localhost/about"
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "EXAMPLE.com:80",
+        "protocol": "http",
+        "origin": "http://example.com/"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/about",
+        "host": "example.com",
+        "protocol": "http",
+        "origin": "http://example.com/base/"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "url": "/x",
+        "host": "example.com",
+        "protocol": "http",
+        "origin": "HTTP://EXAMPLE.COM"
+      },
+      "output": null
+    }
+  ],
+  "normaliseHost": [
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "WWW.German-World-Club.EXAMPLE",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example:443",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example:8443",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example:8443"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "http"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "localhost",
+        "protocol": "http"
+      },
+      "output": "localhost"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "localhost:3101",
+        "protocol": "http"
+      },
+      "output": "localhost:3101"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "https"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "www.german-world-club.example",
+        "protocol": "http"
+      },
+      "output": "www.german-world-club.example"
+    },
+    {
+      "input": {
+        "host": "",
+        "protocol": "https"
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "host": "127.0.0.1:3101",
+        "protocol": "http"
+      },
+      "output": "127.0.0.1:3101"
+    },
+    {
+      "input": {
+        "host": "localhost:3101",
+        "protocol": "http"
+      },
+      "output": "localhost:3101"
+    },
+    {
+      "input": {
+        "host": "localhost:3101",
+        "protocol": "http"
+      },
+      "output": "localhost:3101"
+    },
+    {
+      "input": {
+        "host": "localhost",
+        "protocol": "http"
+      },
+      "output": "localhost"
+    },
+    {
+      "input": {
+        "host": "localhost:80",
+        "protocol": "http"
+      },
+      "output": "localhost"
+    },
+    {
+      "input": {
+        "host": "localhost",
+        "protocol": "http"
+      },
+      "output": "localhost"
+    },
+    {
+      "input": {
+        "host": "localhost:443",
+        "protocol": "http"
+      },
+      "output": "localhost:443"
+    },
+    {
+      "input": {
+        "host": "EXAMPLE.com:80",
+        "protocol": "http"
+      },
+      "output": "example.com"
+    },
+    {
+      "input": {
+        "host": "example.com",
+        "protocol": "http"
+      },
+      "output": "example.com"
+    },
+    {
+      "input": {
+        "host": "example.com",
+        "protocol": "http"
+      },
+      "output": "example.com"
+    }
+  ]
+}

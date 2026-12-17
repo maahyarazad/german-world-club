@@ -1,0 +1,384 @@
+{
+  "source": "packages/contracts/src/marketplace.ts",
+  "categories": [
+    {
+      "category": "vehicle",
+      "modes": [
+        "offer",
+        "request"
+      ],
+      "requiredFields": [
+        "make"
+      ],
+      "filterableFields": [
+        "make",
+        "price_minor"
+      ],
+      "fields": [
+        {
+          "key": "make",
+          "kind": "text",
+          "required": true,
+          "max": 60,
+          "filterable": true
+        },
+        {
+          "key": "model",
+          "kind": "text",
+          "required": false,
+          "max": 60
+        },
+        {
+          "key": "year",
+          "kind": "integer",
+          "required": false,
+          "min": 1900,
+          "max": 2100
+        },
+        {
+          "key": "mileage_km",
+          "kind": "integer",
+          "required": false,
+          "min": 0
+        },
+        {
+          "key": "price_minor",
+          "kind": "money",
+          "required": false,
+          "min": 0,
+          "filterable": true
+        },
+        {
+          "key": "currency",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "EUR",
+            "AED",
+            "USD",
+            "GBP",
+            "CHF"
+          ]
+        },
+        {
+          "key": "fuel",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "petrol",
+            "diesel",
+            "hybrid",
+            "electric",
+            "other"
+          ]
+        },
+        {
+          "key": "transmission",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "manual",
+            "automatic"
+          ]
+        },
+        {
+          "key": "body_type",
+          "kind": "text",
+          "required": false,
+          "max": 40
+        },
+        {
+          "key": "condition",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "new",
+            "used"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "property",
+      "modes": [
+        "offer",
+        "request"
+      ],
+      "requiredFields": [
+        "deal",
+        "city"
+      ],
+      "filterableFields": [
+        "deal",
+        "rooms",
+        "price_minor",
+        "city"
+      ],
+      "fields": [
+        {
+          "key": "deal",
+          "kind": "enum",
+          "required": true,
+          "options": [
+            "rent",
+            "sale"
+          ],
+          "filterable": true
+        },
+        {
+          "key": "rooms",
+          "kind": "decimal",
+          "required": false,
+          "min": 0,
+          "filterable": true
+        },
+        {
+          "key": "size_sqm",
+          "kind": "decimal",
+          "required": false,
+          "min": 0
+        },
+        {
+          "key": "price_minor",
+          "kind": "money",
+          "required": false,
+          "min": 0,
+          "filterable": true
+        },
+        {
+          "key": "currency",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "EUR",
+            "AED",
+            "USD",
+            "GBP",
+            "CHF"
+          ]
+        },
+        {
+          "key": "city",
+          "kind": "text",
+          "required": true,
+          "max": 80,
+          "filterable": true
+        },
+        {
+          "key": "postal_code",
+          "kind": "text",
+          "required": false,
+          "max": 12
+        },
+        {
+          "key": "available_from",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "category": "job",
+      "modes": [
+        "request"
+      ],
+      "requiredFields": [
+        "employment_type",
+        "city"
+      ],
+      "filterableFields": [
+        "seniority",
+        "city",
+        "salary_min_minor",
+        "salary_max_minor"
+      ],
+      "fields": [
+        {
+          "key": "employment_type",
+          "kind": "enum",
+          "required": true,
+          "options": [
+            "full_time",
+            "part_time",
+            "contract",
+            "internship"
+          ]
+        },
+        {
+          "key": "seniority",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "junior",
+            "mid",
+            "senior",
+            "lead"
+          ],
+          "filterable": true
+        },
+        {
+          "key": "department",
+          "kind": "text",
+          "required": false,
+          "max": 80
+        },
+        {
+          "key": "city",
+          "kind": "text",
+          "required": true,
+          "max": 80,
+          "filterable": true
+        },
+        {
+          "key": "remote",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "onsite",
+            "hybrid",
+            "remote"
+          ]
+        },
+        {
+          "key": "salary_min_minor",
+          "kind": "money",
+          "required": false,
+          "min": 0,
+          "filterable": true
+        },
+        {
+          "key": "salary_max_minor",
+          "kind": "money",
+          "required": false,
+          "min": 0,
+          "filterable": true
+        },
+        {
+          "key": "currency",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "EUR",
+            "AED",
+            "USD",
+            "GBP",
+            "CHF"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "general",
+      "modes": [
+        "offer",
+        "request"
+      ],
+      "requiredFields": [
+        "kind"
+      ],
+      "filterableFields": [
+        "kind",
+        "price_minor"
+      ],
+      "fields": [
+        {
+          "key": "kind",
+          "kind": "enum",
+          "required": true,
+          "options": [
+            "product",
+            "service"
+          ],
+          "filterable": true
+        },
+        {
+          "key": "price_minor",
+          "kind": "money",
+          "required": false,
+          "min": 0,
+          "filterable": true
+        },
+        {
+          "key": "currency",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "EUR",
+            "AED",
+            "USD",
+            "GBP",
+            "CHF"
+          ]
+        },
+        {
+          "key": "condition",
+          "kind": "enum",
+          "required": false,
+          "options": [
+            "new",
+            "used",
+            "n/a"
+          ]
+        }
+      ]
+    }
+  ],
+  "modeAllowed": [
+    {
+      "input": {
+        "category": "vehicle",
+        "mode": "offer"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "category": "vehicle",
+        "mode": "request"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "category": "property",
+        "mode": "offer"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "category": "property",
+        "mode": "request"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "category": "job",
+        "mode": "offer"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "category": "job",
+        "mode": "request"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "category": "general",
+        "mode": "offer"
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "category": "general",
+        "mode": "request"
+      },
+      "output": true
+    }
+  ]
+}

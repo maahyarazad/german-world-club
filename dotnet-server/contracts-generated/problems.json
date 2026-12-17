@@ -1,0 +1,440 @@
+[
+  {
+    "key": "VALIDATION_FAILED",
+    "type": "https://german-world-club.com/problems/validation-failed",
+    "title": "Validation failed",
+    "status": 400
+  },
+  {
+    "key": "INVALID_CREDENTIALS",
+    "type": "https://german-world-club.com/problems/invalid-credentials",
+    "title": "Invalid credentials",
+    "status": 401
+  },
+  {
+    "key": "INVALID_OTP",
+    "type": "https://german-world-club.com/problems/invalid-otp",
+    "title": "Invalid one-time code",
+    "status": 401
+  },
+  {
+    "key": "OTP_EXPIRED",
+    "type": "https://german-world-club.com/problems/otp-expired",
+    "title": "One-time code expired",
+    "status": 410
+  },
+  {
+    "key": "OTP_ATTEMPTS_EXCEEDED",
+    "type": "https://german-world-club.com/problems/otp-attempts-exceeded",
+    "title": "Too many attempts",
+    "status": 429
+  },
+  {
+    "key": "EMAIL_IN_USE",
+    "type": "https://german-world-club.com/problems/email-in-use",
+    "title": "Email address already in use",
+    "status": 409
+  },
+  {
+    "key": "MOBILE_IN_USE",
+    "type": "https://german-world-club.com/problems/mobile-in-use",
+    "title": "Mobile number already in use",
+    "status": 409
+  },
+  {
+    "key": "INVALID_MOBILE",
+    "type": "https://german-world-club.com/problems/invalid-mobile",
+    "title": "Invalid mobile number",
+    "status": 422
+  },
+  {
+    "key": "SMS_DESTINATION_NOT_ALLOWED",
+    "type": "https://german-world-club.com/problems/sms-destination-not-allowed",
+    "title": "SMS not available for this number",
+    "status": 422
+  },
+  {
+    "key": "INVALID_REFRESH_TOKEN",
+    "type": "https://german-world-club.com/problems/invalid-refresh-token",
+    "title": "Invalid refresh token",
+    "status": 401
+  },
+  {
+    "key": "INVALID_RESET_TOKEN",
+    "type": "https://german-world-club.com/problems/invalid-reset-token",
+    "title": "Invalid reset link",
+    "status": 401
+  },
+  {
+    "key": "SESSION_REVOKED",
+    "type": "https://german-world-club.com/problems/session-revoked",
+    "title": "Session revoked",
+    "status": 401
+  },
+  {
+    "key": "UNAUTHENTICATED",
+    "type": "https://german-world-club.com/problems/unauthenticated",
+    "title": "Authentication required",
+    "status": 401
+  },
+  {
+    "key": "ACCOUNT_LOCKED",
+    "type": "https://german-world-club.com/problems/account-locked",
+    "title": "Account locked",
+    "status": 403
+  },
+  {
+    "key": "ACCOUNT_INACTIVE",
+    "type": "https://german-world-club.com/problems/account-inactive",
+    "title": "Account inactive",
+    "status": 403
+  },
+  {
+    "key": "MEMBERSHIP_ENDED",
+    "type": "https://german-world-club.com/problems/membership-ended",
+    "title": "Membership ended",
+    "status": 403
+  },
+  {
+    "key": "PROFILE_INCOMPLETE",
+    "type": "https://german-world-club.com/problems/profile-incomplete",
+    "title": "Profile incomplete",
+    "status": 403
+  },
+  {
+    "key": "APPROVAL_PENDING",
+    "type": "https://german-world-club.com/problems/approval-pending",
+    "title": "Approval pending",
+    "status": 403
+  },
+  {
+    "key": "APPLICATION_DENIED",
+    "type": "https://german-world-club.com/problems/application-denied",
+    "title": "Application denied",
+    "status": 403
+  },
+  {
+    "key": "PROFILING_INCOMPLETE",
+    "type": "https://german-world-club.com/problems/profiling-incomplete",
+    "title": "Profiling incomplete",
+    "status": 403
+  },
+  {
+    "key": "PROFILING_ANSWERS_MISSING",
+    "type": "https://german-world-club.com/problems/profiling-answers-missing",
+    "title": "Profiling answers missing",
+    "status": 409
+  },
+  {
+    "key": "INSUFFICIENT_PERMISSION",
+    "type": "https://german-world-club.com/problems/insufficient-permission",
+    "title": "Insufficient permission",
+    "status": 403
+  },
+  {
+    "key": "CSRF_TOKEN_INVALID",
+    "type": "https://german-world-club.com/problems/csrf-token-invalid",
+    "title": "CSRF token missing or invalid",
+    "status": 403
+  },
+  {
+    "key": "CANNOT_MANAGE_ADMIN",
+    "type": "https://german-world-club.com/problems/cannot-manage-admin",
+    "title": "Cannot manage an administrator",
+    "status": 403
+  },
+  {
+    "key": "CANNOT_CHANGE_SELF",
+    "type": "https://german-world-club.com/problems/cannot-change-self",
+    "title": "Cannot change your own account",
+    "status": 403
+  },
+  {
+    "key": "LAST_SUPERADMIN",
+    "type": "https://german-world-club.com/problems/last-superadmin",
+    "title": "Last superadmin",
+    "status": 409
+  },
+  {
+    "key": "PERMISSION_REQUIRED",
+    "type": "https://german-world-club.com/problems/permission-required",
+    "title": "Permission required",
+    "status": 403
+  },
+  {
+    "key": "NOT_FOUND",
+    "type": "https://german-world-club.com/problems/not-found",
+    "title": "Not found",
+    "status": 404
+  },
+  {
+    "key": "GONE",
+    "type": "https://german-world-club.com/problems/gone",
+    "title": "Gone",
+    "status": 410
+  },
+  {
+    "key": "CONFLICT",
+    "type": "https://german-world-club.com/problems/conflict",
+    "title": "Conflict",
+    "status": 409
+  },
+  {
+    "key": "EVENT_FULL",
+    "type": "https://german-world-club.com/problems/event-full",
+    "title": "Event full",
+    "status": 409
+  },
+  {
+    "key": "REGISTRATION_CLOSED",
+    "type": "https://german-world-club.com/problems/registration-closed",
+    "title": "Registration not open",
+    "status": 409
+  },
+  {
+    "key": "ALREADY_REGISTERED",
+    "type": "https://german-world-club.com/problems/already-registered",
+    "title": "Already registered",
+    "status": 409
+  },
+  {
+    "key": "HANDLE_REQUIRED",
+    "type": "https://german-world-club.com/problems/handle-required",
+    "title": "Handle required",
+    "status": 403
+  },
+  {
+    "key": "HANDLE_CHANGE_TOO_SOON",
+    "type": "https://german-world-club.com/problems/handle-change-too-soon",
+    "title": "Handle changed too recently",
+    "status": 409
+  },
+  {
+    "key": "PUSH_NO_TEST_RECIPIENTS",
+    "type": "https://german-world-club.com/problems/push/no-test-recipients",
+    "title": "No test recipients",
+    "status": 409
+  },
+  {
+    "key": "PUSH_IDEMPOTENCY_CONFLICT",
+    "type": "https://german-world-club.com/problems/push/idempotency-conflict",
+    "title": "Reference already used",
+    "status": 409
+  },
+  {
+    "key": "RATE_LIMITED",
+    "type": "https://german-world-club.com/problems/rate-limited",
+    "title": "Too many requests",
+    "status": 429
+  },
+  {
+    "key": "QUOTA_EXCEEDED",
+    "type": "https://german-world-club.com/problems/quota-exceeded",
+    "title": "Quota exceeded",
+    "status": 422
+  },
+  {
+    "key": "MARKETPLACE_MODE_NOT_ALLOWED",
+    "type": "https://german-world-club.com/problems/marketplace/mode-not-allowed",
+    "title": "Mode not allowed for this category",
+    "status": 422
+  },
+  {
+    "key": "MARKETPLACE_NOT_EDITABLE",
+    "type": "https://german-world-club.com/problems/marketplace/not-editable",
+    "title": "This listing can no longer be edited",
+    "status": 409
+  },
+  {
+    "key": "STORE_EXISTS",
+    "type": "https://german-world-club.com/problems/offers/store-exists",
+    "title": "This organisation already has a store",
+    "status": 409
+  },
+  {
+    "key": "STORE_NOT_FOUND",
+    "type": "https://german-world-club.com/problems/offers/store-not-found",
+    "title": "No store yet",
+    "status": 404
+  },
+  {
+    "key": "STORE_INACTIVE",
+    "type": "https://german-world-club.com/problems/offers/store-inactive",
+    "title": "The store is deactivated",
+    "status": 409
+  },
+  {
+    "key": "OFFER_CATEGORY_REQUIRED",
+    "type": "https://german-world-club.com/problems/offers/category-required",
+    "title": "Choose a category for the offer",
+    "status": 422
+  },
+  {
+    "key": "OFFER_MEDIA_LIMIT",
+    "type": "https://german-world-club.com/problems/offers/media-limit",
+    "title": "Too many media items",
+    "status": 422
+  },
+  {
+    "key": "OFFER_MEDIA_NOT_ATTACHED",
+    "type": "https://german-world-club.com/problems/offers/media-not-attached",
+    "title": "That file is not part of this offer",
+    "status": 422
+  },
+  {
+    "key": "OFFER_SOLD_OUT",
+    "type": "https://german-world-club.com/problems/offers/sold-out",
+    "title": "No units of this offer remain",
+    "status": 409
+  },
+  {
+    "key": "PER_PERSON_LIMIT_REACHED",
+    "type": "https://german-world-club.com/problems/offers/per-person-limit-reached",
+    "title": "Already redeemed the most this offer allows",
+    "status": 409
+  },
+  {
+    "key": "OWN_OFFER",
+    "type": "https://german-world-club.com/problems/offers/own-offer",
+    "title": "An organisation cannot redeem its own offer",
+    "status": 422
+  },
+  {
+    "key": "COVER_ASPECT_RATIO",
+    "type": "https://german-world-club.com/problems/offers/cover-aspect-ratio",
+    "title": "The cover image must be wide (16:9)",
+    "status": 422
+  },
+  {
+    "key": "MEDIA_IN_USE",
+    "type": "https://german-world-club.com/problems/media-in-use",
+    "title": "This file is still in use",
+    "status": 409
+  },
+  {
+    "key": "CITY_REQUIRED",
+    "type": "https://german-world-club.com/problems/city-required",
+    "title": "Choose your city first",
+    "status": 403
+  },
+  {
+    "key": "CITY_UNKNOWN",
+    "type": "https://german-world-club.com/problems/city-unknown",
+    "title": "That city is not in the catalogue",
+    "status": 422
+  },
+  {
+    "key": "CITY_UNCHANGED",
+    "type": "https://german-world-club.com/problems/city-unchanged",
+    "title": "That is already your city",
+    "status": 422
+  },
+  {
+    "key": "CITY_CONFIRMATION_STALE",
+    "type": "https://german-world-club.com/problems/city-confirmation-stale",
+    "title": "The confirmation is out of date",
+    "status": 409
+  },
+  {
+    "key": "CITY_OPEN_RECORDS",
+    "type": "https://german-world-club.com/problems/city-open-records",
+    "title": "Close your active listings before changing city",
+    "status": 409
+  },
+  {
+    "key": "CITY_CHANGE_NOT_AVAILABLE",
+    "type": "https://german-world-club.com/problems/city-change-not-available",
+    "title": "You have already changed city this month",
+    "status": 409
+  },
+  {
+    "key": "CITY_ALREADY_REQUESTED",
+    "type": "https://german-world-club.com/problems/city-already-requested",
+    "title": "This city is already requested or authorised",
+    "status": 409
+  },
+  {
+    "key": "CITY_REQUEST_DECIDED",
+    "type": "https://german-world-club.com/problems/city-request-decided",
+    "title": "This request has already been decided",
+    "status": 409
+  },
+  {
+    "key": "CITY_HAS_ACTIVE_OFFERS",
+    "type": "https://german-world-club.com/problems/city-has-active-offers",
+    "title": "Active offers still run in this city",
+    "status": 409
+  },
+  {
+    "key": "CITY_NOT_ASSIGNABLE",
+    "type": "https://german-world-club.com/problems/city-not-assignable",
+    "title": "This city cannot be assigned to that account",
+    "status": 422
+  },
+  {
+    "key": "CITY_NOT_AUTHORISED",
+    "type": "https://german-world-club.com/problems/city-not-authorised",
+    "title": "The organisation is not authorised for that city",
+    "status": 422
+  },
+  {
+    "key": "CITY_NOT_ASSIGNED",
+    "type": "https://german-world-club.com/problems/city-not-assigned",
+    "title": "That city is not assigned to you",
+    "status": 403
+  },
+  {
+    "key": "OFFER_CITY_REQUIRED",
+    "type": "https://german-world-club.com/problems/offer-city-required",
+    "title": "An offer needs at least one city",
+    "status": 422
+  },
+  {
+    "key": "UNSUPPORTED_MEDIA_TYPE",
+    "type": "https://german-world-club.com/problems/unsupported-media-type",
+    "title": "Unsupported media type",
+    "status": 400
+  },
+  {
+    "key": "MEDIA_DIMENSIONS_EXCEEDED",
+    "type": "https://german-world-club.com/problems/media-dimensions-exceeded",
+    "title": "Media dimensions exceeded",
+    "status": 400
+  },
+  {
+    "key": "MEDIA_TOO_LARGE",
+    "type": "https://german-world-club.com/problems/media-too-large",
+    "title": "Media too large",
+    "status": 413
+  },
+  {
+    "key": "MEDIA_QUOTA_EXCEEDED",
+    "type": "https://german-world-club.com/problems/media-quota-exceeded",
+    "title": "Media quota exceeded",
+    "status": 409
+  },
+  {
+    "key": "MEDIA_PROCESSING_UNAVAILABLE",
+    "type": "https://german-world-club.com/problems/media-processing-unavailable",
+    "title": "Media processing unavailable",
+    "status": 503
+  },
+  {
+    "key": "INTERNAL",
+    "type": "https://german-world-club.com/problems/internal",
+    "title": "Internal error",
+    "status": 500
+  },
+  {
+    "key": "REQUEST_DEADLINE_EXCEEDED",
+    "type": "https://german-world-club.com/problems/request-deadline-exceeded",
+    "title": "Request deadline exceeded",
+    "status": 503
+  },
+  {
+    "key": "SERVICE_UNAVAILABLE",
+    "type": "https://german-world-club.com/problems/service-unavailable",
+    "title": "Service unavailable",
+    "status": 503
+  }
+]

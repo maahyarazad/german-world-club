@@ -1,0 +1,143 @@
+{
+  "source": "server/src/plugins/04-legacy-redirects.ts",
+  "normalisePath": [
+    {
+      "input": {
+        "url": "/"
+      },
+      "output": "/"
+    },
+    {
+      "input": {
+        "url": "/old-page"
+      },
+      "output": "/old-page"
+    },
+    {
+      "input": {
+        "url": "/Old-Page"
+      },
+      "output": "/old-page"
+    },
+    {
+      "input": {
+        "url": "/old-page/"
+      },
+      "output": "/old-page"
+    },
+    {
+      "input": {
+        "url": "/old-page//"
+      },
+      "output": "/old-page"
+    },
+    {
+      "input": {
+        "url": "//old-page"
+      },
+      "output": "/old-page"
+    },
+    {
+      "input": {
+        "url": "/old//page"
+      },
+      "output": "/old/page"
+    },
+    {
+      "input": {
+        "url": "/old-page?x=1"
+      },
+      "output": "/old-page"
+    },
+    {
+      "input": {
+        "url": "/old-page?"
+      },
+      "output": "/old-page"
+    },
+    {
+      "input": {
+        "url": "/OLD-PAGE/?x=1"
+      },
+      "output": "/old-page"
+    },
+    {
+      "input": {
+        "url": "//"
+      },
+      "output": "/"
+    },
+    {
+      "input": {
+        "url": "///"
+      },
+      "output": "/"
+    },
+    {
+      "input": {
+        "url": "/a/"
+      },
+      "output": "/a"
+    },
+    {
+      "input": {
+        "url": "/a/b/c/"
+      },
+      "output": "/a/b/c"
+    },
+    {
+      "input": {
+        "url": "/İmprint"
+      },
+      "output": "/i̇mprint"
+    },
+    {
+      "input": {
+        "url": "/Konsole"
+      },
+      "output": "/konsole"
+    },
+    {
+      "input": {
+        "url": "/Café"
+      },
+      "output": "/café"
+    },
+    {
+      "input": {
+        "url": "/caf%C3%A9"
+      },
+      "output": "/caf%c3%a9"
+    },
+    {
+      "input": {
+        "url": "/CAF%C3%A9"
+      },
+      "output": "/caf%c3%a9"
+    },
+    {
+      "input": {
+        "url": "/a b"
+      },
+      "output": "/a b"
+    },
+    {
+      "input": {
+        "url": "/a?b?c"
+      },
+      "output": "/a"
+    },
+    {
+      "input": {
+        "url": "/a??c"
+      },
+      "output": "/a"
+    },
+    {
+      "input": {
+        "url": ""
+      },
+      "output": ""
+    }
+  ]
+}

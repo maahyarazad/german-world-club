@@ -1,0 +1,187 @@
+{
+  "source": "packages/contracts/src/media.ts",
+  "sniffImageType": [
+    {
+      "name": "jpeg (JFIF)",
+      "input": {
+        "hex": "ffd8ffe000104a4649460001"
+      },
+      "output": "image/jpeg"
+    },
+    {
+      "name": "jpeg (Exif)",
+      "input": {
+        "hex": "ffd8ffe10010457869660000"
+      },
+      "output": "image/jpeg"
+    },
+    {
+      "name": "jpeg, only the 3 magic bytes",
+      "input": {
+        "hex": "ffd8ff"
+      },
+      "output": "image/jpeg"
+    },
+    {
+      "name": "png",
+      "input": {
+        "hex": "89504e470d0a1a0a0000000d"
+      },
+      "output": "image/png"
+    },
+    {
+      "name": "png, truncated to 7 bytes",
+      "input": {
+        "hex": "89504e470d0a1a"
+      },
+      "output": null
+    },
+    {
+      "name": "webp",
+      "input": {
+        "hex": "524946462400000057454250"
+      },
+      "output": "image/webp"
+    },
+    {
+      "name": "riff but not webp (a wav)",
+      "input": {
+        "hex": "524946462400000057415645"
+      },
+      "output": null
+    },
+    {
+      "name": "avif",
+      "input": {
+        "hex": "00000018667479706176696600000000"
+      },
+      "output": "image/avif"
+    },
+    {
+      "name": "avif sequence",
+      "input": {
+        "hex": "00000018667479706176697300000000"
+      },
+      "output": "image/avif"
+    },
+    {
+      "name": "heic",
+      "input": {
+        "hex": "00000018667479706865696300000000"
+      },
+      "output": "image/heic"
+    },
+    {
+      "name": "heic (heix)",
+      "input": {
+        "hex": "00000018667479706865697800000000"
+      },
+      "output": "image/heic"
+    },
+    {
+      "name": "heic (hevc)",
+      "input": {
+        "hex": "00000018667479706865766300000000"
+      },
+      "output": "image/heic"
+    },
+    {
+      "name": "heic (hevx)",
+      "input": {
+        "hex": "00000018667479706865767800000000"
+      },
+      "output": "image/heic"
+    },
+    {
+      "name": "heic (heim)",
+      "input": {
+        "hex": "00000018667479706865696d00000000"
+      },
+      "output": "image/heic"
+    },
+    {
+      "name": "heic (heis)",
+      "input": {
+        "hex": "00000018667479706865697300000000"
+      },
+      "output": "image/heic"
+    },
+    {
+      "name": "heif (mif1)",
+      "input": {
+        "hex": "00000018667479706d69663100000000"
+      },
+      "output": "image/heif"
+    },
+    {
+      "name": "heif (msf1)",
+      "input": {
+        "hex": "00000018667479706d73663100000000"
+      },
+      "output": "image/heif"
+    },
+    {
+      "name": "mp4 (isom): not an image",
+      "input": {
+        "hex": "000000186674797069736f6d00000000"
+      },
+      "output": null
+    },
+    {
+      "name": "quicktime: not an image",
+      "input": {
+        "hex": "00000018667479707174202000000000"
+      },
+      "output": null
+    },
+    {
+      "name": "gif",
+      "input": {
+        "hex": "474946383961010001000000"
+      },
+      "output": null
+    },
+    {
+      "name": "pdf",
+      "input": {
+        "hex": "255044462d312e370a25e2e3"
+      },
+      "output": null
+    },
+    {
+      "name": "empty",
+      "input": {
+        "hex": ""
+      },
+      "output": null
+    },
+    {
+      "name": "11 bytes of zeros",
+      "input": {
+        "hex": "0000000000000000000000"
+      },
+      "output": null
+    },
+    {
+      "name": "ftyp truncated before the brand",
+      "input": {
+        "hex": "0000001866747970686569"
+      },
+      "output": null
+    },
+    {
+      "name": "a .heic NAME with JPEG bytes (the name is never read)",
+      "input": {
+        "hex": "ffd8ffdb0043000302020202"
+      },
+      "output": "image/jpeg"
+    },
+    {
+      "name": "html pretending to be an image",
+      "input": {
+        "hex": "3c68746d6c3e3c626f64793e"
+      },
+      "output": null
+    }
+  ]
+}

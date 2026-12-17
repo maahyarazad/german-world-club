@@ -1,0 +1,274 @@
+{
+  "source": "server/src/db/text-search.ts",
+  "maxTerms": "SearchConstants.MaxTerms",
+  "cases": [
+    {
+      "input": {
+        "q": null
+      },
+      "terms": [],
+      "escaped": ""
+    },
+    {
+      "input": {
+        "q": ""
+      },
+      "terms": [],
+      "escaped": ""
+    },
+    {
+      "input": {
+        "q": "   "
+      },
+      "terms": [],
+      "escaped": "   "
+    },
+    {
+      "input": {
+        "q": "rad"
+      },
+      "terms": [
+        "rad"
+      ],
+      "escaped": "rad"
+    },
+    {
+      "input": {
+        "q": "Fahrrad"
+      },
+      "terms": [
+        "Fahrrad"
+      ],
+      "escaped": "Fahrrad"
+    },
+    {
+      "input": {
+        "q": "fahr  rad"
+      },
+      "terms": [
+        "fahr",
+        "rad"
+      ],
+      "escaped": "fahr  rad"
+    },
+    {
+      "input": {
+        "q": "a b c d e f g h"
+      },
+      "terms": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f"
+      ],
+      "escaped": "a b c d e f g h"
+    },
+    {
+      "input": {
+        "q": "Rad rad RAD"
+      },
+      "terms": [
+        "Rad"
+      ],
+      "escaped": "Rad rad RAD"
+    },
+    {
+      "input": {
+        "q": "50%"
+      },
+      "terms": [
+        "50%"
+      ],
+      "escaped": "50\\%"
+    },
+    {
+      "input": {
+        "q": "100_percent"
+      },
+      "terms": [
+        "100_percent"
+      ],
+      "escaped": "100\\_percent"
+    },
+    {
+      "input": {
+        "q": "back\\slash"
+      },
+      "terms": [
+        "back\\slash"
+      ],
+      "escaped": "back\\\\slash"
+    },
+    {
+      "input": {
+        "q": "%_\\"
+      },
+      "terms": [
+        "%_\\"
+      ],
+      "escaped": "\\%\\_\\\\"
+    },
+    {
+      "input": {
+        "q": "a\tb\nc\rd"
+      },
+      "terms": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "escaped": "a\tb\nc\rd"
+    },
+    {
+      "input": {
+        "q": "a b"
+      },
+      "terms": [
+        "a",
+        "b"
+      ],
+      "escaped": "a b"
+    },
+    {
+      "input": {
+        "q": "a﻿b"
+      },
+      "terms": [
+        "a",
+        "b"
+      ],
+      "escaped": "a﻿b"
+    },
+    {
+      "input": {
+        "q": "ab"
+      },
+      "terms": [
+        "ab"
+      ],
+      "escaped": "ab"
+    },
+    {
+      "input": {
+        "q": "a b"
+      },
+      "terms": [
+        "a",
+        "b"
+      ],
+      "escaped": "a b"
+    },
+    {
+      "input": {
+        "q": "a　b"
+      },
+      "terms": [
+        "a",
+        "b"
+      ],
+      "escaped": "a　b"
+    },
+    {
+      "input": {
+        "q": "a᠎b"
+      },
+      "terms": [
+        "a᠎b"
+      ],
+      "escaped": "a᠎b"
+    },
+    {
+      "input": {
+        "q": "a​b"
+      },
+      "terms": [
+        "a​b"
+      ],
+      "escaped": "a​b"
+    },
+    {
+      "input": {
+        "q": "Straße STRASSE"
+      },
+      "terms": [
+        "Straße",
+        "STRASSE"
+      ],
+      "escaped": "Straße STRASSE"
+    },
+    {
+      "input": {
+        "q": "İstanbul istanbul"
+      },
+      "terms": [
+        "İstanbul",
+        "istanbul"
+      ],
+      "escaped": "İstanbul istanbul"
+    },
+    {
+      "input": {
+        "q": "ǅ ǆ Ǆ"
+      },
+      "terms": [
+        "ǅ"
+      ],
+      "escaped": "ǅ ǆ Ǆ"
+    },
+    {
+      "input": {
+        "q": "CAFÉ café"
+      },
+      "terms": [
+        "CAFÉ"
+      ],
+      "escaped": "CAFÉ café"
+    },
+    {
+      "input": {
+        "q": "ΣΑΣ σας"
+      },
+      "terms": [
+        "ΣΑΣ"
+      ],
+      "escaped": "ΣΑΣ σας"
+    },
+    {
+      "input": {
+        "q": "  lead and trail  "
+      },
+      "terms": [
+        "lead",
+        "and",
+        "trail"
+      ],
+      "escaped": "  lead and trail  "
+    },
+    {
+      "input": {
+        "q": "one two three four five six seven eight"
+      },
+      "terms": [
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six"
+      ],
+      "escaped": "one two three four five six seven eight"
+    },
+    {
+      "input": {
+        "q": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "terms": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "escaped": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ]
+}

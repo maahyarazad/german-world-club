@@ -1,0 +1,107 @@
+{
+  "source": "server/src/modules/auth/otp.ts",
+  "digitsForPurpose": [
+    {
+      "input": {
+        "purpose": "login"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "device_approval"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "mobile_verification"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "email_verification"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "password_reset"
+      },
+      "output": 6
+    },
+    {
+      "input": {
+        "purpose": "password_reset "
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": " password_reset"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "PASSWORD_RESET"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "Password_Reset"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": ""
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "unknown"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "passwordreset"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "reset"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "password-reset"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "login\n"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "mobile"
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "purpose": "verify"
+      },
+      "output": 4
+    }
+  ]
+}

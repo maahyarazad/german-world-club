@@ -1,0 +1,194 @@
+{
+  "source": "packages/contracts/src/request-id.ts",
+  "cases": [
+    {
+      "input": {
+        "value": "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+      },
+      "isRequestId": true,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "01arz3ndektsv4rrffq69g5fav"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "01ARZ3NDEKTSV4RRFFQ69G5FAI"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "01ARZ3NDEKTSV4RRFFQ69G5FAL"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "01ARZ3NDEKTSV4RRFFQ69G5FAO"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "01ARZ3NDEKTSV4RRFFQ69G5FAU"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "01ARZ3NDEKTSV4RRFFQ69G5FA"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "01ARZ3NDEKTSV4RRFFQ69G5FAVV"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "01ARZ3NDEKTSV4RRFFQ69G5FAV\n"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": " 01ARZ3NDEKTSV4RRFFQ69G5FAV"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "7ZZZZZZZZZZZZZZZZZZZZZZZZZ"
+      },
+      "isRequestId": true,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "00000000000000000000000000"
+      },
+      "isRequestId": true,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": ""
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "abcdefgh"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "abc_def-ghi"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "abcdefg"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "with space"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "tab\there"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "new\nline"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "cafécafé"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "abcdefgh\n"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    },
+    {
+      "input": {
+        "value": "12345678"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "--------"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "________"
+      },
+      "isRequestId": false,
+      "isClientRequestId": true
+    },
+    {
+      "input": {
+        "value": "abc.def.ghi"
+      },
+      "isRequestId": false,
+      "isClientRequestId": false
+    }
+  ]
+}

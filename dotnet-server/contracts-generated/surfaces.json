@@ -1,0 +1,2324 @@
+{
+  "surfaces": [
+    {
+      "name": "landing",
+      "prefixes": [
+        "/"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "First point of contact for all audiences"
+    },
+    {
+      "name": "landing-en",
+      "prefixes": [
+        "/en"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "English half of the landing translation pair"
+    },
+    {
+      "name": "magazine",
+      "prefixes": [
+        "/magazine",
+        "/news"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "Primary organic-traffic driver"
+    },
+    {
+      "name": "partners",
+      "prefixes": [
+        "/partners"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "Monetized — sponsors pay for this visibility"
+    },
+    {
+      "name": "outlets",
+      "prefixes": [
+        "/outlets"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "Monetized — local-business presence per branch"
+    },
+    {
+      "name": "events-public",
+      "prefixes": [
+        "/events"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "Drives awareness and partner/press interest"
+    },
+    {
+      "name": "recaps",
+      "prefixes": [
+        "/recaps"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "Credibility content; galleries need alt text"
+    },
+    {
+      "name": "institutional",
+      "prefixes": [
+        "/committees",
+        "/about",
+        "/legal",
+        "/imprint"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "Institutional credibility"
+    },
+    {
+      "name": "marketplace-discovery",
+      "prefixes": [
+        "/marktplatz"
+      ],
+      "public": true,
+      "indexed": true,
+      "shell": false,
+      "why": "Discovery page: counts only, no listing content (FR-034/035)"
+    },
+    {
+      "name": "crawl-control",
+      "prefixes": [
+        "/robots.txt",
+        "/sitemap.xml"
+      ],
+      "public": true,
+      "indexed": false,
+      "shell": false,
+      "why": "Directives themselves are not content"
+    },
+    {
+      "name": "media-delivery",
+      "prefixes": [
+        "/media"
+      ],
+      "public": true,
+      "indexed": false,
+      "shell": false,
+      "why": "Derivatives are referenced by pages, not indexed as pages"
+    },
+    {
+      "name": "health",
+      "prefixes": [
+        "/health"
+      ],
+      "public": true,
+      "indexed": false,
+      "shell": false,
+      "why": "Operational endpoint"
+    },
+    {
+      "name": "rag",
+      "prefixes": [
+        "/rag"
+      ],
+      "public": true,
+      "indexed": false,
+      "shell": false,
+      "why": "Public question answering; generated per request, never a page"
+    },
+    {
+      "name": "referral-landing",
+      "prefixes": [
+        "/r"
+      ],
+      "public": true,
+      "indexed": false,
+      "shell": false,
+      "why": "Referral landing page; per-person, never a search result"
+    },
+    {
+      "name": "app-links",
+      "prefixes": [
+        "/.well-known"
+      ],
+      "public": true,
+      "indexed": false,
+      "shell": false,
+      "why": "OS app-link verification files"
+    },
+    {
+      "name": "dev-docs",
+      "prefixes": [
+        "/swagger-ui"
+      ],
+      "public": true,
+      "indexed": false,
+      "shell": false,
+      "why": "Development-only API explorer; never mounted outside development"
+    },
+    {
+      "name": "portal",
+      "prefixes": [
+        "/portal"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Member PII — gated"
+    },
+    {
+      "name": "threads",
+      "prefixes": [
+        "/threads"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Member-only discussion; invite-only club"
+    },
+    {
+      "name": "messages",
+      "prefixes": [
+        "/messages"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Private correspondence"
+    },
+    {
+      "name": "marketplace",
+      "prefixes": [
+        "/marketplace"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Member-only classifieds"
+    },
+    {
+      "name": "checkout",
+      "prefixes": [
+        "/checkout",
+        "/register"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Transactional, member-only"
+    },
+    {
+      "name": "invitations",
+      "prefixes": [
+        "/invite"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "One-time tokens; must never be crawled"
+    },
+    {
+      "name": "admin",
+      "prefixes": [
+        "/admin"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Back-office"
+    },
+    {
+      "name": "console",
+      "prefixes": [
+        "/konsole"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": true,
+      "why": "Gated console for members, staff, merchants and partners"
+    },
+    {
+      "name": "auth",
+      "prefixes": [
+        "/auth"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Credential endpoints"
+    },
+    {
+      "name": "onboarding",
+      "prefixes": [
+        "/onboarding"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Applicant personal data and one-time codes"
+    },
+    {
+      "name": "profile",
+      "prefixes": [
+        "/profile"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Member PII — gated"
+    },
+    {
+      "name": "member-api",
+      "prefixes": [
+        "/member"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Member-only resources that share a name with a public page"
+    },
+    {
+      "name": "merchant-api",
+      "prefixes": [
+        "/merchant"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "A merchant's own store, offers and reports — gated"
+    },
+    {
+      "name": "partner-api",
+      "prefixes": [
+        "/partner"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "A partner's own resources, and the offers every account may browse — gated"
+    },
+    {
+      "name": "referrals",
+      "prefixes": [
+        "/referrals"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "A person's referrals and XP — gated"
+    },
+    {
+      "name": "api",
+      "prefixes": [
+        "/api"
+      ],
+      "public": false,
+      "indexed": false,
+      "shell": false,
+      "why": "Machine interface"
+    }
+  ],
+  "gatedDefault": {
+    "name": "unknown",
+    "public": false,
+    "indexed": false
+  },
+  "disallowedPrefixes": [
+    "/portal",
+    "/threads",
+    "/messages",
+    "/marketplace",
+    "/checkout",
+    "/register",
+    "/invite",
+    "/admin",
+    "/konsole",
+    "/auth",
+    "/onboarding",
+    "/profile",
+    "/member",
+    "/merchant",
+    "/partner",
+    "/referrals",
+    "/api"
+  ],
+  "cases": [
+    {
+      "audience": "public",
+      "url": "/",
+      "name": "landing",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/en",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/en/",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/en?lang=en",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/marktplatz",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/marktplatz/",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/marketplace",
+      "name": "marketplace",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/marketplace/123",
+      "name": "marketplace",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/robots.txt",
+      "name": "crawl-control",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/sitemap.xml",
+      "name": "crawl-control",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/media/x",
+      "name": "media-delivery",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/events",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/events/",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/events/spring-gala",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/events/spring-gala/register",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/EVENTS/x",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/ADMIN",
+      "name": "admin",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/admin",
+      "name": "admin",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/admin/members",
+      "name": "admin",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/konsole",
+      "name": "console",
+      "public": true,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "public",
+      "url": "/konsole/mitglied/threads",
+      "name": "console",
+      "public": true,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "public",
+      "url": "/member/events",
+      "name": "member-api",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/merchant/offers",
+      "name": "merchant-api",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/partner/profile",
+      "name": "partner-api",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/referrals/me",
+      "name": "referrals",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/r/abc12345",
+      "name": "referral-landing",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/auth/me",
+      "name": "auth",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/api/v1/x",
+      "name": "api",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/about",
+      "name": "institutional",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/about-us",
+      "name": "unknown",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/impressum",
+      "name": "unknown",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/imprint",
+      "name": "institutional",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/magazine/some-article",
+      "name": "magazine",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/news",
+      "name": "magazine",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/partners/acme",
+      "name": "partners",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/unknown-page",
+      "name": "unknown",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/some/deeply/nested/path",
+      "name": "unknown",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/events?x=1",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "//",
+      "name": "unknown",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/%61dmin",
+      "name": "unknown",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "public",
+      "url": "/Marktplatz",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/",
+      "name": "landing",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/en",
+      "name": "landing-en",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/en/",
+      "name": "landing-en",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/en?lang=en",
+      "name": "landing-en",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/marktplatz",
+      "name": "marketplace-discovery",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/marktplatz/",
+      "name": "marketplace-discovery",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/marketplace",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/marketplace/123",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/robots.txt",
+      "name": "crawl-control",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/sitemap.xml",
+      "name": "crawl-control",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/media/x",
+      "name": "media-delivery",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/events",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/events/",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/events/spring-gala",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/events/spring-gala/register",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/EVENTS/x",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/ADMIN",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/admin",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/admin/members",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/konsole",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "member",
+      "url": "/konsole/mitglied/threads",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "member",
+      "url": "/member/events",
+      "name": "member-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/merchant/offers",
+      "name": "merchant-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/partner/profile",
+      "name": "partner-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/referrals/me",
+      "name": "referrals",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/r/abc12345",
+      "name": "referral-landing",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/auth/me",
+      "name": "auth",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/api/v1/x",
+      "name": "api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/about",
+      "name": "institutional",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/about-us",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/impressum",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/imprint",
+      "name": "institutional",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/magazine/some-article",
+      "name": "magazine",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/news",
+      "name": "magazine",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/partners/acme",
+      "name": "partners",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/unknown-page",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/some/deeply/nested/path",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/events?x=1",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "//",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/%61dmin",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "member",
+      "url": "/Marktplatz",
+      "name": "marketplace-discovery",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/",
+      "name": "landing",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/en",
+      "name": "landing-en",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/en/",
+      "name": "landing-en",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/en?lang=en",
+      "name": "landing-en",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/marktplatz",
+      "name": "marketplace-discovery",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/marktplatz/",
+      "name": "marketplace-discovery",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/marketplace",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/marketplace/123",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/robots.txt",
+      "name": "crawl-control",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/sitemap.xml",
+      "name": "crawl-control",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/media/x",
+      "name": "media-delivery",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/events",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/events/",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/events/spring-gala",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/events/spring-gala/register",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/EVENTS/x",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/ADMIN",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/admin",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/admin/members",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/konsole",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "staff",
+      "url": "/konsole/mitglied/threads",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "staff",
+      "url": "/member/events",
+      "name": "member-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/merchant/offers",
+      "name": "merchant-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/partner/profile",
+      "name": "partner-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/referrals/me",
+      "name": "referrals",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/r/abc12345",
+      "name": "referral-landing",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/auth/me",
+      "name": "auth",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/api/v1/x",
+      "name": "api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/about",
+      "name": "institutional",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/about-us",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/impressum",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/imprint",
+      "name": "institutional",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/magazine/some-article",
+      "name": "magazine",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/news",
+      "name": "magazine",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/partners/acme",
+      "name": "partners",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/unknown-page",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/some/deeply/nested/path",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/events?x=1",
+      "name": "events-public",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "//",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/%61dmin",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "staff",
+      "url": "/Marktplatz",
+      "name": "marketplace-discovery",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/",
+      "name": "landing",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/en",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/en/",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/en?lang=en",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/marktplatz",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/marktplatz/",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/marketplace",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/marketplace/123",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/robots.txt",
+      "name": "crawl-control",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/sitemap.xml",
+      "name": "crawl-control",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/media/x",
+      "name": "media-delivery",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/events",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/events/",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/events/spring-gala",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/events/spring-gala/register",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/EVENTS/x",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/ADMIN",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/admin",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/admin/members",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/konsole",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "merchant",
+      "url": "/konsole/mitglied/threads",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "merchant",
+      "url": "/member/events",
+      "name": "member-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/merchant/offers",
+      "name": "merchant-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/partner/profile",
+      "name": "partner-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/referrals/me",
+      "name": "referrals",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/r/abc12345",
+      "name": "referral-landing",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/auth/me",
+      "name": "auth",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/api/v1/x",
+      "name": "api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/about",
+      "name": "institutional",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/about-us",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/impressum",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/imprint",
+      "name": "institutional",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/magazine/some-article",
+      "name": "magazine",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/news",
+      "name": "magazine",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/partners/acme",
+      "name": "partners",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/unknown-page",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/some/deeply/nested/path",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/events?x=1",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "//",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/%61dmin",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "merchant",
+      "url": "/Marktplatz",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/",
+      "name": "landing",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/en",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/en/",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/en?lang=en",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/marktplatz",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/marktplatz/",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/marketplace",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/marketplace/123",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/robots.txt",
+      "name": "crawl-control",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/sitemap.xml",
+      "name": "crawl-control",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/media/x",
+      "name": "media-delivery",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/events",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/events/",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/events/spring-gala",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/events/spring-gala/register",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/EVENTS/x",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/ADMIN",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/admin",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/admin/members",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/konsole",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "partner",
+      "url": "/konsole/mitglied/threads",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": "partner",
+      "url": "/member/events",
+      "name": "member-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/merchant/offers",
+      "name": "merchant-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/partner/profile",
+      "name": "partner-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/referrals/me",
+      "name": "referrals",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/r/abc12345",
+      "name": "referral-landing",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/auth/me",
+      "name": "auth",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/api/v1/x",
+      "name": "api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/about",
+      "name": "institutional",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/about-us",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/impressum",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/imprint",
+      "name": "institutional",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/magazine/some-article",
+      "name": "magazine",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/news",
+      "name": "magazine",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/partners/acme",
+      "name": "partners",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/unknown-page",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/some/deeply/nested/path",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/events?x=1",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "//",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/%61dmin",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": "partner",
+      "url": "/Marktplatz",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/",
+      "name": "landing",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/en",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/en/",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/en?lang=en",
+      "name": "landing-en",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/marktplatz",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/marktplatz/",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/marketplace",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/marketplace/123",
+      "name": "marketplace",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/robots.txt",
+      "name": "crawl-control",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/sitemap.xml",
+      "name": "crawl-control",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/media/x",
+      "name": "media-delivery",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/events",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/events/",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/events/spring-gala",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/events/spring-gala/register",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/EVENTS/x",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/ADMIN",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/admin",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/admin/members",
+      "name": "admin",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/konsole",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": null,
+      "url": "/konsole/mitglied/threads",
+      "name": "console",
+      "public": false,
+      "indexed": false,
+      "shell": true
+    },
+    {
+      "audience": null,
+      "url": "/member/events",
+      "name": "member-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/merchant/offers",
+      "name": "merchant-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/partner/profile",
+      "name": "partner-api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/referrals/me",
+      "name": "referrals",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/r/abc12345",
+      "name": "referral-landing",
+      "public": true,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/auth/me",
+      "name": "auth",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/api/v1/x",
+      "name": "api",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/about",
+      "name": "institutional",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/about-us",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/impressum",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/imprint",
+      "name": "institutional",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/magazine/some-article",
+      "name": "magazine",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/news",
+      "name": "magazine",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/partners/acme",
+      "name": "partners",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/unknown-page",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/some/deeply/nested/path",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/events?x=1",
+      "name": "events-public",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "//",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/%61dmin",
+      "name": "unknown",
+      "public": false,
+      "indexed": false,
+      "shell": false
+    },
+    {
+      "audience": null,
+      "url": "/Marktplatz",
+      "name": "marketplace-discovery",
+      "public": true,
+      "indexed": true,
+      "shell": false
+    }
+  ]
+}

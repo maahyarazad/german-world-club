@@ -1,0 +1,372 @@
+{
+  "source": "node:util parseEnv, the parser behind `node --env-file-if-exists=.env`",
+  "cases": [
+    {
+      "name": "plain",
+      "input": {
+        "text": "A=1\nB=two\n"
+      },
+      "output": {
+        "A": "1",
+        "B": "two"
+      }
+    },
+    {
+      "name": "no trailing newline",
+      "input": {
+        "text": "A=1"
+      },
+      "output": {
+        "A": "1"
+      }
+    },
+    {
+      "name": "blank lines and comments",
+      "input": {
+        "text": "# a comment\n\nA=1\n   # indented comment\nB=2\n"
+      },
+      "output": {
+        "A": "1",
+        "B": "2"
+      }
+    },
+    {
+      "name": "export prefix",
+      "input": {
+        "text": "export A=1\nexport   B=two\n"
+      },
+      "output": {
+        "A": "1",
+        "B": "two"
+      }
+    },
+    {
+      "name": "spaces around the equals sign",
+      "input": {
+        "text": "A = 1\nB =two\nC= three\n"
+      },
+      "output": {
+        "A": "1",
+        "B": "two",
+        "C": "three"
+      }
+    },
+    {
+      "name": "surrounding whitespace is trimmed",
+      "input": {
+        "text": "  A=1  \n\tB=\t2\t\n"
+      },
+      "output": {
+        "A": "1",
+        "B": "2"
+      }
+    },
+    {
+      "name": "empty value",
+      "input": {
+        "text": "A=\nB=\"\"\nC=''\n"
+      },
+      "output": {
+        "A": "",
+        "B": "",
+        "C": ""
+      }
+    },
+    {
+      "name": "key without a value or an equals sign",
+      "input": {
+        "text": "A\nB=1\n"
+      },
+      "output": {
+        "B": "1"
+      }
+    },
+    {
+      "name": "double quotes",
+      "input": {
+        "text": "A=\"hello world\"\n"
+      },
+      "output": {
+        "A": "hello world"
+      }
+    },
+    {
+      "name": "single quotes",
+      "input": {
+        "text": "A='hello world'\n"
+      },
+      "output": {
+        "A": "hello world"
+      }
+    },
+    {
+      "name": "backticks",
+      "input": {
+        "text": "A=`hello world`\n"
+      },
+      "output": {
+        "A": "hello world"
+      }
+    },
+    {
+      "name": "a backslash-n in double quotes becomes a newline",
+      "input": {
+        "text": "A=\"line1\\nline2\"\n"
+      },
+      "output": {
+        "A": "line1\nline2"
+      }
+    },
+    {
+      "name": "a backslash-n in single quotes stays as written",
+      "input": {
+        "text": "A='line1\\nline2'\n"
+      },
+      "output": {
+        "A": "line1\\nline2"
+      }
+    },
+    {
+      "name": "a backslash-n unquoted stays as written",
+      "input": {
+        "text": "A=line1\\nline2\n"
+      },
+      "output": {
+        "A": "line1\\nline2"
+      }
+    },
+    {
+      "name": "a PEM key as keys:generate writes it",
+      "input": {
+        "text": "JWT_PRIVATE_KEY=\"-----BEGIN PRIVATE KEY-----\\nMC4CAQAwBQYDK2VwBCIEIAbc\\n-----END PRIVATE KEY-----\"\n"
+      },
+      "output": {
+        "JWT_PRIVATE_KEY": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIAbc\n-----END PRIVATE KEY-----"
+      }
+    },
+    {
+      "name": "a quoted value spanning several lines",
+      "input": {
+        "text": "A=\"line1\nline2\nline3\"\nB=after\n"
+      },
+      "output": {
+        "A": "line1\nline2\nline3",
+        "B": "after"
+      }
+    },
+    {
+      "name": "a hash inside quotes is data",
+      "input": {
+        "text": "A=\"a # not a comment\"\nB='b # not a comment'\n"
+      },
+      "output": {
+        "A": "a # not a comment",
+        "B": "b # not a comment"
+      }
+    },
+    {
+      "name": "an inline comment after an unquoted value",
+      "input": {
+        "text": "A=value # comment\nB=other\n"
+      },
+      "output": {
+        "A": "value",
+        "B": "other"
+      }
+    },
+    {
+      "name": "an inline comment after a quoted value",
+      "input": {
+        "text": "A=\"value\" # comment\n"
+      },
+      "output": {
+        "A": "value"
+      }
+    },
+    {
+      "name": "a hash with no space before it",
+      "input": {
+        "text": "A=value#notacomment\n"
+      },
+      "output": {
+        "A": "value"
+      }
+    },
+    {
+      "name": "an equals sign inside the value",
+      "input": {
+        "text": "A=postgres://u:p@h/db?x=y\n"
+      },
+      "output": {
+        "A": "postgres://u:p@h/db?x=y"
+      }
+    },
+    {
+      "name": "a quote inside an unquoted value",
+      "input": {
+        "text": "A=it's fine\nB=say \"hi\"\n"
+      },
+      "output": {
+        "A": "it's fine",
+        "B": "say \"hi\""
+      }
+    },
+    {
+      "name": "an unterminated double quote",
+      "input": {
+        "text": "A=\"never closed\nB=2\n"
+      },
+      "output": {
+        "A": "\"never closed",
+        "B": "2"
+      }
+    },
+    {
+      "name": "an unterminated single quote",
+      "input": {
+        "text": "A='never closed\nB=2\n"
+      },
+      "output": {
+        "A": "'never closed",
+        "B": "2"
+      }
+    },
+    {
+      "name": "a later duplicate wins",
+      "input": {
+        "text": "A=1\nA=2\n"
+      },
+      "output": {
+        "A": "2"
+      }
+    },
+    {
+      "name": "carriage returns",
+      "input": {
+        "text": "A=1\r\nB=2\r\n"
+      },
+      "output": {
+        "A": "1",
+        "B": "2"
+      }
+    },
+    {
+      "name": "carriage returns inside a multi-line quote",
+      "input": {
+        "text": "A=\"x\r\ny\"\r\nB=2\r\n"
+      },
+      "output": {
+        "A": "x\ny",
+        "B": "2"
+      }
+    },
+    {
+      "name": "a quoted value with outer spaces is kept",
+      "input": {
+        "text": "A=\"  padded  \"\n"
+      },
+      "output": {
+        "A": "  padded  "
+      }
+    },
+    {
+      "name": "mixed quotes",
+      "input": {
+        "text": "A=\"it's\"\nB='say \"hi\"'\n"
+      },
+      "output": {
+        "A": "it's",
+        "B": "say \"hi\""
+      }
+    },
+    {
+      "name": "a key with a dot or a dash",
+      "input": {
+        "text": "A.B=1\nC-D=2\n"
+      },
+      "output": {
+        "A.B": "1",
+        "C-D": "2"
+      }
+    },
+    {
+      "name": "lower-case and numeric keys",
+      "input": {
+        "text": "abc=1\n9x=2\n"
+      },
+      "output": {
+        "9x": "2",
+        "abc": "1"
+      }
+    },
+    {
+      "name": "bare carriage returns as line ends",
+      "input": {
+        "text": "A=1\rB=2\r"
+      },
+      "output": {
+        "A": "1B=2"
+      }
+    },
+    {
+      "name": "an empty key before the equals sign",
+      "input": {
+        "text": "=value\nB=2\n"
+      },
+      "output": {
+        "B": "2"
+      }
+    },
+    {
+      "name": "export alone",
+      "input": {
+        "text": "export\nexport A\nB=2\n"
+      },
+      "output": {
+        "B": "2"
+      }
+    },
+    {
+      "name": "a unicode value",
+      "input": {
+        "text": "A=café ☃\n"
+      },
+      "output": {
+        "A": "café ☃"
+      }
+    },
+    {
+      "name": "a trailing backslash",
+      "input": {
+        "text": "A=value\\\nB=2\n"
+      },
+      "output": {
+        "A": "value\\",
+        "B": "2"
+      }
+    },
+    {
+      "name": "an escaped quote inside double quotes",
+      "input": {
+        "text": "A=\"say \\\"hi\\\"\"\n"
+      },
+      "output": {
+        "A": "say \\"
+      }
+    },
+    {
+      "name": "nothing at all",
+      "input": {
+        "text": ""
+      },
+      "output": {}
+    },
+    {
+      "name": "only comments",
+      "input": {
+        "text": "# one\n# two\n"
+      },
+      "output": {}
+    }
+  ]
+}

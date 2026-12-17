@@ -1,0 +1,341 @@
+{
+  "buckets": {
+    "public-read": {
+      "dimension": "ip",
+      "max": 300,
+      "timeWindow": "1 minute",
+      "skipOnError": true,
+      "why": "Public pages, sitemap, robots"
+    },
+    "sign-in-ip": {
+      "dimension": "ip",
+      "max": 100,
+      "timeWindow": "15 minutes",
+      "skipOnError": false,
+      "why": "Credential stuffing from one address"
+    },
+    "sign-in-account": {
+      "dimension": "account",
+      "max": 5,
+      "timeWindow": "15 minutes",
+      "skipOnError": false,
+      "why": "Credential stuffing against one account"
+    },
+    "otp-send": {
+      "dimension": "phone",
+      "max": 60,
+      "timeWindow": "1 hour",
+      "skipOnError": false,
+      "why": "SMS costs money per send"
+    },
+    "otp-verify": {
+      "dimension": "challenge",
+      "max": 60,
+      "timeWindow": "10 minutes",
+      "skipOnError": false,
+      "why": "A 4-digit code is only 10,000 possibilities"
+    },
+    "register": {
+      "dimension": "ip",
+      "max": 60,
+      "timeWindow": "1 hour",
+      "skipOnError": false,
+      "why": "Open registration sends an SMS per attempt"
+    },
+    "email-code-send": {
+      "dimension": "account",
+      "max": 5,
+      "timeWindow": "1 hour",
+      "skipOnError": false,
+      "why": "Email code flooding and guess renewal"
+    },
+    "password-reset": {
+      "dimension": "account",
+      "max": 3,
+      "timeWindow": "1 hour",
+      "skipOnError": false,
+      "why": "Reset-mail flooding"
+    },
+    "password-reset-sms": {
+      "dimension": "phone",
+      "max": 3,
+      "timeWindow": "1 hour",
+      "skipOnError": false,
+      "why": "Each reset code is an SMS and a fresh set of guesses at an account"
+    },
+    "password-reset-ip": {
+      "dimension": "ip",
+      "max": 20,
+      "timeWindow": "1 hour",
+      "skipOnError": false,
+      "why": "One address must not spray many identifiers"
+    },
+    "refresh": {
+      "dimension": "session",
+      "max": 60,
+      "timeWindow": "1 hour",
+      "skipOnError": false,
+      "why": "Rotation abuse"
+    },
+    "member-api": {
+      "dimension": "account",
+      "max": 600,
+      "timeWindow": "1 minute",
+      "skipOnError": true,
+      "why": "Normal member traffic"
+    },
+    "admin-api": {
+      "dimension": "account",
+      "max": 1200,
+      "timeWindow": "1 minute",
+      "skipOnError": true,
+      "why": "Staff console traffic"
+    },
+    "write-heavy": {
+      "dimension": "account",
+      "max": 60,
+      "timeWindow": "1 minute",
+      "skipOnError": false,
+      "why": "Member writes and uploads"
+    },
+    "upload": {
+      "dimension": "account",
+      "max": 30,
+      "timeWindow": "1 hour",
+      "skipOnError": false,
+      "why": "Media ingest is CPU- and storage-expensive"
+    },
+    "messages": {
+      "dimension": "account",
+      "max": 120,
+      "timeWindow": "1 minute",
+      "skipOnError": false,
+      "why": "Message flooding is harassment, not traffic"
+    },
+    "rag-ask": {
+      "dimension": "ip",
+      "max": 10,
+      "timeWindow": "1 minute",
+      "skipOnError": false,
+      "why": "Unauthenticated and costs money per request"
+    }
+  },
+  "crawlerAllowlist": [
+    "Googlebot",
+    "bingbot",
+    "DuckDuckBot",
+    "Applebot",
+    "facebookexternalhit",
+    "Twitterbot",
+    "LinkedInBot",
+    "Slackbot",
+    "WhatsApp",
+    "TelegramBot"
+  ],
+  "outboundBudgetsMs": {
+    "payments": 8000,
+    "sms": 10000,
+    "mail": 10000,
+    "geocoding": 3000,
+    "redis": 250,
+    "mediaImage": 6000,
+    "mediaVideoJob": 300000,
+    "ragEmbed": 5000,
+    "ragGenerate": 20000,
+    "pushExpo": 10000,
+    "pushFcm": 10000
+  },
+  "routeBudgets": {
+    "public-page": {
+      "deadlineMs": 3000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "sitemap": {
+      "deadlineMs": 10000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "auth": {
+      "deadlineMs": 5000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "otp-send": {
+      "deadlineMs": 20000,
+      "calls": [
+        "sms",
+        "redis"
+      ]
+    },
+    "email-send": {
+      "deadlineMs": 15000,
+      "calls": [
+        "mail",
+        "redis"
+      ]
+    },
+    "member-read": {
+      "deadlineMs": 2000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "member-write": {
+      "deadlineMs": 5000,
+      "calls": [
+        "geocoding",
+        "redis"
+      ]
+    },
+    "media-upload": {
+      "deadlineMs": 25000,
+      "calls": [
+        "mediaImage",
+        "redis"
+      ]
+    },
+    "checkout": {
+      "deadlineMs": 12000,
+      "calls": [
+        "payments",
+        "redis"
+      ]
+    },
+    "marketplace": {
+      "deadlineMs": 3000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "messaging": {
+      "deadlineMs": 3000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "threads": {
+      "deadlineMs": 3000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "admin-read": {
+      "deadlineMs": 5000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "admin-write": {
+      "deadlineMs": 5000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "admin-report": {
+      "deadlineMs": 28000,
+      "calls": [
+        "redis"
+      ]
+    },
+    "rag": {
+      "deadlineMs": 28000,
+      "calls": [
+        "ragEmbed",
+        "ragGenerate",
+        "redis"
+      ]
+    },
+    "health": {
+      "deadlineMs": 1000,
+      "calls": []
+    }
+  },
+  "tightestDeadlineMs": 1000,
+  "breakers": {
+    "payments": {
+      "timeout": 8000,
+      "errorThresholdPercentage": 50,
+      "volumeThreshold": 10,
+      "resetTimeout": 60000,
+      "fallback": "fail-closed",
+      "retrySafe": false,
+      "why": "No fallback may let checkout proceed — free cards and event seats"
+    },
+    "sms": {
+      "timeout": 10000,
+      "errorThresholdPercentage": 50,
+      "volumeThreshold": 20,
+      "resetTimeout": 30000,
+      "fallback": "refuse-retry-later",
+      "retrySafe": true,
+      "why": "Refuse sign-in with otp-unavailable; the same code stays valid"
+    },
+    "mail": {
+      "timeout": 10000,
+      "errorThresholdPercentage": 60,
+      "volumeThreshold": 20,
+      "resetTimeout": 60000,
+      "fallback": "enqueue-for-later",
+      "retrySafe": true,
+      "why": "Queued by message id, so a repeat delivers once"
+    },
+    "geocoding": {
+      "timeout": 3000,
+      "errorThresholdPercentage": 50,
+      "volumeThreshold": 10,
+      "resetTimeout": 120000,
+      "fallback": "save-without-coordinates",
+      "retrySafe": true,
+      "why": "An address without coordinates is still a usable record; backfill later"
+    },
+    "redis": {
+      "timeout": 250,
+      "errorThresholdPercentage": 50,
+      "volumeThreshold": 50,
+      "resetTimeout": 10000,
+      "fallback": "per-bucket-skip-on-error",
+      "retrySafe": true,
+      "why": "The limiter’s own dependency must not become the outage"
+    },
+    "mediaImage": {
+      "timeout": 6000,
+      "errorThresholdPercentage": 50,
+      "volumeThreshold": 10,
+      "resetTimeout": 30000,
+      "fallback": "fail-closed",
+      "retrySafe": true,
+      "why": "Content-addressed, so a retry after recovery writes identical bytes"
+    },
+    "mediaVideo": {
+      "timeout": 300000,
+      "errorThresholdPercentage": 50,
+      "volumeThreshold": 5,
+      "resetTimeout": 60000,
+      "fallback": "fail-closed",
+      "retrySafe": true,
+      "why": "A failed transcode sets failed + reason, never a stuck processing row"
+    },
+    "pushExpo": {
+      "timeout": 10000,
+      "errorThresholdPercentage": 50,
+      "volumeThreshold": 5,
+      "resetTimeout": 60000,
+      "fallback": "retry-later",
+      "retrySafe": true,
+      "why": "A push that can't be delivered now can wait; nothing is lost"
+    },
+    "pushFcm": {
+      "timeout": 10000,
+      "errorThresholdPercentage": 50,
+      "volumeThreshold": 10,
+      "resetTimeout": 60000,
+      "fallback": "retry-later",
+      "retrySafe": true,
+      "why": "A push that can't be delivered now can wait; nothing is lost"
+    }
+  }
+}

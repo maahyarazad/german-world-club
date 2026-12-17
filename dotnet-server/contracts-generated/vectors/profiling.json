@@ -1,0 +1,1535 @@
+{
+  "source": "packages/contracts/src/profiling.ts",
+  "cases": [
+    {
+      "name": "germany, nothing answered",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, needs help settling",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "need_help",
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-info",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, knows where, no place yet",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, knows where, a German city",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": "DE",
+          "settlingCity": "Berlin",
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, Dubai exactly",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": "AE",
+          "settlingCity": "Dubai",
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "settling-work",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling-work",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, Dubai in other case and padded",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": "AE",
+          "settlingCity": "  DUBAI ",
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "settling-work",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling-work",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, Abu Dhabi is not Dubai",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": "AE",
+          "settlingCity": "Abu Dhabi",
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, Dubai but the wrong country",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": "DE",
+          "settlingCity": "Dubai",
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, Dubai with the work duration answered",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": "AE",
+          "settlingCity": "Dubai",
+          "settlingWorkDuration": "under_1",
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "settling-work",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, a place of blanks only",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": " ",
+          "settlingCity": " ",
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, languages empty list",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": [],
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, relationship single",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": [
+            "single"
+          ],
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, relationship kids, none entered",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": [
+            "kids"
+          ],
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "kids",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "kids",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, relationship kids, one entered",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": [
+            "kids"
+          ],
+          "kids": [
+            "age_0_6"
+          ],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "kids",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, relationship partner",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": [
+            "partner"
+          ],
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "partner-languages",
+        "partner-qualification",
+        "partner-occupation",
+        "partner-income",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "partner-languages",
+        "partner-qualification",
+        "partner-occupation",
+        "partner-income",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, relationship family",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": [
+            "family"
+          ],
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "partner-languages",
+        "partner-qualification",
+        "partner-occupation",
+        "partner-income",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "partner-languages",
+        "partner-qualification",
+        "partner-occupation",
+        "partner-income",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, partner, kids and a partly answered partner",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": [
+            "partner",
+            "kids"
+          ],
+          "kids": [
+            "age_6_14"
+          ],
+          "partner": {
+            "languages": [
+              "en"
+            ],
+            "yearlyIncomeRange": null,
+            "qualificationLevel": "bachelors_degree",
+            "occupation": null
+          },
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "kids",
+        "partner-languages",
+        "partner-qualification",
+        "partner-occupation",
+        "partner-income",
+        "work-type",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "partner-occupation",
+        "partner-income",
+        "work-type"
+      ]
+    },
+    {
+      "name": "germany, work type employee",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": "employee",
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "work-industry",
+        "work-ready",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-industry",
+        "work-ready"
+      ]
+    },
+    {
+      "name": "germany, work type freelance",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": "freelance",
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "work-offering",
+        "work-industry",
+        "work-idea",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-offering",
+        "work-industry",
+        "work-idea"
+      ]
+    },
+    {
+      "name": "germany, work type business_owner",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": "business_owner",
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "work-industry",
+        "work-activities",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-industry",
+        "work-activities"
+      ]
+    },
+    {
+      "name": "germany, work type own_business",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": "own_business",
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "work-offering",
+        "work-industry",
+        "work-idea",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-offering",
+        "work-industry",
+        "work-idea"
+      ]
+    },
+    {
+      "name": "germany, work type not_sure",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": "not_sure",
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "work-priorities",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-priorities"
+      ]
+    },
+    {
+      "name": "germany, freelance with a blank offering",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": "freelance",
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": "   ",
+          "futureWorkIdea": "idea",
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "work-offering",
+        "work-industry",
+        "work-idea",
+        "review"
+      ],
+      "missing": [
+        "settling",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-offering",
+        "work-industry"
+      ]
+    },
+    {
+      "name": "germany, everything answered (employee)",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": "DE",
+          "settlingCity": "Berlin",
+          "settlingWorkDuration": null,
+          "languages": [
+            "de"
+          ],
+          "yearlyIncomeRange": "up_to_50k",
+          "qualificationLevel": "bachelors_degree",
+          "occupation": "engineer",
+          "relationshipStatus": [
+            "single"
+          ],
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": "employee",
+          "futureWorkSector": "technology_it",
+          "futureWorkReady": true,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "work-type",
+        "work-industry",
+        "work-ready",
+        "review"
+      ],
+      "missing": []
+    },
+    {
+      "name": "germany, everything answered (kids and partner)",
+      "input": {
+        "branch": "germany",
+        "answers": {
+          "settlingStatus": "know_where",
+          "settlingCountry": "DE",
+          "settlingCity": "Berlin",
+          "settlingWorkDuration": null,
+          "languages": [
+            "de"
+          ],
+          "yearlyIncomeRange": "up_to_50k",
+          "qualificationLevel": "bachelors_degree",
+          "occupation": "engineer",
+          "relationshipStatus": [
+            "partner",
+            "kids"
+          ],
+          "kids": [
+            "age_0_6"
+          ],
+          "partner": {
+            "languages": [
+              "en"
+            ],
+            "yearlyIncomeRange": "over_100k",
+            "qualificationLevel": "masters_degree",
+            "occupation": "engineer"
+          },
+          "desiredWorkType": "employee",
+          "futureWorkSector": "technology_it",
+          "futureWorkReady": true,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "settling",
+        "settling-place",
+        "languages",
+        "qualification",
+        "occupation",
+        "income",
+        "relationship",
+        "kids",
+        "partner-languages",
+        "partner-qualification",
+        "partner-occupation",
+        "partner-income",
+        "work-type",
+        "work-industry",
+        "work-ready",
+        "review"
+      ],
+      "missing": []
+    },
+    {
+      "name": "elsewhere, nothing answered",
+      "input": {
+        "branch": "elsewhere",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": null,
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "cities",
+        "review"
+      ],
+      "missing": [
+        "cities"
+      ]
+    },
+    {
+      "name": "elsewhere, a city but no GWC match",
+      "input": {
+        "branch": "elsewhere",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": {
+            "country": "FR",
+            "city": "Paris"
+          },
+          "secondaryCities": [],
+          "gwcMatch": false
+        }
+      },
+      "steps": [
+        "cities",
+        "review"
+      ],
+      "missing": []
+    },
+    {
+      "name": "elsewhere, a GWC match, nothing else",
+      "input": {
+        "branch": "elsewhere",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": {
+            "country": "AE",
+            "city": "Dubai"
+          },
+          "secondaryCities": [],
+          "gwcMatch": true
+        }
+      },
+      "steps": [
+        "cities",
+        "relationship",
+        "review"
+      ],
+      "missing": [
+        "relationship"
+      ]
+    },
+    {
+      "name": "elsewhere, a GWC match and kids",
+      "input": {
+        "branch": "elsewhere",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": [
+            "kids"
+          ],
+          "kids": [
+            "age_14_18"
+          ],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": {
+            "country": "AE",
+            "city": "Dubai"
+          },
+          "secondaryCities": [],
+          "gwcMatch": true
+        }
+      },
+      "steps": [
+        "cities",
+        "relationship",
+        "kids",
+        "review"
+      ],
+      "missing": []
+    },
+    {
+      "name": "elsewhere, a GWC match and a partner",
+      "input": {
+        "branch": "elsewhere",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": [
+            "partner"
+          ],
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": null,
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": {
+            "country": "AE",
+            "city": "Dubai"
+          },
+          "secondaryCities": [],
+          "gwcMatch": true
+        }
+      },
+      "steps": [
+        "cities",
+        "relationship",
+        "partner-languages",
+        "partner-qualification",
+        "partner-occupation",
+        "partner-income",
+        "review"
+      ],
+      "missing": [
+        "partner-languages",
+        "partner-qualification",
+        "partner-occupation",
+        "partner-income"
+      ]
+    },
+    {
+      "name": "elsewhere, work type chosen (ignored: Q7 is German-only)",
+      "input": {
+        "branch": "elsewhere",
+        "answers": {
+          "settlingStatus": null,
+          "settlingCountry": null,
+          "settlingCity": null,
+          "settlingWorkDuration": null,
+          "languages": null,
+          "yearlyIncomeRange": null,
+          "qualificationLevel": null,
+          "occupation": null,
+          "relationshipStatus": null,
+          "kids": [],
+          "partner": null,
+          "desiredWorkType": "freelance",
+          "futureWorkSector": null,
+          "futureWorkReady": null,
+          "futureWorkOffering": null,
+          "futureWorkIdea": null,
+          "futureWorkBusinessActivities": null,
+          "futureWorkPriorities": null,
+          "primaryCity": {
+            "country": "AE",
+            "city": "Dubai"
+          },
+          "secondaryCities": [],
+          "gwcMatch": true
+        }
+      },
+      "steps": [
+        "cities",
+        "relationship",
+        "review"
+      ],
+      "missing": [
+        "relationship"
+      ]
+    }
+  ]
+}
