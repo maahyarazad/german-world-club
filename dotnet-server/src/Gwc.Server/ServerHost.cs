@@ -1,7 +1,10 @@
 using Gwc.Server.Platform.Authz;
 using Gwc.Server.Platform.Integrations;
 using Gwc.Server.Features.Auth.Csrf;
+using Gwc.Server.Features.Auth.Refresh;
 using Gwc.Server.Features.Auth.ResendOtp;
+using Gwc.Server.Features.Auth.Session;
+using Gwc.Server.Features.Auth.SignOut;
 using Gwc.Server.Features.Auth.SignIn;
 using Gwc.Server.Features.Auth.VerifyOtp;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -106,6 +109,16 @@ public static class ServerHost
         auth.MapSignIn();
         auth.MapVerifyOtp();
         auth.MapResendOtp();
+        auth.MapRefresh();
+        auth.MapMemberSignOut();
+        auth.MapStaffSignOut();
+        auth.MapMerchantSignOut();
+        auth.MapPartnerSignOut();
+        auth.MapMe();
+        auth.MapStaffMe();
+        auth.MapSession();
+        auth.MapMerchantSession();
+        auth.MapPartnerSession();
         mapTestEndpoints?.Invoke(app);
         BootGates.Run(app);
         return app;

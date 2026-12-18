@@ -15,6 +15,13 @@ namespace Gwc.Server;
 [JsonSerializable(typeof(Features.Auth.SignIn.SignInResponse))]
 [JsonSerializable(typeof(Features.Auth.VerifyOtp.VerifyOtpBody))]
 [JsonSerializable(typeof(Features.Auth.ResendOtp.ResendOtpBody))]
+[JsonSerializable(typeof(Features.Auth.Refresh.RefreshBody))]
+[JsonSerializable(typeof(Platform.Auth.ExpiresInResponse))]
+[JsonSerializable(typeof(Platform.Auth.RefreshedTokensResponse))]
+[JsonSerializable(typeof(Features.Auth.Session.MeMemberResponse))]
+[JsonSerializable(typeof(Features.Auth.Session.MeAdminResponse))]
+[JsonSerializable(typeof(Features.Auth.Session.StaffSessionResponse))]
+[JsonSerializable(typeof(Features.Auth.Session.OrganisationSessionResponse))]
 [JsonSerializable(typeof(Platform.Auth.TokenPairResponse))]
 [JsonSerializable(typeof(Features.Auth.ResendOtp.ResendOtpResponse))]
 public partial class FeatureJsonContext : JsonSerializerContext;

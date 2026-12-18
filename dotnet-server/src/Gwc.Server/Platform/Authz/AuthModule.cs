@@ -18,6 +18,7 @@ public static class AuthModule
         services.TryAddSingleton<AccessTokenMinter>();
         services.TryAddSingleton<IPasswordHasher>(new PasswordHasher(options.MaxConcurrentHashes));
         services.TryAddSingleton<SessionService>();
+        services.TryAddSingleton<AvailableModules>();
         services.TryAddSingleton<PermissionResolver>();
         services.TryAddSingleton<AuthenticationService>();
         return services;
