@@ -1,0 +1,53 @@
+{
+  "note": "sha256(\"<challengeId>:<code>\") for OTP challenges and sha256(utf8 plaintext) for refresh tokens.",
+  "otp": [
+    {
+      "challengeId": "0194a1c2-0000-7000-8000-000000000010",
+      "code": "1234",
+      "sha256Hex": "e03d562be5d18224f9ff9d07fafef8d0a5b0b1fa57ff06d302d95a3927b7ee81"
+    },
+    {
+      "challengeId": "0194a1c2-0000-7000-8000-000000000010",
+      "code": "0000",
+      "sha256Hex": "988d199f2f1ada81aa512a688808b05295a24501889ded5ef97f10a005657796"
+    },
+    {
+      "challengeId": "0194a1c2-0000-7000-8000-000000000011",
+      "code": "123456",
+      "sha256Hex": "39f18d81ed53f7b41c87340e9eeef06b0654a9d92ee8ec0d97a5947dda6fd6d1"
+    },
+    {
+      "challengeId": "0194a1c2-0000-7000-8000-000000000012",
+      "code": "9999",
+      "sha256Hex": "55f5840fc9e4be1724ccbf12cc18d68d7c861cd1c196155cd9e4d200e4a53c22"
+    },
+    {
+      "challengeId": "0194a1c2-0000-7000-8000-000000000013",
+      "code": "4821",
+      "sha256Hex": "9484460304ffdb074d7e514ee95921dbd1c35279bc22ad78139a2b13bb5a4586"
+    },
+    {
+      "challengeId": "0194a1c2-0000-7000-8000-000000000014",
+      "code": "000000",
+      "sha256Hex": "e12bcf5e61862e94af717da8680c55a3fc2ef059169cc0a1953405fae49ce43b"
+    }
+  ],
+  "refresh": [
+    {
+      "plaintext": "abc",
+      "sha256Hex": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "plaintext": "Zm9v-_bar0123456789",
+      "sha256Hex": "d681e9136eaf027eb8b1f9ef6530d4c2dfbc751b14ff460f9d64f96e2ceb8564"
+    },
+    {
+      "plaintext": "0000000000000000000000000000000000000000000",
+      "sha256Hex": "b918b22a1581fedd39058065f00e6aad35bd561f20257151131a1ddcd21803de"
+    },
+    {
+      "plaintext": "ünïcödé-token",
+      "sha256Hex": "d34f8548bfcb44099c2b0529aad4b1c11abb31b3b280d9b4d7137732150e1092"
+    }
+  ]
+}

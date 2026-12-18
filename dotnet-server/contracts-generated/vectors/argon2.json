@@ -1,0 +1,40 @@
+{
+  "note": "Recorded from the argon2 npm package by parity/tools/record-argon2.ts.",
+  "vectors": [
+    {
+      "name": "club-parameters",
+      "password": "correct horse battery staple",
+      "hash": "$argon2id$v=19$m=19456,p=1,t=2$WWvBPpSfc1Qp9uEImv+DfQ$8wlGia0AOSpnDK+QLdsUM1a1Jr6Y69lT+lHxt4GoK88",
+      "note": "what Node writes today (m=19456,t=2,p=1)",
+      "valid": true
+    },
+    {
+      "name": "non-ascii",
+      "password": "pässwörd-日本語-🔑",
+      "hash": "$argon2id$v=19$m=19456,p=1,t=2$ySXC8zwGBhqfn+bux5xe7g$E7CZxt3vu4kto+mzHYVYjIrRzBLk8Maqypur8XHw7d4",
+      "note": "UTF-8 bytes, not code units",
+      "valid": true
+    },
+    {
+      "name": "library-defaults",
+      "password": "hunter2",
+      "hash": "$argon2id$v=19$m=65536,p=4,t=3$QLv5cHBCUKfrfxOXZhKF1Q$jHaDLcPdshpPHok/SLLS21iMxelhQl6OIUZjH9T4yIU",
+      "note": "the package defaults (m=65536,t=3,p=4): a row hashed before the club chose its own",
+      "valid": true
+    },
+    {
+      "name": "legacy-md5",
+      "password": "anything",
+      "hash": "5f4dcc3b5aa765d61d8327deb882cf99",
+      "note": "an unsalted MD5 from the old system: never verified, the account resets",
+      "valid": false
+    },
+    {
+      "name": "wrong-password",
+      "password": "not-the-password",
+      "hash": "$argon2id$v=19$m=19456,p=1,t=2$WWvBPpSfc1Qp9uEImv+DfQ$8wlGia0AOSpnDK+QLdsUM1a1Jr6Y69lT+lHxt4GoK88",
+      "note": "a correct hash and the wrong password",
+      "valid": false
+    }
+  ]
+}

@@ -221,3 +221,9 @@ Fields: **Question** (what is being asked), **Method** (what will be run, and wh
 - `@fastify/etag` is registered with no options, so Node's tag is STRONG (`"<sha1 base64>"`); task T051 says weak. The plugin's source wins; the middleware ports the source.
 - `@fastify/cors` sets `Access-Control-Allow-Credentials`, `Access-Control-Expose-Headers` and `Vary: Origin` on every response even without an `Origin`; the framework's CORS does not, so CorsMiddleware is hand-written.
 - `@fastify/compress` leaves bodies under 1024 bytes alone; the framework has no threshold, so a small body is compressed here (a recorded difference, no status or payload change).
+
+## S5 – Ed25519 access tokens with NSec (T087)
+NSec 26.4.0 imports the existing PKCS#8 / SPKI PEM values unchanged (the base64 body of the PEM is the DER it wants). A token minted by Node's signing path verifies in .NET for all 22 recorded vectors (valid, 29 s past expiry accepted, 31 s refused, `alg` none/HS256/RS256, `typ`, missing `exp`, tampered, truncated, padded, non-canonical base64url, other key, `crit`, oversized, malformed), and a token minted in .NET verifies with `node:crypto` against the same public key. The base64url check re-encodes to compare, so a second spelling of one signature is refused (Node's library accepts it; recorded as a deliberate tightening, not a behaviour a client can rely on). Result: **NSec adopted.**
+
+## S4 – Argon2 library (T088, partial)
+Konscious 1.3.1 verifies every hash the `argon2` npm package wrote, including its non-standard `m,p,t` parameter order and the library defaults (m=65536,t=3,p=4), and Node verifies a hash Konscious wrote. It runs a club-parameter hash in a few tens of ms. It cannot hash an empty password (Node can; unreachable by any route, see node-drift-notes). **Owner census of stored hashes is still needed** to confirm no row uses a variant or parallelism outside what was tested; until then Konscious sits behind `IPasswordHasher`.

@@ -1,0 +1,168 @@
+{
+  "note": "Recorded by running the Node signing path with fixed claims. `now` is the instant the token is judged at; every token has iat = 1800000000.",
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAGb9ECWmEzf6FQbrBZ9w7lshQhqowtrbLDFw4rXAxZuE=\n-----END PUBLIC KEY-----",
+  "otherPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\n-----END PUBLIC KEY-----\n",
+  "iat": 1800000000,
+  "vectors": [
+    {
+      "name": "valid-member",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.EhlLlDG7IRX_nIXcmv51hkUV7A-yyJrK1I0osCrq3_q_bPorfdG2LqWgxeC70-b7vNDSFbAvKfovKOrEI8q4Bw",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "ok",
+      "why": "a token the Node server would mint"
+    },
+    {
+      "name": "valid-admin-as-admin",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJhZG1pbiIsInR5cCI6ImFjY2VzcyIsImp0aSI6IjAxS1gwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwODY0MDB9.-bW2wl9YW8omeVB5wbpN2iJbu4wD08yJXtPiuXA9Do9Fi4DJdUGD3JKSrzWm-ETEl1X1pwMjyoflQLMhCIf2Ag",
+      "now": 1800000010,
+      "expectedAudience": "admin",
+      "expect": "ok",
+      "why": "staff audience, presented where staff is expected"
+    },
+    {
+      "name": "wrong-audience",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJhZG1pbiIsInR5cCI6ImFjY2VzcyIsImp0aSI6IjAxS1gwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwODY0MDB9.-bW2wl9YW8omeVB5wbpN2iJbu4wD08yJXtPiuXA9Do9Fi4DJdUGD3JKSrzWm-ETEl1X1pwMjyoflQLMhCIf2Ag",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "wrong-audience",
+      "why": "a staff token on a member route is a distinct result (403), not unauthenticated"
+    },
+    {
+      "name": "accepted-29s-after-expiry",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.EhlLlDG7IRX_nIXcmv51hkUV7A-yyJrK1I0osCrq3_q_bPorfdG2LqWgxeC70-b7vNDSFbAvKfovKOrEI8q4Bw",
+      "now": 1800086429,
+      "expectedAudience": "member",
+      "expect": "ok",
+      "why": "inside the 30 s clock tolerance"
+    },
+    {
+      "name": "expired-31s",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.EhlLlDG7IRX_nIXcmv51hkUV7A-yyJrK1I0osCrq3_q_bPorfdG2LqWgxeC70-b7vNDSFbAvKfovKOrEI8q4Bw",
+      "now": 1800086431,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "outside the 30 s clock tolerance"
+    },
+    {
+      "name": "alg-none",
+      "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "alg none with an empty signature"
+    },
+    {
+      "name": "alg-none-with-signature",
+      "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.EhlLlDG7IRX_nIXcmv51hkUV7A-yyJrK1I0osCrq3_q_bPorfdG2LqWgxeC70-b7vNDSFbAvKfovKOrEI8q4Bw",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "alg none that still carries a signature"
+    },
+    {
+      "name": "alg-hs256-public-key-as-secret",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.BwrzdumD1hx2EsKZ7QeXEdbYla0DgjeOOFQcb1dlkik",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "the classic key-confusion attack"
+    },
+    {
+      "name": "alg-rs256-label",
+      "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.tVs__a9EeBn4W-zBWa6qC06H4DYOlfQdaCTgEkwugTVn5VT5e0epBrmZanFY8bbQ7pBHnCQ6947TRcOtKKK6CA",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "a different algorithm named in the header"
+    },
+    {
+      "name": "typ-refresh",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJyZWZyZXNoIiwianRpIjoiMDFLWDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDA4NjQwMH0.zps2nmXYlJE67rpHuiAGv0JSnALQf20KggAuVg-aBQL4VSKbLDfMYZ6EcvZuRfxwiGRVUGV8D-46H6P5unfgBQ",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "claim typ is not access"
+    },
+    {
+      "name": "missing-exp",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMH0.rLu9WPFkHKmojNqD6qv_S3FimmE8h1troKB2CvJYYxdh54_2P02R1q-mVEWdL0Wlo8rR6dUeFbBx04tTs4IRAw",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "a token that never expires"
+    },
+    {
+      "name": "tampered-payload",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwZmYiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.EhlLlDG7IRX_nIXcmv51hkUV7A-yyJrK1I0osCrq3_q_bPorfdG2LqWgxeC70-b7vNDSFbAvKfovKOrEI8q4Bw",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "a payload altered after signing"
+    },
+    {
+      "name": "truncated-signature",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.EhlLlDG7IRX_nIXcmv51hkUV7A-yyJrK1I0osCrq3_q_bPorfdG2LqWgxeC70-b7vNDSFbAvKfovKO",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "the signature loses its last bytes"
+    },
+    {
+      "name": "padded-signature",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.EhlLlDG7IRX_nIXcmv51hkUV7A-yyJrK1I0osCrq3_q_bPorfdG2LqWgxeC70-b7vNDSFbAvKfovKOrEI8q4Bw==",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "base64url with padding is not canonical"
+    },
+    {
+      "name": "non-canonical-base64url",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.EhlLlDG7IRX_nIXcmv51hkUV7A-yyJrK1I0osCrq3_q_bPorfdG2LqWgxeC70-b7vNDSFbAvKfovKOrEI8q4Bx",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "trailing bits set in the last character: the same bytes spelled differently"
+    },
+    {
+      "name": "signed-by-another-key",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.X-kdPl-VUhiQFEHO5SuxuBR6gzu7k9UT84cC7tl-SvV_dDb24e3I2I7rgj1Z2knOj8aKsXEYdPcTuLTcxQF5Aw",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "a valid signature from a key the server does not trust"
+    },
+    {
+      "name": "crit-header",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImNyaXQiOlsiZXhwIl19.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ.tjri9J2pq2bdNoiPtErYzYepkAqke3roy1YoGMieHT9muxi2ahV6NFPiUgwkF8jG788ho6Ho1Y_zIAj6Fj13CA",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "a header that demands extensions this server does not understand"
+    },
+    {
+      "name": "oversized",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwLCJwYWQiOiJ4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eCJ9.aJm190nlvWatzY-Gf90GuJunTtzl3Fu8dT5T3ClvoH6ZuwDRomACl-mIqOiZbQwrEwFEF1Y54f5W4D-5y9LABw",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "over 4 KiB, with a perfectly good signature"
+    },
+    {
+      "name": "two-parts",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0YTFjMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJhdWQiOiJtZW1iZXIiLCJ0eXAiOiJhY2Nlc3MiLCJqdGkiOiIwMUtYMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDg2NDAwfQ",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "not three parts"
+    },
+    {
+      "name": "empty",
+      "token": "",
+      "now": 1800000010,
+      "expectedAudience": "member",
+      "expect": "unauthenticated",
+      "why": "nothing"
+    }
+  ]
+}

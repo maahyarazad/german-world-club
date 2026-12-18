@@ -35,6 +35,9 @@
     <!-- Redis (rate-limit windows, the session denylist) and resilience pipelines (T066, T072). -->
     <PackageReference Include="StackExchange.Redis" />
     <PackageReference Include="Polly.Core" />
+    <!-- Ed25519 for the access token (NSec over libsodium) and Argon2id for passwords (T087, T088). -->
+    <PackageReference Include="NSec.Cryptography" />
+    <PackageReference Include="Konscious.Security.Cryptography.Argon2" />
   </ItemGroup>
 
 </Project>
