@@ -71,6 +71,7 @@ public static class ServerHost
         builder.Services.AddGwcCaching();
         builder.Services.AddGwcAuth(options);
         builder.Services.AddGwcSms(options);
+        builder.Services.AddGwcMail();
         builder.Services.AddSingleton<LegacyRedirectTable>();
         builder.Services.AddAudit();
         // The tightest handler deadline decides the database's statement_timeout, as in Node (db/pool.ts): derived from the route classes, never a second number.

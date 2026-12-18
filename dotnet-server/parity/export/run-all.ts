@@ -10,6 +10,7 @@ import { problems } from './gen-problems.ts'
 import { surfaces } from './gen-surfaces.ts'
 import { vectors } from './gen-vectors.ts'
 import { authVectors } from './gen-auth-vectors.ts'
+import { mail } from './gen-mail.ts'
 import type { GeneratedFile, Generator } from './types.ts'
 
 // `npm run export`        runs every generator and writes into the real folders.
@@ -22,7 +23,7 @@ import type { GeneratedFile, Generator } from './types.ts'
 // the same code and the check cannot pass because a generator wrote somewhere the check did not look.
 
 /** Every generator. A task that adds one adds it here, and the check then covers its output too. */
-const GENERATORS: readonly Generator[] = [problems, permissions, constants, configTables, migrationsAndSms, surfaces, vectors, envFile, authVectors]
+const GENERATORS: readonly Generator[] = [problems, permissions, constants, configTables, migrationsAndSms, surfaces, vectors, envFile, authVectors, mail]
 
 /** The folders this script owns, relative to dotnet-server/. */
 const MANAGED = ['contracts-generated', 'src/Gwc.Server/Generated']
