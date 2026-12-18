@@ -1,0 +1,1103 @@
+{
+  "note": "Recorded from integrations/sms-country-policy.ts. activeCountries is the size of the active allowlist.",
+  "policy": [
+    {
+      "name": "default",
+      "blocked": null,
+      "allowed": null,
+      "warnings": [],
+      "activeCountries": 138,
+      "blockedCodes": [
+        "53",
+        "850",
+        "963",
+        "98"
+      ],
+      "decisions": [
+        {
+          "input": "+49 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "4915112345678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "0049 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+971585831595",
+          "dialingCode": "971",
+          "name": "UAE",
+          "maskedDestination": "********1595",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 212 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 416 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "nanp_area_not_allowed"
+        },
+        {
+          "input": "+1 876 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "nanp_area_not_allowed"
+        },
+        {
+          "input": "+1 21",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "+1 21"
+        },
+        {
+          "input": "+850 123 4567",
+          "dialingCode": "850",
+          "name": null,
+          "maskedDestination": "******4567",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+7 701 123 4567",
+          "dialingCode": "7",
+          "name": "Kazakhstan",
+          "maskedDestination": "*******4567",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+351 912 345 678",
+          "dialingCode": "351",
+          "name": "Azores",
+          "maskedDestination": "********5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+31 6 12345678",
+          "dialingCode": "31",
+          "name": "Netherlands",
+          "maskedDestination": "*******5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "011 49 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+44 7700 900123",
+          "dialingCode": "44",
+          "name": "Guernsey",
+          "maskedDestination": "********0123",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+33 6 12 34 56 78",
+          "dialingCode": "33",
+          "name": "France",
+          "maskedDestination": "*******5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+998 90 123 45 67",
+          "dialingCode": "998",
+          "name": null,
+          "maskedDestination": "********4567",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "12",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "12"
+        },
+        {
+          "input": "",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": ""
+        },
+        {
+          "input": "abc",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "abc"
+        },
+        {
+          "input": "+49(151)1234-5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+999 1234567",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unknown_country",
+          "maskedDestination": "******4567"
+        },
+        {
+          "input": "+86 138 0013 8000",
+          "dialingCode": "86",
+          "name": "China",
+          "maskedDestination": "*********8000",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+98 912 345 6789",
+          "dialingCode": "98",
+          "name": null,
+          "maskedDestination": "********6789",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+963 944 123 456",
+          "dialingCode": "963",
+          "name": null,
+          "maskedDestination": "********3456",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+53 5 123 4567",
+          "dialingCode": "53",
+          "name": null,
+          "maskedDestination": "******4567",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+91 98765 43210",
+          "dialingCode": "91",
+          "name": "India",
+          "maskedDestination": "********3210",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 202 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 340 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "name": "blocked-override",
+      "blocked": "49, 7, x1",
+      "allowed": null,
+      "warnings": [
+        "ignoring invalid SMS_BLOCKED_COUNTRIES entry \"x1\" (expected a dialing code such as 850)"
+      ],
+      "activeCountries": 136,
+      "blockedCodes": [
+        "49",
+        "7"
+      ],
+      "decisions": [
+        {
+          "input": "+49 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "4915112345678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "0049 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+971585831595",
+          "dialingCode": "971",
+          "name": "UAE",
+          "maskedDestination": "********1595",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 212 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 416 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "nanp_area_not_allowed"
+        },
+        {
+          "input": "+1 876 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "nanp_area_not_allowed"
+        },
+        {
+          "input": "+1 21",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "+1 21"
+        },
+        {
+          "input": "+850 123 4567",
+          "dialingCode": "850",
+          "name": null,
+          "maskedDestination": "******4567",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+7 701 123 4567",
+          "dialingCode": "7",
+          "name": "Kazakhstan",
+          "maskedDestination": "*******4567",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+351 912 345 678",
+          "dialingCode": "351",
+          "name": "Azores",
+          "maskedDestination": "********5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+31 6 12345678",
+          "dialingCode": "31",
+          "name": "Netherlands",
+          "maskedDestination": "*******5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "011 49 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+44 7700 900123",
+          "dialingCode": "44",
+          "name": "Guernsey",
+          "maskedDestination": "********0123",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+33 6 12 34 56 78",
+          "dialingCode": "33",
+          "name": "France",
+          "maskedDestination": "*******5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+998 90 123 45 67",
+          "dialingCode": "998",
+          "name": null,
+          "maskedDestination": "********4567",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "12",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "12"
+        },
+        {
+          "input": "",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": ""
+        },
+        {
+          "input": "abc",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "abc"
+        },
+        {
+          "input": "+49(151)1234-5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+999 1234567",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unknown_country",
+          "maskedDestination": "******4567"
+        },
+        {
+          "input": "+86 138 0013 8000",
+          "dialingCode": "86",
+          "name": "China",
+          "maskedDestination": "*********8000",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+98 912 345 6789",
+          "dialingCode": "98",
+          "name": null,
+          "maskedDestination": "********6789",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+963 944 123 456",
+          "dialingCode": "963",
+          "name": null,
+          "maskedDestination": "********3456",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+53 5 123 4567",
+          "dialingCode": "53",
+          "name": null,
+          "maskedDestination": "******4567",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+91 98765 43210",
+          "dialingCode": "91",
+          "name": "India",
+          "maskedDestination": "********3210",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 202 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 340 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "name": "allowed-de-fr",
+      "blocked": null,
+      "allowed": "de,fr,us",
+      "warnings": [],
+      "activeCountries": 3,
+      "blockedCodes": [
+        "53",
+        "850",
+        "963",
+        "98"
+      ],
+      "decisions": [
+        {
+          "input": "+49 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "4915112345678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "0049 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+971585831595",
+          "dialingCode": "971",
+          "name": "UAE",
+          "maskedDestination": "********1595",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+1 212 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 416 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "nanp_area_not_allowed"
+        },
+        {
+          "input": "+1 876 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "nanp_area_not_allowed"
+        },
+        {
+          "input": "+1 21",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "+1 21"
+        },
+        {
+          "input": "+850 123 4567",
+          "dialingCode": "850",
+          "name": null,
+          "maskedDestination": "******4567",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+7 701 123 4567",
+          "dialingCode": "7",
+          "name": "Kazakhstan",
+          "maskedDestination": "*******4567",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+351 912 345 678",
+          "dialingCode": "351",
+          "name": "Azores",
+          "maskedDestination": "********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+31 6 12345678",
+          "dialingCode": "31",
+          "name": "Netherlands",
+          "maskedDestination": "*******5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "011 49 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+44 7700 900123",
+          "dialingCode": "44",
+          "name": "Guernsey",
+          "maskedDestination": "********0123",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+33 6 12 34 56 78",
+          "dialingCode": "33",
+          "name": "France",
+          "maskedDestination": "*******5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+998 90 123 45 67",
+          "dialingCode": "998",
+          "name": null,
+          "maskedDestination": "********4567",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "12",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "12"
+        },
+        {
+          "input": "",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": ""
+        },
+        {
+          "input": "abc",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "abc"
+        },
+        {
+          "input": "+49(151)1234-5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+999 1234567",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unknown_country",
+          "maskedDestination": "******4567"
+        },
+        {
+          "input": "+86 138 0013 8000",
+          "dialingCode": "86",
+          "name": "China",
+          "maskedDestination": "*********8000",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+98 912 345 6789",
+          "dialingCode": "98",
+          "name": null,
+          "maskedDestination": "********6789",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+963 944 123 456",
+          "dialingCode": "963",
+          "name": null,
+          "maskedDestination": "********3456",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+53 5 123 4567",
+          "dialingCode": "53",
+          "name": null,
+          "maskedDestination": "******4567",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+91 98765 43210",
+          "dialingCode": "91",
+          "name": "India",
+          "maskedDestination": "********3210",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+1 202 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+1 340 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "name": "allowed-narrow-n",
+      "blocked": null,
+      "allowed": "N",
+      "warnings": [],
+      "activeCountries": 8,
+      "blockedCodes": [
+        "53",
+        "850",
+        "963",
+        "98"
+      ],
+      "decisions": [
+        {
+          "input": "+49 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "4915112345678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "0049 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+971585831595",
+          "dialingCode": "971",
+          "name": "UAE",
+          "maskedDestination": "********1595",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+1 212 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+1 416 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "nanp_area_not_allowed"
+        },
+        {
+          "input": "+1 876 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "nanp_area_not_allowed"
+        },
+        {
+          "input": "+1 21",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "+1 21"
+        },
+        {
+          "input": "+850 123 4567",
+          "dialingCode": "850",
+          "name": null,
+          "maskedDestination": "******4567",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+7 701 123 4567",
+          "dialingCode": "7",
+          "name": "Kazakhstan",
+          "maskedDestination": "*******4567",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+351 912 345 678",
+          "dialingCode": "351",
+          "name": "Azores",
+          "maskedDestination": "********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+31 6 12345678",
+          "dialingCode": "31",
+          "name": "Netherlands",
+          "maskedDestination": "*******5678",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "011 49 151 1234 5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+44 7700 900123",
+          "dialingCode": "44",
+          "name": "Guernsey",
+          "maskedDestination": "********0123",
+          "allowed": true,
+          "reason": null
+        },
+        {
+          "input": "+33 6 12 34 56 78",
+          "dialingCode": "33",
+          "name": "France",
+          "maskedDestination": "*******5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+998 90 123 45 67",
+          "dialingCode": "998",
+          "name": null,
+          "maskedDestination": "********4567",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "12",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "12"
+        },
+        {
+          "input": "",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": ""
+        },
+        {
+          "input": "abc",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unparseable",
+          "maskedDestination": "abc"
+        },
+        {
+          "input": "+49(151)1234-5678",
+          "dialingCode": "49",
+          "name": "Germany",
+          "maskedDestination": "*********5678",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+999 1234567",
+          "allowed": false,
+          "dialingCode": null,
+          "name": null,
+          "reason": "unknown_country",
+          "maskedDestination": "******4567"
+        },
+        {
+          "input": "+86 138 0013 8000",
+          "dialingCode": "86",
+          "name": "China",
+          "maskedDestination": "*********8000",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+98 912 345 6789",
+          "dialingCode": "98",
+          "name": null,
+          "maskedDestination": "********6789",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+963 944 123 456",
+          "dialingCode": "963",
+          "name": null,
+          "maskedDestination": "********3456",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+53 5 123 4567",
+          "dialingCode": "53",
+          "name": null,
+          "maskedDestination": "******4567",
+          "allowed": false,
+          "reason": "country_blocked"
+        },
+        {
+          "input": "+91 98765 43210",
+          "dialingCode": "91",
+          "name": "India",
+          "maskedDestination": "********3210",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+1 202 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        },
+        {
+          "input": "+1 340 555 0100",
+          "dialingCode": "1",
+          "name": "USA",
+          "maskedDestination": "*******0100",
+          "allowed": false,
+          "reason": "country_not_allowed"
+        }
+      ]
+    }
+  ],
+  "normalisation": [
+    {
+      "input": "+49 151 1234 5678",
+      "digits": "4915112345678",
+      "masked": "+** *** **** 5678"
+    },
+    {
+      "input": "4915112345678",
+      "digits": "4915112345678",
+      "masked": "*********5678"
+    },
+    {
+      "input": "0049 151 1234 5678",
+      "digits": "4915112345678",
+      "masked": "**** *** **** 5678"
+    },
+    {
+      "input": "+971585831595",
+      "digits": "971585831595",
+      "masked": "+********1595"
+    },
+    {
+      "input": "+1 212 555 0100",
+      "digits": "12125550100",
+      "masked": "+* *** *** 0100"
+    },
+    {
+      "input": "+1 416 555 0100",
+      "digits": "14165550100",
+      "masked": "+* *** *** 0100"
+    },
+    {
+      "input": "+1 876 555 0100",
+      "digits": "18765550100",
+      "masked": "+* *** *** 0100"
+    },
+    {
+      "input": "+1 21",
+      "digits": null,
+      "masked": "+1 21"
+    },
+    {
+      "input": "+850 123 4567",
+      "digits": "8501234567",
+      "masked": "+*** *** 4567"
+    },
+    {
+      "input": "+7 701 123 4567",
+      "digits": "77011234567",
+      "masked": "+* *** *** 4567"
+    },
+    {
+      "input": "+351 912 345 678",
+      "digits": "351912345678",
+      "masked": "+*** *** **5 678"
+    },
+    {
+      "input": "+31 6 12345678",
+      "digits": "31612345678",
+      "masked": "+** * ****5678"
+    },
+    {
+      "input": "011 49 151 1234 5678",
+      "digits": "4915112345678",
+      "masked": "*** ** *** **** 5678"
+    },
+    {
+      "input": "+44 7700 900123",
+      "digits": "447700900123",
+      "masked": "+** **** **0123"
+    },
+    {
+      "input": "+33 6 12 34 56 78",
+      "digits": "33612345678",
+      "masked": "+** * ** ** 56 78"
+    },
+    {
+      "input": "+998 90 123 45 67",
+      "digits": "998901234567",
+      "masked": "+*** ** *** 45 67"
+    },
+    {
+      "input": "12",
+      "digits": null,
+      "masked": "12"
+    },
+    {
+      "input": "",
+      "digits": null,
+      "masked": ""
+    },
+    {
+      "input": "abc",
+      "digits": null,
+      "masked": "abc"
+    },
+    {
+      "input": "+49(151)1234-5678",
+      "digits": "4915112345678",
+      "masked": "+**(***)****-5678"
+    },
+    {
+      "input": "+999 1234567",
+      "digits": "9991234567",
+      "masked": "+*** ***4567"
+    },
+    {
+      "input": "+86 138 0013 8000",
+      "digits": "8613800138000",
+      "masked": "+** *** **** 8000"
+    },
+    {
+      "input": "+98 912 345 6789",
+      "digits": "989123456789",
+      "masked": "+** *** *** 6789"
+    },
+    {
+      "input": "+963 944 123 456",
+      "digits": "963944123456",
+      "masked": "+*** *** **3 456"
+    },
+    {
+      "input": "+53 5 123 4567",
+      "digits": "5351234567",
+      "masked": "+** * *** 4567"
+    },
+    {
+      "input": "+91 98765 43210",
+      "digits": "919876543210",
+      "masked": "+** ***** *3210"
+    },
+    {
+      "input": "+1 202 555 0100",
+      "digits": "12025550100",
+      "masked": "+* *** *** 0100"
+    },
+    {
+      "input": "+1 340 555 0100",
+      "digits": "13405550100",
+      "masked": "+* *** *** 0100"
+    }
+  ]
+}

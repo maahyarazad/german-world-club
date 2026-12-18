@@ -1,4 +1,5 @@
 using Gwc.Server.Platform.Authz;
+using Gwc.Server.Platform.Integrations;
 using Gwc.Server.Features.Auth.Csrf;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Gwc.Server.Platform.Audit;
@@ -69,6 +70,7 @@ public static class ServerHost
         builder.Services.AddGwcForwardedHeaders(options);
         builder.Services.AddGwcCaching();
         builder.Services.AddGwcAuth(options);
+        builder.Services.AddGwcSms(options);
         builder.Services.AddSingleton<LegacyRedirectTable>();
         builder.Services.AddAudit();
         // The tightest handler deadline decides the database's statement_timeout, as in Node (db/pool.ts): derived from the route classes, never a second number.

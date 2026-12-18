@@ -227,3 +227,6 @@ NSec 26.4.0 imports the existing PKCS#8 / SPKI PEM values unchanged (the base64 
 
 ## S4 – Argon2 library (T088, partial)
 Konscious 1.3.1 verifies every hash the `argon2` npm package wrote, including its non-standard `m,p,t` parameter order and the library defaults (m=65536,t=3,p=4), and Node verifies a hash Konscious wrote. It runs a club-parameter hash in a few tens of ms. It cannot hash an empty password (Node can; unreachable by any route, see node-drift-notes). **Owner census of stored hashes is still needed** to confirm no row uses a variant or parallelism outside what was tested; until then Konscious sits behind `IPasswordHasher`.
+
+## S11 (SMS) – SMSGlobal without the SDK (T095)
+The npm SDK is axios plus an HMAC header, so the client is a plain `HttpClient` call. The MAC (`ts\nnonce\nMETHOD\npath\nhost\nport\n\n`, HMAC-SHA256, base64) is byte-identical to what a `node:crypto` run of the SDK's own formula produces for the same inputs (test `The_signature_is_what_the_providers_own_SDK_computes`). The provider itself was never contacted: no credentials, and nothing here may text a real number. The wire body (`origin`, `destination` digits, `message`) is asserted against a stub. **Not verified against the live API**: that a request signed this way is accepted; the owner should confirm with one send from a non-production account before cutover.

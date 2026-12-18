@@ -1,6 +1,7 @@
 import { createHash, createHmac, createPrivateKey, createPublicKey, sign } from 'node:crypto'
 import { jsonFile } from './emit.ts'
 import type { Generator } from './types.ts'
+import { createSmsCountryPolicy, normalizeDestination, maskDestination } from '../../../server/src/integrations/sms-country-policy.ts'
 import { TEST_PRIVATE_KEY, TEST_PUBLIC_KEY } from '../lib/tokens.ts'
 
 // Deterministic auth vectors (T079). Ed25519 signs deterministically and every input below is fixed, so a re-run is byte-identical and
@@ -77,7 +78,19 @@ export const authVectors: Generator = {
       ['0194a1c2-0000-7000-8000-000000000012', '9999'], ['0194a1c2-0000-7000-8000-000000000013', '4821'], ['0194a1c2-0000-7000-8000-000000000014', '000000'],
     ].map(([challengeId, code]) => ({ challengeId, code, sha256Hex: createHash('sha256').update(`${challengeId}:${code}`).digest('hex') }))
     const refresh = ['abc', 'Zm9v-_bar0123456789', '0'.repeat(43), 'ünïcödé-token'].map((plaintext) => ({ plaintext, sha256Hex: createHash('sha256').update(plaintext, 'utf8').digest('hex') }))
+    const destinations = ['+49 151 1234 5678', '4915112345678', '0049 151 1234 5678', '+971585831595', '+1 212 555 0100', '+1 416 555 0100', '+1 876 555 0100', '+1 21', '+850 123 4567', '+7 701 123 4567',
+      '+351 912 345 678', '+31 6 12345678', '011 49 151 1234 5678', '+44 7700 900123', '+33 6 12 34 56 78', '+998 90 123 45 67', '12', '', 'abc', '+49(151)1234-5678', '+999 1234567', '+86 138 0013 8000',
+      '+98 912 345 6789', '+963 944 123 456', '+53 5 123 4567', '+91 98765 43210', '+1 202 555 0100', '+1 340 555 0100']
+    const configs = [{ name: 'default' }, { name: 'blocked-override', blocked: '49, 7, x1' }, { name: 'allowed-de-fr', allowed: 'de,fr,us' }, { name: 'allowed-narrow-n', allowed: 'N' }]
+    const policy = configs.map((c) => {
+      const warnings: string[] = []
+      const p = createSmsCountryPolicy({ blockedOverride: c.blocked, allowedFilter: c.allowed, warn: (m) => warnings.push(m) })
+      return { name: c.name, blocked: c.blocked ?? null, allowed: c.allowed ?? null, warnings, activeCountries: p.activeCountries().length, blockedCodes: [...p.blockedCodes()].sort(),
+        decisions: destinations.map((d) => ({ input: d, ...p.resolveDestination(d) })) }
+    })
+    const normalisation = destinations.map((d) => ({ input: d, digits: normalizeDestination(d).digits, masked: maskDestination(d) }))
     return [
+      jsonFile('contracts-generated/vectors/sms-policy.json', { note: 'Recorded from integrations/sms-country-policy.ts. activeCountries is the size of the active allowlist.', policy, normalisation }),
       jsonFile('contracts-generated/vectors/jwt.json', {
         note: 'Recorded by running the Node signing path with fixed claims. `now` is the instant the token is judged at; every token has iat = 1800000000.',
         publicKeyPem: TEST_PUBLIC_KEY, otherPublicKeyPem: createPublicKey(OTHER_KEY).export({ type: 'spki', format: 'pem' }), iat: T0, vectors,
