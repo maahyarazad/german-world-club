@@ -40,6 +40,8 @@
     <PackageReference Include="Konscious.Security.Cryptography.Argon2" />
     <!-- SMTP for the mail outbox and the instant email code (T096). -->
     <PackageReference Include="MailKit" />
+    <!-- The mobile-number rule (T111): the same libphonenumber family as the web and app clients. -->
+    <PackageReference Include="libphonenumber-csharp" />
   </ItemGroup>
 
 </Project>
