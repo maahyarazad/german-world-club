@@ -14,7 +14,7 @@ public sealed record Principal(
     Guid? DeviceId = null,
     Guid? OrganisationId = null,
     string? Role = null,
-    Guid? CityId = null)
+    string? CityId = null)
 {
     /// <summary>The lower-case name the wire, the audit log and <c>server_faults</c> use.</summary>
     public string KindName => Kind switch

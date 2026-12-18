@@ -49,8 +49,8 @@ public static class Pipeline
         Use("CaseExactRoutes", static a => a.UseMiddleware<CaseExactRoutes>());              // 15: 404 when the path differs from the matched pattern's literals by case, or has a trailing slash
         Use("RequestTimeouts", static a => a.UseMiddleware<RequestTimeoutSetup>());          // 16: after routing, so the deadline of the route class applies
         Use("RateLimiter", static a => a.UseMiddleware<IpStageLimiter>());                   // 17: after routing, before authentication, so an unauthenticated flood is cheap to refuse
-        // 18 Authentication        EdDSA token -> session -> principal
-        // 19 Authorization         posture, gates, permissions
+        Use("Authentication", static a => a.UseMiddleware<Authz.AuthenticationMiddleware>());  // 18: EdDSA token -> live session -> principal and the account-state gates, never anything read from the token
+        Use("Authorization", static a => a.UseMiddleware<Authz.AuthorizationMiddleware>());    // 19: staff module/flag against a per-request snapshot; superadmin bypasses the matrix
 
         // 20 Endpoints. Explicit, like routing: the order of the two is the order written here.
         Use("Endpoints", static a => a.UseEndpoints(static _ => { }));

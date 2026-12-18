@@ -32,7 +32,7 @@ public sealed partial class SecurityHeadersTests
         .Select(f => JsonDocument.Parse(File.ReadAllText(f)).RootElement.Clone())
         .ToDictionary(g => g.GetProperty("probe").GetProperty("name").GetString()!);
 
-    private static KestrelFixture Server() => new KestrelFixture().WithTestEndpoints(static app =>
+    private static KestrelFixture Server() => new KestrelFixture().WithServices(TestAuth.AllowEveryone).WithTestEndpoints(static app =>
     {
         // The path decides the SURFACE, so each endpoint sits under the prefix whose posture it stands for.
         app.MapGet("/partners/probe", static (HttpContext c) => { c.Response.Headers.CacheControl = "public, max-age=300, stale-while-revalidate=86400"; return Results.Ok(); }).Declare(Posture.Public(), RouteClasses.PublicPage);
