@@ -17,6 +17,8 @@ public sealed class AccountStageFilter : IEndpointFilter
         if (buckets is null || CrawlerAllowList.Allows(http.Request.Headers.UserAgent.ToString())) return await next(context);
 
         var subject = context.Arguments.OfType<IRateLimitSubject>().FirstOrDefault();
+        if (subject is not null && http.Items[RateLimitKeys.PhoneItem] is null && await subject.ResolvePhoneKeyAsync(http.RequestServices, http.RequestAborted) is { } phoneKey)
+            http.Items[RateLimitKeys.PhoneItem] = phoneKey;
         var engine = http.RequestServices.GetRequiredService<RateLimitEngine>();
         foreach (var bucket in buckets)
         {

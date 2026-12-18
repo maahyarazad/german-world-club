@@ -11,4 +11,10 @@ namespace Gwc.Server;
 /// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CsrfTokenResponse))]
+[JsonSerializable(typeof(Features.Auth.SignIn.SignInBody))]
+[JsonSerializable(typeof(Features.Auth.SignIn.SignInResponse))]
+[JsonSerializable(typeof(Features.Auth.VerifyOtp.VerifyOtpBody))]
+[JsonSerializable(typeof(Features.Auth.ResendOtp.ResendOtpBody))]
+[JsonSerializable(typeof(Platform.Auth.TokenPairResponse))]
+[JsonSerializable(typeof(Features.Auth.ResendOtp.ResendOtpResponse))]
 public partial class FeatureJsonContext : JsonSerializerContext;

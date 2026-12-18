@@ -11,6 +11,9 @@ namespace Gwc.Server.Platform.RateLimiting;
 /// </summary>
 public static class RateLimitKeys
 {
+    /// <summary>Where a pre-limiter step leaves the number a limit should count against when it is not in the body (the resend route finds it from the challenge).</summary>
+    public const string PhoneItem = "gwc.rate-limit.phone";
+
     public static string Ip(Bucket bucket, HttpContext context) => $"{bucket.Name}:{context.Connection.RemoteIpAddress}";
 
     /// <param name="body">The request's typed body, if it carries the fields a dimension reads.</param>
@@ -24,7 +27,7 @@ public static class RateLimitKeys
         {
             BucketDimension.Ip => fallback,
             BucketDimension.Account => principal?.Id.ToString() ?? Hash(body?.Email?.Trim().ToLowerInvariant()) ?? fallback,
-            BucketDimension.Phone => Hash(body?.Mobile) ?? principal?.Id.ToString() ?? fallback,
+            BucketDimension.Phone => Hash(context.Items[PhoneItem] as string) ?? Hash(body?.Mobile) ?? principal?.Id.ToString() ?? fallback,
             BucketDimension.Challenge => Hash(body?.ChallengeId) ?? fallback,
             BucketDimension.Session => principal?.SessionId.ToString() ?? fallback,
             _ => fallback,
@@ -45,4 +48,10 @@ public interface IRateLimitSubject
     string? Email => null;
     string? Mobile => null;
     string? ChallengeId => null;
+
+    /// <summary>
+    /// For a route whose limit counts against a number the body does not carry (the resend route finds it from the challenge): resolve it BEFORE the limiter reads the key. Takes no HTTP type, so a request
+    /// record in <c>Features</c> can implement it.
+    /// </summary>
+    ValueTask<string?> ResolvePhoneKeyAsync(IServiceProvider services, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
 }

@@ -46,6 +46,15 @@ public static class Otp
     private sealed record IdRow(Guid Id);
 
     /// <summary>Inserts the challenge and then writes the digest, which is salted with the row id and so only exists after the insert. Runs in the caller's transaction.</summary>
+    /// <summary>What the resend path needs to know about a challenge without redeeming it.</summary>
+    public sealed record ChallengeInfo(Guid Id, Guid AccountId, string AccountKind, string DeviceId, string Purpose, DateTime? ConsumedAt, DateTime CreatedAt);
+
+    public static Task<ChallengeInfo?> LoadAsync(GwcDbContext db, Guid challengeId, CancellationToken cancellationToken) =>
+        db.Database.SqlQuery<ChallengeInfo>($"""
+            SELECT id AS "Id", account_id AS "AccountId", account_kind::text AS "AccountKind", device_id AS "DeviceId", purpose AS "Purpose", consumed_at AS "ConsumedAt", created_at AS "CreatedAt"
+              FROM otp_challenges WHERE id = {challengeId}
+            """).FirstOrDefaultAsync(cancellationToken);
+
     public static async Task<IssuedChallenge> IssueAsync(GwcDbContext db, Guid accountId, string accountKind, string deviceId, string purpose, int digits, TimeProvider time, CancellationToken cancellationToken, int ttlSeconds = AuthConstants.OtpTtlSeconds)
     {
         var code = GenerateCode(digits);

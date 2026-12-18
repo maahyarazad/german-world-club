@@ -64,7 +64,9 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
 
         var posture = PostureOf(context);
         if (!posture.Indexed) headers["X-Robots-Tag"] = "noindex, nofollow";
-        if (!posture.Public) headers[HeaderNames.CacheControl] = "private, no-store";
+        // Credentials and gated state are never cached by a browser or a proxy: every /auth/ response, public posture or not (auth routes' onSend hook in Node).
+        var rawTarget = context.Features.Get<IHttpRequestFeature>()?.RawTarget ?? context.Request.Path.Value ?? "/";
+        if (!posture.Public || rawTarget.StartsWith("/auth/", StringComparison.Ordinal)) headers[HeaderNames.CacheControl] = "private, no-store";
     }
 
     /// <summary>

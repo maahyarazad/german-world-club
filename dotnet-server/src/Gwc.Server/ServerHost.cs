@@ -1,6 +1,9 @@
 using Gwc.Server.Platform.Authz;
 using Gwc.Server.Platform.Integrations;
 using Gwc.Server.Features.Auth.Csrf;
+using Gwc.Server.Features.Auth.ResendOtp;
+using Gwc.Server.Features.Auth.SignIn;
+using Gwc.Server.Features.Auth.VerifyOtp;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Gwc.Server.Platform.Audit;
 using Gwc.Server.Platform.Budgets;
@@ -98,7 +101,11 @@ public static class ServerHost
 
         // The platform's own endpoints, then the feature endpoints, one call per domain.
         app.MapHealth();
-        app.MapGroup("/auth").MapCsrf();
+        var auth = app.MapGroup("/auth");
+        auth.MapCsrf();
+        auth.MapSignIn();
+        auth.MapVerifyOtp();
+        auth.MapResendOtp();
         mapTestEndpoints?.Invoke(app);
         BootGates.Run(app);
         return app;
