@@ -30,7 +30,9 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
             throw new InvalidOperationException($"{typeof(TRequest).Name} has validators but returns {typeof(TResponse).Name}, which cannot carry a refusal. Return Result<T>.");
 
         var errors = failures.Select(f => new FieldError(ValidationPath.From(f.PropertyName), f.ErrorMessage)).ToList();
-        return (TResponse)factory.CreateFailure(ValidationProblemResponse.Failed(errors), null, default);
+        // A number that is not a mobile that exists is its own refusal (feature 031), so a client can show it on the number field rather than as a generic "invalid request".
+        var problem = errors.Any(static e => e.Path == "mobile") ? ValidationProblemResponse.InvalidMobile(errors) : ValidationProblemResponse.Failed(errors);
+        return (TResponse)factory.CreateFailure(problem, null, default);
     }
 }
 

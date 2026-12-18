@@ -1,6 +1,10 @@
 using Gwc.Server.Platform.Authz;
 using Gwc.Server.Platform.Integrations;
 using Gwc.Server.Features.Auth.Csrf;
+using Gwc.Server.Features.Auth.PasswordReset.ConfirmCode;
+using Gwc.Server.Features.Auth.PasswordReset.ConfirmLink;
+using Gwc.Server.Features.Auth.PasswordReset.RequestCode;
+using Gwc.Server.Features.Auth.PasswordReset.RequestLink;
 using Gwc.Server.Features.Auth.Refresh;
 using Gwc.Server.Features.Auth.ResendOtp;
 using Gwc.Server.Features.Auth.Session;
@@ -119,6 +123,10 @@ public static class ServerHost
         auth.MapSession();
         auth.MapMerchantSession();
         auth.MapPartnerSession();
+        auth.MapRequestLink();
+        auth.MapRequestCode();
+        auth.MapConfirmCode();
+        auth.MapConfirmLink();
         mapTestEndpoints?.Invoke(app);
         BootGates.Run(app);
         return app;

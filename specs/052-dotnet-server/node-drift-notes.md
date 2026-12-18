@@ -7,3 +7,6 @@ The task text names `GwcAuthHandler`, `AccessPostureHandler` and `AuthzResultHan
 
 ## Audience-mismatch audit has no actor (matches Node)
 Node's `auditDenial` for a wrong-audience token runs before `request.principal` is set, so the `permission_denied` row has no actor. .NET records the same.
+
+## Password reset by link for organisation users (T099)
+`applyNewPassword` updates `admin_users` for every account kind that is not a member, so a merchant or partner user who spends a reset link has the token consumed, every session ended and the "reset" answered 200, with no password changed. Reproduced, not fixed (`FinishPasswordReset.ApplyNewPasswordAsync`).

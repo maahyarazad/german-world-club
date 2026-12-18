@@ -166,8 +166,8 @@ public sealed class MailService(IMailSender sender, IDbContextFactory<GwcDbConte
     }
 
     /// <summary>The reset mail: the token is unique per request, so two resets are two mails.</summary>
-    public Task SendResetMailAsync(string email, string token, CancellationToken cancellationToken) =>
-        EnqueueAsync(new(email, "auth.password-reset", token[..Math.Min(16, token.Length)], JsonDocument.Parse(JsonSerializer.Serialize(new Dictionary<string, string> { ["token"] = token })).RootElement.Clone()), null, cancellationToken);
+    public Task SendResetMailAsync(string email, string token, GwcDbContext? db, CancellationToken cancellationToken) =>
+        EnqueueAsync(new(email, "auth.password-reset", token[..Math.Min(16, token.Length)], JsonDocument.Parse(JsonSerializer.Serialize(new Dictionary<string, string> { ["token"] = token })).RootElement.Clone()), db, cancellationToken);
 }
 
 public static class MailModule

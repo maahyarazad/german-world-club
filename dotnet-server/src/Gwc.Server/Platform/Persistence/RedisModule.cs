@@ -30,7 +30,7 @@ public sealed class RedisStore : IAsyncDisposable
         _time = time;
         Enabled = options.RedisEnabled;
         if (!Enabled) return;
-        var configuration = ConfigurationOptions.Parse(options.RedisUrl ?? throw new InvalidOperationException("REDIS_URL is required when REDIS_ENABLED is true"));
+        var configuration = ParseUrl(options.RedisUrl ?? throw new InvalidOperationException("REDIS_URL is required when REDIS_ENABLED is true"));
         // Node: connectTimeout 250, maxRetriesPerRequest 1, enableOfflineQueue false. Fail fast, never queue commands behind a dead socket.
         configuration.AbortOnConnectFail = false;
         configuration.ConnectTimeout = Budgets.OutboundBudgets.Ms["redis"];
@@ -42,6 +42,22 @@ public sealed class RedisStore : IAsyncDisposable
     }
 
     public bool Enabled { get; }
+
+    /// <summary>
+    /// <c>REDIS_URL</c> is either a StackExchange.Redis connection string (<c>host:6379,password=...</c>) or <c>unix:/run/redis_&lt;login&gt;/redis.sock</c>, the form Hetzner's konsoleH documents for a managed server, where Redis listens on a
+    /// Unix socket and has no TCP port at all. The library cannot parse a socket path out of a string, so it is turned into a socket endpoint here. A socket is reachable only by its own user, so it carries no password.
+    /// </summary>
+    public static ConfigurationOptions ParseUrl(string url)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(url);
+        const string Prefix = "unix:";
+        if (!url.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return ConfigurationOptions.Parse(url);
+        var path = url[Prefix.Length..].Trim();
+        if (!path.StartsWith('/')) throw new InvalidOperationException("REDIS_URL unix: must be an absolute socket path, e.g. unix:/run/redis_<login>/redis.sock");
+        var configuration = new ConfigurationOptions();
+        configuration.EndPoints.Add(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
+        return configuration;
+    }
 
     /// <summary>Runs one command set against Redis. Any failure, including an open breaker, is a <see cref="RedisUnavailableException"/>.</summary>
     public async Task<T> RunAsync<T>(Func<IDatabase, Task<T>> operation, CancellationToken cancellationToken)
